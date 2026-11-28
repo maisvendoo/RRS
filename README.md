@@ -35,7 +35,7 @@ The following add-on modules extend the game with additional locomotive and roll
 |---------|-----------|-------------|
 | **TEP70** | [maisvendoo/tep70](https://github.com/maisvendoo/tep70) | Mainline diesel locomotive with AC/AC power transmission, 3000 hp |
 | **EP1M** | [maisvendoo/ep1m](https://github.com/maisvendoo/ep1m) | AC mainline electric locomotive, 8200 kW (twin-unit) |
-| **ChS2T** | [RRS-dev/chs2t](https://codeberg.org/RRS-dev/chs2t) | DC mainline electric locomotive, 4590 kW |
+| **ChS2T** | [RRS-dev/chs2t](https://github.com/maisvendoo/chs2t) | DC mainline electric locomotive, 4590 kW |
 | **TEM15** | [RRS-dev/tem15](https://codeberg.org/RRS-dev/tem15) | Shunting diesel locomotive with hydraulic transmission, 1350 hp |
 
 ### Railcars
