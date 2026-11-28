@@ -45,3 +45,4 @@ The following add-on modules extend the game with additional locomotive and roll
 | **RA3** | [codeberg.org/RRS-dev/ra3](https://codeberg.org/RRS-dev/ra3) | Diesel rail bus for suburban passenger service |
 | **Cisterns Pack** | [codeberg.org/RRS-dev/cisterns_pack](https://codeberg.org/RRS-dev/cisterns_pack) | Set of tank car variants for liquid cargo transportation |
 |**Double-decker railcars**|[codeberg.org/RRS-dev/passcars_61-4492](https://codeberg.org/RRS-dev/passcars_61-4492)|Set of 61-4492 series double-decker railcars|
+|**Four-axle open wagons**|[codeberg.org/RRS-dev/gondolas_pack](https://codeberg.org/RRS-dev/gondolas_pack)|A set of four-axle open wagons|
