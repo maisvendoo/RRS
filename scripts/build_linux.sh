@@ -509,10 +509,7 @@ cmake_dep() {
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
         -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" \
-        -DBUILD_SHARED_LIBS=ON \
-        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
-        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
-
+        -DBUILD_SHARED_LIBS=OFF
     cmake --build "$1/build" -j "$JOBS"
     cmake --install "$1/build"
 }
@@ -530,9 +527,7 @@ build_vsg() {
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
         -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" \
-        -DBUILD_SHARED_LIBS=ON \
-        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
-        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
+        -DBUILD_SHARED_LIBS=OFF \
         -DVSG_SUPPORTS_ShaderCompiler=ON \
         -DVSG_SUPPORTS_ShaderOptimizer=OFF \
         -DVSG_SUPPORTS_Windowing=ON
@@ -582,8 +577,7 @@ build_sol2() {
     cmake -S "$src" -B "$src/build" -G "${GENERATOR_EFFECTIVE}" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
-        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
-        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
+        -DBUILD_SHARED_LIBS=OFF \
         -DSOL2_TESTS=OFF \
         -DSOL2_EXAMPLES=OFF
     cmake --build "$src/build" -j "$JOBS"
@@ -607,9 +601,7 @@ build_sfml() {
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
         -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" \
-        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
-        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
-        -DBUILD_SHARED_LIBS=ON \
+        -DBUILD_SHARED_LIBS=OFF \
         -DSFML_BUILD_SYSTEM=ON \
         -DSFML_BUILD_WINDOW=ON \
         -DSFML_BUILD_GRAPHICS=OFF \
@@ -637,9 +629,7 @@ build_ktx() {
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
         -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" \
-        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
-        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
-        -DBUILD_SHARED_LIBS=ON \
+        -DBUILD_SHARED_LIBS=OFF \
         -DKTX_FEATURE_TESTS=OFF \
         -DKTX_FEATURE_TOOLS=OFF \
         -DKTX_FEATURE_DOC=OFF \
@@ -741,10 +731,6 @@ if [[ "$DO_INSTALL" -eq 1 ]]; then
     rrs_install_artifacts "${INSTALL_DIR}"
     # Маршруты нужны рядом с bin/ (лаунчер и симулятор ищут их в <корень>/routes)
     rrs_copy_routes "${ROUTES_SRC}" "${INSTALL_DIR}/routes" "${ROUTES}"
-else
-    # Переносим библиотеки из .deps в lib т.к. без них не будет 
-    # работать viewer, ktxtools т.к. ссылаются на RRS/lib
-    cp -a "${DEPS_PREFIX}/lib/." "${ROOT_DIR}/lib/"
 fi
 
 echo
