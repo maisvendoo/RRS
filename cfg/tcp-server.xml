@@ -7,5 +7,6 @@
 		     127.0.0.1 - только локальная машина (безопасный режим).
 		     Можно указать конкретный адрес для игры по локальной сети. -->
 		<listen_host>0.0.0.0</listen_host>
+		<IsLogControlCommands>1</IsLogControlCommands>
 	</Server>
 </Config>

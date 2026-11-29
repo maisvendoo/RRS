@@ -169,6 +169,8 @@ private:
 
     bool is_first_data = true;
 
+    bool is_log_control_commands = false;
+
     void process_client_request(client_data_t &client_data);
 
     void send_route_info(client_data_t &client_data);

@@ -53,6 +53,9 @@ bool TcpServer::init(QString cfg_path)
     QString host = "0.0.0.0";
     cfg.getString(secName, "listen_host", host);
 
+    // Логировать команды управления
+    cfg.getBool(secName, "IsLogControlCommands", is_log_control_commands);
+
     server = new QTcpServer(this);
 
     connect(server, &QTcpServer::newConnection, this, &TcpServer::slotNewConnection);
@@ -362,6 +365,21 @@ void TcpServer::process_client_request(client_data_t &client_data)
         stream >> prioriry;
 
         emit sigSetVehicleControlCommand(vehicle_idx, cab_idx, id, value, params, prioriry);
+
+        if (is_log_control_commands)
+        {
+            QString msg = QString("CLIENT CONTROL COMMAND: vehicle %1 | cabine %2 | ID %3 | value %4 | params size: %5 ")
+                              .arg(vehicle_idx).arg(cab_idx).arg(id).arg(value, 7, 'f', 2).arg(size);
+
+            for (quint32 i = 0; i < size; ++i)
+            {
+                msg += QString("| param%1 %2").arg(i).arg(params[i], 7, 'f', 2);
+            }
+
+            msg += QString("| priority %1 |").arg(prioriry);
+
+            Journal::instance()->info(msg);
+        }
 
         break;
     }
