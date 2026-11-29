@@ -89,6 +89,8 @@ RUN git clone --depth 1 --branch "${VSG_VERSION}" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="${RRS_DEPS_PREFIX}" \
         -DCMAKE_PREFIX_PATH="${RRS_DEPS_PREFIX}" \
+        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
         -DBUILD_SHARED_LIBS=ON \
         -DVSG_SUPPORTS_ShaderCompiler=ON \
         -DVSG_SUPPORTS_ShaderOptimizer=OFF \
@@ -111,6 +113,8 @@ RUN git clone --depth 1 --branch "${VSGXCHANGE_VERSION}" \
         -DCMAKE_INSTALL_PREFIX="${RRS_DEPS_PREFIX}" \
         -DCMAKE_PREFIX_PATH="${RRS_DEPS_PREFIX}" \
         -DBUILD_SHARED_LIBS=ON \
+        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
     && cmake --build /src/vsgXchange/build -j "$(nproc)" \
     && cmake --install /src/vsgXchange/build \
     && rm -rf /src/vsgXchange
@@ -124,6 +128,8 @@ RUN git clone --recursive --shallow-submodules --branch "${VSGIMGUI_VERSION}" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="${RRS_DEPS_PREFIX}" \
         -DCMAKE_PREFIX_PATH="${RRS_DEPS_PREFIX}" \
+        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
         -DBUILD_SHARED_LIBS=ON \
         -DVSGIMGUI_WITH_VULKAN=ON \
     && cmake --build /src/vsgImGui/build -j "$(nproc)" \
@@ -141,6 +147,8 @@ RUN git clone "${KTX_REPO}" /src/ktx \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="${RRS_DEPS_PREFIX}" \
         -DCMAKE_PREFIX_PATH="${RRS_DEPS_PREFIX}" \
+        -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
         -DKTX_FEATURE_TESTS=OFF \
         -DKTX_FEATURE_TOOLS=OFF \
         -DKTX_FEATURE_DOC=OFF \
