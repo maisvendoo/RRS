@@ -92,19 +92,23 @@ GIT   ?= git
 # Генератор по умолчанию: Ninja, если он установлен.
 GENERATOR ?= $(shell command -v ninja >/dev/null 2>&1 && echo Ninja || echo "Unix Makefiles")
 
-# Версии и репозитории собираемых зависимостей.
-VSG_REPO       ?= https://github.com/vsg-dev/VulkanSceneGraph.git
-VSG_VERSION    ?= v1.1.18
-VSGXCHANGE_REPO    ?= https://github.com/vsg-dev/vsgXchange.git
-VSGXCHANGE_VERSION ?= v1.1.15
-VSGIMGUI_REPO      ?= https://github.com/maisvendoo/vsgImGui.git
-VSGIMGUI_VERSION   ?= master-RRS
-SOL2_REPO          ?= https://github.com/maisvendoo/sol2.git
-SOL2_VERSION       ?= c1f95a773c6f8f4fde8ca3efe872e7286afe4444
-SFML_REPO          ?= https://github.com/SFML/SFML.git
-SFML_VERSION       ?= 3.1.0
-KTX_REPO           ?= https://github.com/KhronosGroup/KTX-Software.git
-KTX_VERSION        ?= 983695c105618462b8e96458b378222e99faec98
+# Версии и репозитории собираемых зависимостей задаются в одном файле —
+# scripts/versions.env; его же подключает scripts/build_linux.sh.
+# Значения читаются через оболочку, поэтому переменные окружения имеют
+# приоритет над значениями по умолчанию (в файле они через «${VAR:-значение}»).
+VERSIONS_ENV := $(ROOT_DIR)/scripts/versions.env
+VSG_REPO       := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSG_REPO")
+VSG_VERSION    := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSG_VERSION")
+VSGXCHANGE_REPO    := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSGXCHANGE_REPO")
+VSGXCHANGE_VERSION := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSGXCHANGE_VERSION")
+VSGIMGUI_REPO      := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSGIMGUI_REPO")
+VSGIMGUI_VERSION   := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSGIMGUI_VERSION")
+SOL2_REPO          := $(shell . $(VERSIONS_ENV) && printf '%s' "$$SOL2_REPO")
+SOL2_VERSION       := $(shell . $(VERSIONS_ENV) && printf '%s' "$$SOL2_VERSION")
+SFML_REPO          := $(shell . $(VERSIONS_ENV) && printf '%s' "$$SFML_REPO")
+SFML_VERSION       := $(shell . $(VERSIONS_ENV) && printf '%s' "$$SFML_VERSION")
+KTX_REPO           := $(shell . $(VERSIONS_ENV) && printf '%s' "$$KTX_REPO")
+KTX_VERSION        := $(shell . $(VERSIONS_ENV) && printf '%s' "$$KTX_VERSION")
 
 # CMake 4.x убрал совместимость с cmake_minimum_required < 3.5, а часть
 # конфигураций зависимостей (например OpenAL) составлена по старым правилам
