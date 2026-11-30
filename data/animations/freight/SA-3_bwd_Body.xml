@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config>
+	<AnalogTranslation>
+		<SignalID>29</SignalID>
+		<Duration>5.0</Duration>
+		<Axis>0.0 0.0 1.0</Axis>
+	</AnalogTranslation>
+
+	<KeyPoint>
+		<Param>-0.2</Param>
+		<Value>-0.2</Value>
+	</KeyPoint>
+
+	<KeyPoint>
+		<Param>0.0</Param>
+		<Value>0.0</Value>
+	</KeyPoint>
+
+	<KeyPoint>
+		<Param>0.2</Param>
+		<Value>0.2</Value>
+	</KeyPoint>
+
+</Config>
