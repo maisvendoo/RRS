@@ -45,7 +45,6 @@ if (CLIENT_BUILD)
     add_subdirectory (modbus)
 endif()
 
-install(FILES ../common-headers/sound-signal.h DESTINATION sdk/include)
-install(FILES ../common-headers/key-symbols.h DESTINATION sdk/include)
-install(FILES ../common-headers/datetime.h DESTINATION sdk/include)
-install(FILES ../common-headers/autopilot-timetable.h DESTINATION sdk/include)
+install(DIRECTORY ../common-headers/
+    DESTINATION sdk/include
+    FILES_MATCHING PATTERN "*.h")
