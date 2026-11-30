@@ -23,9 +23,17 @@ plugins/
 *.cache*
 *.vs*
 
-# Каталоги сборки (scripts/build_linux.sh, scripts/build_docker.sh)
+# Каталоги сборки (scripts/build_linux.sh,
+# scripts/build_linux_with_addons.sh, scripts/build_docker.sh)
 .deps/
 dist/
 
 # Служебные скрипты и логи проверки запуска в контейнере
 .verify/
+
+# Байт-код Python (scripts/addonsBuilding/addons.py)
+__pycache__/
+*.pyc
+
+# Аддоны, загруженные целью addons (scripts/Makefile.linux): external_addons/
+external_addons/
