@@ -11,18 +11,29 @@ class DEVICE_EXPORT OperatingRod : public Device
 public:
 
     /// Конструктор
-    OperatingRod(QObject *parent = nullptr);
+    OperatingRod(QObject* parent = nullptr);
 
     /// Деструктор
     virtual ~OperatingRod();
 
-    /// Задать управляющую клавишу
+    /// Legacy
     void setKeySymbol(std::uint16_t key_symbol);
 
-    /// Установить внешнее целевое положение расцепного рычага через IOController.
-    /// Значения: 1.0 — нормальное положение, -1.0 — расцепление,
-    /// 0.0 — «натянутая цепочка». Идемпотентный, вызывается каждый шаг.
-    void setExternalState(double ref_state);
+    void step(double t, double dt) override;
+
+    /// Расцепить, затем автоматически сбросить (расцепление натянутых сцепок невозможно)
+    void uncouple();
+
+    /// Расцепить (в т.ч. игнорируя натяжение сцепки) и зафиксировать расцепленным
+    void uncoupleFix();
+
+    /// Сбросить и закрепить рычаг
+    void reset();
+
+    /// Установить состояние расцепного рычага через IOController.
+    /// (0 - сбросить и закрепить, 1 - нейтраль,
+    /// 2 - расцепить, при удержании зафиксировать, а также проигнорировать натяжение сцепок)
+    void setExternalState(int command);
 
     /// Задать усилия в сцепке, Н
     void setCouplingForce(double force);
@@ -31,22 +42,46 @@ public:
     /// от 1.0 (нормальное), 0.0 (натянутая цепочка) до -1.0 (расцепляющее)
     double getOperatingState() const;
 
+    /// Получить сигнал для анимации расцепного рычага:
+    /// 0.0f - закреплён,
+    /// 1.0f - нормальное,
+    /// 2.0f - натянутая цепочка,
+    /// 3.0f - расцепление,
+    /// 4.0f - зафиксирован
+    float getRodState() const;
+
+    /// Признак поворота расцепного рычага до положения натянутой цепочки
+    bool isStretched() const;
+
+    /// Признак поворота расцепного рычага до расцепляющего положения
+    bool isUncoupled() const;
+
     /// Признак фиксации расцепного рычага в расцепляющем положении
     bool isFixedUncoupled() const;
 
 protected:
 
-    /// Код управляющей клавиши
+    /// Legacy
     std::uint16_t key_symbol_operate = KEY_Undefined;
 
-    /// Предыдущее состояние управляющей клавиши
-    bool prev_key = false;
+    enum { ROD_STATE = 0 }; ///< y[0] - текущее состояние рычага
 
-    /// Признак фиксации расцепного рычага в расцепляющем положении
-    bool is_fixed_uncoupling = false;
+    enum State : std::uint8_t {
+        PROTECTED = 0,  ///< Рычаг в нормальном положении, анимация закрепления от случайного поворота
+        NORMAL,         ///< Рычаг в нормальном положении, снят с закрепления
+        STRETCHED,      ///< Рычаг в положении натянутой цепочки
+        UNCOUPLE,       ///< Рычаг в расцепляющем положении
+        UNCOUPLE_FIXED  ///< Рычаг в зафиксирован в расцепляющем положении
+    } state = PROTECTED;
 
-    /// Целевое положение рычага: 1.0 - нормальное; -1.0 - расцепляющее
-    double ref_operating_state = 1.0;
+    /// Управляющая команда сбросить и закрепить рычаг
+    bool prev_command_reset = false;
+
+    /// Управляющая команда расцепить, затем зафиксировать рычаг
+    bool prev_command_uncouple = false;
+
+    /// Игнорирование натянутых сцепок
+    bool ignore_coupling_force = false;
 
     /// Усилие в сцепке
     double coupling_force = 0.0;
@@ -55,16 +90,12 @@ protected:
     double max_operating_force = Physics::ZERO;
 
     /// Время движения расцепного рычага между положениями, с
-    double motion_time = 0.1;
+    double motion_time = 0.5;
 
-    void preStep(state_vector_t &Y, double t);
-
-    void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t);
-
-    virtual void stepKeysControl(double t, double dt);
+    void ode_system(const state_vector_t& Y, state_vector_t& dYdt, double t) override;
 
     /// Загрузка параметров из конфигурационного файла
-    void load_config(CfgReader &cfg);
+    void load_config(CfgReader& cfg) override;
 };
 
 #endif // COUPLING_OPERATING_ROD_H

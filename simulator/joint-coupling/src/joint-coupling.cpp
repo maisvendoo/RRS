@@ -10,13 +10,6 @@
 //
 //------------------------------------------------------------------------------
 JointCoupling::JointCoupling() : Joint()
-  , is_connected(false)
-  , delta(0.011)
-  , f(0.6)
-  , c(2.0e7)
-  , lambda(0.11)
-  , fk(0.1)
-  , ck(5.0e8)
 {
     devices.resize(NUM_CONNECTORS);
 /*
@@ -40,18 +33,18 @@ JointCoupling::~JointCoupling()
 //------------------------------------------------------------------------------
 void JointCoupling::step(double t, double dt)
 {
-    Q_UNUSED(t)
-    Q_UNUSED(dt)
+    (void) t;
+    (void) dt;
 //    msg = QString("%1").arg(t,7,'f',3);
 
     // Расчёт взаимного расположения и скорости
-    double x_fwd = devices[FWD]->getOutputSignal(COUPL_OUTPUT_COORD);
-    double x_bwd = devices[BWD]->getOutputSignal(COUPL_OUTPUT_COORD);
-    double ds = x_fwd - x_bwd;
+    const double x_fwd = devices[FWD]->getOutputSignal(COUPL_OUTPUT_COORD);
+    const double x_bwd = devices[BWD]->getOutputSignal(COUPL_OUTPUT_COORD);
+    const double ds = x_fwd - x_bwd;
 
-    double v_fwd = devices[FWD]->getOutputSignal(COUPL_OUTPUT_VELOCITY);
-    double v_bwd = devices[BWD]->getOutputSignal(COUPL_OUTPUT_VELOCITY);
-    double dv = v_fwd - v_bwd;
+    const double v_fwd = devices[FWD]->getOutputSignal(COUPL_OUTPUT_VELOCITY);
+    const double v_bwd = devices[BWD]->getOutputSignal(COUPL_OUTPUT_VELOCITY);
+    const double dv = v_fwd - v_bwd;
 
     // Управление сцеплением
     if (   (devices[FWD]->getOutputSignal(COUPL_OUTPUT_REF_STATE) == 1.0)
@@ -122,6 +115,23 @@ void JointCoupling::step(double t, double dt)
     devices[FWD]->setInputSignal(COUPL_INPUT_SHIFT, ds_shift / 2.0);
     devices[BWD]->setInputSignal(COUPL_INPUT_SHIFT, ds_shift / 2.0);
 
+    // Точка сцепления, куда стремятся повернуться сцепки
+    ref_coord.x = (   devices[FWD]->getOutputSignal(COUPL_OUTPUT_ROOT_COORD_X)
+                    + devices[BWD]->getOutputSignal(COUPL_OUTPUT_ROOT_COORD_X) )
+                  / 2.0;
+    ref_coord.y = (   devices[FWD]->getOutputSignal(COUPL_OUTPUT_ROOT_COORD_Y)
+                    + devices[BWD]->getOutputSignal(COUPL_OUTPUT_ROOT_COORD_Y) )
+                  / 2.0;
+    ref_coord.z = (   devices[FWD]->getOutputSignal(COUPL_OUTPUT_ROOT_COORD_Z)
+                    + devices[BWD]->getOutputSignal(COUPL_OUTPUT_ROOT_COORD_Z) )
+                  / 2.0;
+
+    devices[FWD]->setInputSignal(COUPL_INPUT_REF_COORD_X, ref_coord.x);
+    devices[FWD]->setInputSignal(COUPL_INPUT_REF_COORD_Y, ref_coord.y);
+    devices[FWD]->setInputSignal(COUPL_INPUT_REF_COORD_Z, ref_coord.z);
+    devices[BWD]->setInputSignal(COUPL_INPUT_REF_COORD_X, ref_coord.x);
+    devices[BWD]->setInputSignal(COUPL_INPUT_REF_COORD_Y, ref_coord.y);
+    devices[BWD]->setInputSignal(COUPL_INPUT_REF_COORD_Z, ref_coord.z);
 /*
     if (abs(ds) > 0.005)
         reg->print(msg);
@@ -134,19 +144,19 @@ void JointCoupling::step(double t, double dt)
 double JointCoupling::calc_force(double ds, double dv)
 {
     // Вычитание зазора в сцепке
-    double x = dead_zone(ds, -delta / 2.0, delta / 2.0);
+    const double x = dead_zone(ds, -delta / 2.0, delta / 2.0);
     // Сжатие поглощающих аппаратов
-    double x_c = std::clamp(x, -lambda * 2.0, lambda * 2.0);
+    const double x_c = std::clamp(x, -lambda * 2.0, lambda * 2.0);
     // Усилие упругих элементов в поглощающих аппаратах
-    double force_c = x_c * c;
+    const double force_c = x_c * c;
     // Сила трения фрикционных элементов в поглощающих аппаратах
-    double force_f = Physics::fricForce(abs(x_c) * c * f, dv);
+    const double force_f = Physics::fricForce(abs(x_c) * c * f, dv);
     // Сжатие конструкций за вычетом сжатия поглощающих аппаратов
-    double x_ck = dead_zone(x_c, -lambda * 2.0, lambda * 2.0);
+    const double x_ck = dead_zone(x_c, -lambda * 2.0, lambda * 2.0);
     // Усилие от упругости конструкций
-    double force_ck = ck * x_ck;
+    const double force_ck = ck * x_ck;
     // Потери на пластические деформации конструкций
-    double force_fk = Physics::fricForce(abs(x) * ck * fk, dv);
+    const double force_fk = Physics::fricForce(abs(x) * ck * fk, dv);
 /*
     msg += QString("%1;%2;%3;%4;%5;%6;%7;%8")
                    .arg(ds,10,'f',6)
@@ -164,7 +174,7 @@ double JointCoupling::calc_force(double ds, double dv)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void JointCoupling::load_config(CfgReader &cfg)
+void JointCoupling::load_config(CfgReader& cfg)
 {
     QString secName = "Joint";
     cfg.getBool(secName, "initConnectionState", is_connected);

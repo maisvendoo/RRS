@@ -6,7 +6,7 @@
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-CouplingSA3::CouplingSA3(QObject *parent) : Coupling(parent)
+CouplingSA3::CouplingSA3(QObject* parent) : Coupling(parent)
   , is_lockkeeper_working(false)
 {
     name = QString("SA3");
@@ -26,10 +26,12 @@ CouplingSA3::~CouplingSA3()
 void CouplingSA3::setCouplingOperatingState(double state)
 {
     // У са-3 только отрицательный сигнал, на расцепление
-    output_signals[COUPL_OUTPUT_REF_STATE] = min(0.0, state);
-    if (state == -1.0)
+    output_signals[COUPL_OUTPUT_REF_STATE] = std::clamp(state, -1.0, 0.0);
+    if (isCoupled() && (state < -0.95))
+    {
         // Срабатывание замкодержателя на удержание расцепленного состояния
         is_lockkeeper_working = true;
+    }
 }
 
 //------------------------------------------------------------------------------
@@ -56,8 +58,9 @@ void CouplingSA3::uncouple()
 //------------------------------------------------------------------------------
 void CouplingSA3::step(double t, double dt)
 {
-    Q_UNUSED(t)
-    Q_UNUSED(dt)
+    (void) t;
+    (void) dt;
+
     if (is_lockkeeper_working)
     {
         // Проверяем разведение сцепок
@@ -72,12 +75,14 @@ void CouplingSA3::step(double t, double dt)
             output_signals[COUPL_OUTPUT_REF_STATE] = -1.0;
         }
     }
+
+    calcAngles();
 }
 
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void CouplingSA3::load_config(CfgReader &cfg)
+void CouplingSA3::load_config(CfgReader& cfg)
 {
     QString secName = "Device";
 

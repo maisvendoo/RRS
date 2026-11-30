@@ -3,7 +3,7 @@
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-OperatingRod::OperatingRod(QObject *parent) : Device(parent)
+OperatingRod::OperatingRod(QObject* parent) : Device(parent)
 {
 
 }
@@ -27,31 +27,131 @@ void OperatingRod::setKeySymbol(std::uint16_t key_symbol)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void OperatingRod::setExternalState(double ref_state)
+void OperatingRod::step(double t, double dt)
 {
-    ref_state = std::clamp(ref_state, -1.0, 1.0);
+    Device::step(t, dt);
+}
 
-    // Расцепление заблокировано при натяжении сцепок
-    if ((ref_state <= -1.0 + Physics::ZERO) && (coupling_force > max_operating_force))
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void OperatingRod::uncouple()
+{
+    if (state < UNCOUPLE)
+        state = UNCOUPLE;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void OperatingRod::uncoupleFix()
+{
+    state = UNCOUPLE_FIXED;
+    ignore_coupling_force = true;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void OperatingRod::reset()
+{
+    state = PROTECTED;
+    ignore_coupling_force = false;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void OperatingRod::setExternalState(int command)
+{
+    // Воспроизводим логику для прямого управления с клавиатуры
+    // Legacy
+    if (pressed_keys && !pressed_keys->empty())
     {
-        ref_operating_state = std::min(0.0, getY(0));
-        is_fixed_uncoupling = false;
+        if ((getKeyState(*pressed_keys, key_symbol_operate) && isModifier(*pressed_keys, MODIFIER_Control)))
+        {
+            command = 0;
+        }
+        else
+        {
+            if ((getKeyState(*pressed_keys, key_symbol_operate) && isModifier(*pressed_keys, MODIFIER_Shift)))
+            {
+                command = 2;
+            }
+        }
+    }
+
+
+    command = std::clamp(command, 0, 2);
+
+    // Выполняем команду: сбросить и закрепить рычаг
+    if (command == 0)
+    {
+        prev_command_uncouple = false;
+
+        if (!prev_command_reset)
+        {
+            // Команда сбросить рычаг от пользователя
+            prev_command_reset = true;
+            reset();
+        }
         return;
     }
 
-    ref_operating_state = ref_state;
+    prev_command_reset = false;
 
-    // Фиксация — по существующей семантике: только по достижении рычагом -1
-    if (ref_state <= -1.0 + Physics::ZERO)
+    // Выполняем команду: расцепить
+    if (command == 2)
     {
-        if ((getY(0) + 1.0) <= Physics::ZERO)
+        if (!prev_command_uncouple)
         {
-            is_fixed_uncoupling = true;
+            // Команда расцепить от пользователя
+            prev_command_uncouple = true;
+
+            if (getY(ROD_STATE) > static_cast<double>(STRETCHED))
+            {
+                // Уже точно расцепляем - фиксируем
+                uncoupleFix();
+            }
+            else
+            {
+                // Расцепляем
+                uncouple();
+            }
+            return;
         }
+        if (isUncoupled())
+        {
+            // Удержание команды, когда уже расцепили - фиксируем
+            uncoupleFix();
+            return;
+        }
+        if (isStretched())
+        {
+            // Удержание команды, когда уже натянули цепочку - игнорируем натяжение сцепок
+            ignore_coupling_force = true;
+        }
+        return;
     }
-    else
+
+    prev_command_uncouple = false;
+
+    if (isFixedUncoupled())
     {
-        is_fixed_uncoupling = false;
+        return;
+    }
+
+    if (isUncoupled())
+    {
+        // Сбрасываем рычаг после расцепления, если не зафиксировали
+        reset();
+        return;
+    }
+
+    if (isStretched() && (coupling_force > max_operating_force) && !ignore_coupling_force)
+    {
+        // Сбрасываем рычаг после натягивания цепочки, если расцепление невозможно
+        reset();
     }
 }
 
@@ -68,7 +168,33 @@ void OperatingRod::setCouplingForce(double force)
 //----------------------------------------------------------------------------
 double OperatingRod::getOperatingState() const
 {
-    return getY(0);
+    // Преобразуем диапазон от натягивания цепочки до полного поворота рычага на расцепление
+    // в команды для сцепки, от 0.0 - нейтральное управление до -1.0 - команда расцепить
+    return std::clamp(static_cast<double>(STRETCHED) - getY(ROD_STATE), -1.0, 0.0);
+}
+
+//----------------------------------------------------------------------------
+//
+//----------------------------------------------------------------------------
+float OperatingRod::getRodState() const
+{
+    return static_cast<float>(getY(ROD_STATE));
+}
+
+//----------------------------------------------------------------------------
+//
+//----------------------------------------------------------------------------
+bool OperatingRod::isStretched() const
+{
+    return ( (getY(ROD_STATE) - static_cast<double>(STRETCHED)) > -Physics::ZERO );
+}
+
+//----------------------------------------------------------------------------
+//
+//----------------------------------------------------------------------------
+bool OperatingRod::isUncoupled() const
+{
+    return ( (getY(ROD_STATE) - static_cast<double>(UNCOUPLE)) > -Physics::ZERO );
 }
 
 //----------------------------------------------------------------------------
@@ -76,112 +202,45 @@ double OperatingRod::getOperatingState() const
 //----------------------------------------------------------------------------
 bool OperatingRod::isFixedUncoupled() const
 {
-    return is_fixed_uncoupling;
-}
-
-//----------------------------------------------------------------------------
-//
-//----------------------------------------------------------------------------
-void OperatingRod::preStep(state_vector_t &Y, double t)
-{
-    (void) t;
-    Y[0] = std::clamp(Y[0], -1.0, 1.0);
+    return ( (getY(ROD_STATE) - static_cast<double>(UNCOUPLE)) > Physics::ZERO );
 }
 
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void OperatingRod::ode_system(const state_vector_t &Y,
-                           state_vector_t &dYdt,
+void OperatingRod::ode_system(const state_vector_t& Y,
+                           state_vector_t& dYdt,
                            double t)
 {
     (void) t;
-    dYdt[0] = sign(ref_operating_state - Y[0]) / motion_time;
-}
 
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void OperatingRod::stepKeysControl(double t, double dt)
-{
-    (void) t;
-    (void) dt;
-
-    // Если управляющие клавиши не заданы (внешнее управление через IOController),
-    // клавишная логика отключается и не вмешивается в работу рычага
-    if (!pressed_keys)
+    double delta;
+    if ((state == UNCOUPLE) && (coupling_force > max_operating_force) && !ignore_coupling_force)
     {
-        return;
-    }
-
-    // Проверяем управляющий сигнал от заданной клавиши
-    if (getKeyState(*pressed_keys, key_symbol_operate))
-    {
-        // Проверяем фиксацию расцепляющего положения
-        if (is_fixed_uncoupling)
-        {
-            // Сбрасывает фиксацию повторное нажатие клавиши без Ctrl и Shift
-            if (!(prev_key || isModifier(*pressed_keys, MODIFIER_Shift) || isModifier(*pressed_keys, MODIFIER_Control)))
-            {
-                // Нормальное положение
-                ref_operating_state = 1.0;
-                is_fixed_uncoupling = false;
-            }
-            else
-            {
-                ref_operating_state = -1.0;
-            }
-        }
-        else
-        {
-            // Shift - команда на расцепление
-            if (isModifier(*pressed_keys, MODIFIER_Shift))
-            {
-                // Если ещё и Ctrl - фиксируем рычаг в расцепляющем положении
-                if (isModifier(*pressed_keys, MODIFIER_Control))
-                {
-                    ref_operating_state = -1.0;
-                    if ((getY(0) + 1.0) <= Physics::ZERO)
-                        is_fixed_uncoupling = true;
-                }
-                else
-                {
-                    // Проверяем натяжение сцепок
-                    if (coupling_force <= max_operating_force)
-                    {
-                        // Расцепляющее положение
-                        ref_operating_state = -1.0;
-                    }
-                    else
-                    {
-                        // Положение натянутой цепочки, но расцепление невозможно
-                        ref_operating_state = min(0.0, getY(0));
-                    }
-                }
-            }
-            else
-            {
-                // Нормальное положение
-                ref_operating_state = 1.0;
-            }
-        }
-        prev_key = true;
+        // Сильное натяжение сцепок, можем натянуть цепочку, но расцепление невозможно
+        delta = std::max(static_cast<double>(STRETCHED), getY(ROD_STATE)) - Y[ROD_STATE];
     }
     else
     {
-        if (!is_fixed_uncoupling)
-        {
-            // Нормальное положение
-            ref_operating_state = 1.0;
-        }
-        prev_key = false;
+        // Поворот рычага к целевому положению
+        delta = static_cast<double>(state) - Y[ROD_STATE];
+    }
+
+    // Скорость поворота
+    if (abs(delta) > 0.25)
+    {
+        dYdt[ROD_STATE] = sign(delta) / motion_time;
+    }
+    else
+    {
+        dYdt[ROD_STATE] = 4.0 * delta / motion_time;
     }
 }
 
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void OperatingRod::load_config(CfgReader &cfg)
+void OperatingRod::load_config(CfgReader& cfg)
 {
     QString secName = "Device";
 
