@@ -22,6 +22,9 @@ public:
 
     virtual QString getUsage() const override;
 
+    /// Подсказка горячих клавиш для Switcher (инкремент/декремент)
+    virtual QString getHotkeysString() const override;
+
 protected:
 
     struct position_t
@@ -37,8 +40,10 @@ protected:
     std::vector<position_t> posKeys;
 
     uint16_t keyCodeInc = 0;          // клавиша увеличения позиции
+    QString  keyNameInc = "";         // строковое имя клавиши увеличения
     QString  keyModIncName = "";      // модификатор увеличения (опционально)
     uint16_t keyCodeDec = 0;          // клавиша уменьшения позиции
+    QString  keyNameDec = "";         // строковое имя клавиши уменьшения
     QString  keyModDecName = "";      // модификатор уменьшения (опционально)
 
     /// Сбросная клавиша

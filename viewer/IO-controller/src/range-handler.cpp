@@ -67,12 +67,14 @@ bool RangeHandler::load_config(CfgReader &cfg, QDomNode secNode)
     // Клавиша и модификатор для увеличения позиции
     QString keyInc;
     cfg.getString(secNode, "KeyNameInc", keyInc);
+    keyNameInc = keyInc;
     keyCodeInc = KeySymbolsRRSMap.value(keyInc, KEY_Undefined);
     cfg.getString(secNode, "KeyModIncName", keyModIncName);
 
     // Клавиша и модификатор для уменьшения позиции
     QString keyDec;
     cfg.getString(secNode, "KeyNameDec", keyDec);
+    keyNameDec = keyDec;
     keyCodeDec = KeySymbolsRRSMap.value(keyDec, KEY_Undefined);
     cfg.getString(secNode, "KeyModDecName", keyModDecName);
 
@@ -129,4 +131,41 @@ QString RangeHandler::getUsage() const
         .arg(dec)
         .arg(incAction)
         .arg(decAction);
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+QString RangeHandler::getHotkeysString() const
+{
+    if (keyNameInc.isEmpty() && keyNameDec.isEmpty())
+    {
+        return QString();
+    }
+
+    QString hot_keys = "Клавиши: ";
+
+    if (!keyNameInc.isEmpty())
+    {
+        if (!keyModIncName.isEmpty())
+        {
+            hot_keys += keyModIncName + "+";
+        }
+        hot_keys += keyNameInc.mid(4);
+    }
+
+    if (!keyNameDec.isEmpty())
+    {
+        if (!keyNameInc.isEmpty())
+        {
+            hot_keys += " | ";
+        }
+        if (!keyModDecName.isEmpty())
+        {
+            hot_keys += keyModDecName + "+";
+        }
+        hot_keys += keyNameDec.mid(4);
+    }
+
+    return hot_keys;
 }
