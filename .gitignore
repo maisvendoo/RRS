@@ -37,3 +37,6 @@ __pycache__/
 
 # Аддоны, загруженные целью addons (scripts/Makefile.linux): external_addons/
 external_addons/
+
+# Сторонняя разработка (аддоны и вспомогательные инструменты), не входящая в репозиторий
+third_party/
