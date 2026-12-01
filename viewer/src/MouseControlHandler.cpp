@@ -284,7 +284,7 @@ void MouseControlHandler::updateTooltip()
     tip.title = handler->name;
     tip.description = handler->description;
     tip.usage = handler->getUsage();
-    tip.hot_keys = handler->hot_keys;
+    tip.hot_keys = handler->getHotkeysString();
     tip.state = QString("Статус: %1").arg(handler->getState());
 }
 
