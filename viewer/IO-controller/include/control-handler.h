@@ -44,6 +44,8 @@ public:
 
     /// Код назначенной клавиши
     uint16_t keyCode = 0;
+    /// Строковое имя назначенной клавиши (например "KEY_G")
+    QString keyName = "";
     /// Имя модификатора включения
     QString keyModOnName = "";
     /// Имя модификатора выключения
@@ -105,6 +107,30 @@ public:
     virtual QString getState() const
     {
         return QString();
+    }
+
+    /// Строка подсказки горячих клавиш (полиморфно: каждый тип контрола
+    /// описывает свои клавиши)
+    virtual QString getHotkeysString() const
+    {
+        if (keyName.isEmpty())
+        {
+            return QString();
+        }
+
+        QString hot_keys = "Клавиши: ";
+
+        if (!keyModOnName.isEmpty())
+        {
+            hot_keys += keyModOnName + "+" + keyName.mid(4);
+        }
+
+        if (!keyModOffName.isEmpty() && keyModOnName != keyModOffName)
+        {
+            hot_keys += " | " + keyModOffName + "+" + keyName.mid(4);
+        }
+
+        return hot_keys;
     }
 
     bool toBool() const

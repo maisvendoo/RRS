@@ -14,6 +14,7 @@ bool ControlHandler::load_config(CfgReader &cfg, QDomNode secNode)
 
     QString keyName = "";
     cfg.getString(secNode, "KeyName", keyName);
+    this->keyName = keyName;
     keyCode = KeySymbolsRRSMap.value(keyName, KEY_Undefined);
 
     cfg.getString(secNode, "KeyModOnName", keyModOnName);
@@ -25,24 +26,8 @@ bool ControlHandler::load_config(CfgReader &cfg, QDomNode secNode)
         keyModOffName = keyModOnName;
     }
 
-    if (!keyName.isEmpty())
-    {
-        hot_keys = "Клавиши: ";
-
-        if (!keyModOnName.isEmpty())
-        {
-            hot_keys += keyModOnName + "+" + keyName.mid(4);
-        }
-
-        if (!keyModOffName.isEmpty() && keyModOnName != keyModOffName)
-        {
-            hot_keys += " | " + keyModOffName + "+" + keyName.mid(4);
-        }
-    }
-    else
-    {
-        hot_keys = QString();
-    }
+    // Подсказка горячих клавиш формируется полиморфно через
+    // getHotkeysString() - здесь хранится только имя клавиши.
 
     int numParams = 0;
 
