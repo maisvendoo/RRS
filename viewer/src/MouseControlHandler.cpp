@@ -173,6 +173,10 @@ bool MouseControlHandler::pickControl(int x, int y, ControlHandler *&handler)
 
     vsg::ref_ptr<vsg::LineSegmentIntersector> intersector;
 
+    ControlHandler *best_handler = nullptr;
+    float          best_ratio = 2.0f;      // ratio лежит в [0..1]; 2.0 = «ещё не выбран»
+    std::string    best_node = "";
+
     for (auto vehicle : _vehicles_handler->getVehicles())
     {
         for (auto &off : offsets)
@@ -182,6 +186,11 @@ bool MouseControlHandler::pickControl(int x, int y, ControlHandler *&handler)
 
             for (const auto &hit : intersector->intersections)
             {
+                if (hit->ratio >= best_ratio)
+                {
+                    break;
+                }
+
                 for (auto node_it = hit->nodePath.rbegin(); node_it != hit->nodePath.rend(); ++node_it)
                 {
                     std::string node_name = "";
@@ -202,30 +211,50 @@ bool MouseControlHandler::pickControl(int x, int y, ControlHandler *&handler)
                         continue;
                     }
 
-                    if (!vehicle.io_controller->findControlHandler(node_name, handler))
+                    ControlHandler *found = nullptr;
+
+                    if (!vehicle.io_controller->findControlHandler(node_name, found))
                     {
                         continue;
                     }
 
-                    if (handler->id == 0)
+                    if (found == nullptr || found->id == 0)
                     {
                         continue;
                     }
 
-                    if (_last_hit_object != node_name)
+                    LOG_INFO("CAND: node=%s ratio=%f id=%d", node_name.c_str(), hit->ratio, found->id);
+
+                    if (hit->ratio < best_ratio)
                     {
-                        _last_hit_object = node_name;
-                        //LOG_INFO("Clicked: %s state: %3.1f", node_name.c_str(), input.value);
+                        best_ratio = hit->ratio;
+                        best_handler = found;
+                        best_node = node_name;
+
+                        LOG_INFO("PICK: %s ratio=%f", best_node.c_str(), best_ratio);
                     }
 
-                    return true;
+                    break;
 
                 }
             }
         }
     }
 
-    return false;
+    if (best_handler == nullptr)
+    {
+        return false;
+    }
+
+    if (_last_hit_object != best_node)
+    {
+        _last_hit_object = best_node;
+        //LOG_INFO("Clicked: %s", best_node.c_str());
+    }
+
+    handler = best_handler;
+
+    return true;
 }
 
 //------------------------------------------------------------------------------
