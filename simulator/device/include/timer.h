@@ -9,6 +9,7 @@
 #define     TIMER_H
 
 #include    <QObject>
+#include    <random>
 
 #include    "device-export.h"
 
@@ -21,7 +22,7 @@ class DEVICE_EXPORT Timer : public QObject
 
 public:
 
-    Timer(double timeout = 0.1, bool first_process = true, QObject *parent = nullptr);
+    Timer(double min_timeout = 0.1, bool first_process = true, QObject *parent = nullptr, double max_timeout = -1.0, bool update_on_cycle = false);
 
     ~Timer();
 
@@ -42,7 +43,7 @@ public:
     bool isStarted() const;
 
     /// Set timeout
-    void setTimeout(double timeout);
+    void setTimeout(double min_timeout, double max_timeout = -1.0);
 
     /// Get time
     double getTime();
@@ -50,7 +51,13 @@ public:
     /// Get timeout
     double getTimeout();
 
+    double getMaxTimeout();
+
+    double getMinTimeout();
+
     void firstProcess(bool first_process);
+
+    void setUpdateOnCycle(bool update);
 
 signals:
 
@@ -65,6 +72,11 @@ private:
     /// Timer  timeout
     double  timeout;
 
+    double  min_timeout;
+    double  max_timeout;
+
+    bool update_on_cycle;
+
     /// First timer action
     bool    first_process;
 
@@ -72,6 +84,10 @@ private:
 
     /// is started flag
     bool    is_started;
+    
+    std::mt19937 gen;
+    
+    void updateTimeout();
 };
 
 #endif // TIMER_H

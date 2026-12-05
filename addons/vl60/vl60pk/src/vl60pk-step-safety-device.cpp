@@ -6,6 +6,7 @@
 #include    "automatic-train-stop.h"
 #include    "reservoir.h"
 #include    "sl2m.h"
+#include    "kme-60-044.h"
 
 //------------------------------------------------------------------------------
 //
@@ -39,6 +40,7 @@ void VL60pk::stepSafetyDevices(const double& t, const double& dt)
         safety_device[cab_idx]->setKeyEPK(epk[cab_idx]->isKeyOn());
         safety_device[cab_idx]->setVelocity(speed_meter[cab_idx]->getVelocity());
         safety_device[cab_idx]->setShuntingModeState(tumbler_shunting_mode[cab_idx].getState());
+        safety_device[cab_idx]->setReversHandlePos(controller[cab_idx]->getReversHandlePos());
         safety_device[cab_idx]->step(t, dt);
 
         // Электропневматический клапан автостопа

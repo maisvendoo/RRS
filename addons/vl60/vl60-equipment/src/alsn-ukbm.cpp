@@ -1,4 +1,5 @@
 #include    <alsn-ukbm.h>
+#include    <km-state.h>
 
 //------------------------------------------------------------------------------
 //
@@ -8,6 +9,9 @@ SafetyDevice::SafetyDevice(QObject *parent) : Device(parent)
     epk_state.reset();    
     connect(safety_timer, &Timer::process, this, &SafetyDevice::onSafetyTimer);
     connect(pss_timer, &Timer::process, this, &SafetyDevice::onPSSTimer);
+    connect(RB_press_timer, &Timer::process, this, &SafetyDevice::onRBLocked);
+    connect(RB_allow_timer, &Timer::process, this, &SafetyDevice::onRBAllow);
+    connect(RBS_allow_timer, &Timer::process, this, &SafetyDevice::onRBSAllow);
 }
 
 //------------------------------------------------------------------------------
@@ -15,7 +19,7 @@ SafetyDevice::SafetyDevice(QObject *parent) : Device(parent)
 //------------------------------------------------------------------------------
 SafetyDevice::~SafetyDevice()
 {
-
+    
 }
 
 //------------------------------------------------------------------------------
@@ -25,6 +29,9 @@ void SafetyDevice::step(double t, double dt)
 {
     safety_timer->step(t, dt);
     pss_timer->step(t, dt);
+    RB_allow_timer->step(t, dt);
+    RBS_allow_timer->step(t, dt);
+    RB_press_timer->step(t, dt);
     Device::step(t, dt);
 }
 
@@ -43,7 +50,14 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
         off_all_lamps();
         // Гасим лампу ПСС
         resetPSS();
+        resetPropusk();
         is_red.reset();
+        allow_RB = false;
+        allow_RBS = false;
+        RB_locked = false;
+        RB_press_timer->stop();
+        RB_allow_timer->stop();
+        RBS_allow_timer->stop();
         return;
     }
 
@@ -57,6 +71,9 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
 
     if (is_lamp_on(RED_LAMP))
     {
+        if (safety_timer->getMaxTimeout() != 30)
+            configureTimer(20.0, 30.0);
+        safety_timer->start();
         is_red.set();
         setPSS();
         epk_state.reset();
@@ -64,16 +81,23 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
         // Не даем возможности отбить свисток только при превышении 20 км/ч
         if (v_kmh > 21.0)
         {
+            RB_locked = true;
+            allow_RB = false;
+            allow_RBS = false;
+            RB_press_timer->stop();
+            RB_allow_timer->stop();
+            RBS_allow_timer->stop();
             return;
         }
     }
 
     if (is_lamp_on(WHITE_LAMP))
     {
-        if (!safety_timer->isStarted())
+        if (!is_lamp_on(RED_YELLOW_LAMP) && safety_timer->getMaxTimeout() != 90.0 && v_kmh > 10.0)
         {
-            safety_timer->start();
+            configureTimer(70.0, 90.0);
         }
+        safety_timer->start();
     }
 
     if (is_lamp_on(RED_YELLOW_LAMP))
@@ -82,49 +106,109 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
         {
             setPSS();
             epk_state.reset();
+            RB_locked = true;
+            allow_RB = false;
+            allow_RBS = false;
+            RB_press_timer->stop();
+            RB_allow_timer->stop();
+            RBS_allow_timer->stop();
             return;
         }
 
-        if (!safety_timer->isStarted())
+        if (safety_timer->getMaxTimeout() != 30.0 && v_kmh > 10.0)
         {
-            safety_timer->start();
-        }        
+            configureTimer(20.0, 30.0);
+        }
+        safety_timer->start();
     }
 
     if (is_lamp_on(YELLOW_LAMP))
     {
-        if (v_kmh > 61.0)
+        if (safety_timer->getMaxTimeout() != 30.0 && v_kmh > 10.0)
         {
-            if (!safety_timer->isStarted())
-                safety_timer->start();
+            configureTimer(20.0, 30.0);
         }
+        safety_timer->start();
     }
 
     if (is_lamp_on(GREEN_LAMP))
     {
-        safety_timer->stop();
+        // if (safety_timer->getMaxTimeout() < 120)
+        //     configureTimer(90.0, 120.0);
+        if (v_kmh > 10.0)
+            safety_timer->stop(); // вырубаем проверку бдительности только если зелёный и скорость выше мин. контроллируемой скоростемером
     }
 
-    if (v_kmh <= 5.0)
+    if (v_kmh <= 10.0 && revers_handle_pos != REVERS_ZERO)
+    {
+        if (safety_timer->getMaxTimeout() != 30.0)
+        {
+            configureTimer(20.0, 30.0);
+        }
+        safety_timer->start();
+    }
+
+    if (v_kmh > 10.0 && revers_handle_pos == REVERS_ZERO)
+    {
+        epk_state.reset();
+    }
+
+    if (v_kmh <= 10.0 && revers_handle_pos == REVERS_ZERO)
     {
         safety_timer->stop();
+        resetPSS();
+
     }
 
-    if (state_RB || state_RBS)
+    if (!state_RB && !state_RBS)
+    {
+        RB_press_timer->stop();
+        RB_locked = false;
+    }
+
+    if (!state_RB)
+    {
+        RB_allow_timer->stop();
+    }
+
+    if (!state_RBS)
+    {
+        RBS_allow_timer->stop();
+    }
+
+    if (state_RB && !RB_locked)
+    {
+        RB_press_timer->start();
+        RB_allow_timer->start();
+    }
+
+    if (allow_RB && !RB_press_timer->isStarted() && !RB_locked)
     {
         resetPSS();
+        allow_RB = false;
+        RB_press_timer->stop();
+        RB_allow_timer->stop();
     }
 
-    if (state_RBS)
+    if (state_RBS && !RB_locked)
     {
         // Если отбиваем красный, то включаем белый
-        if (is_red.getState())
-        {
-            is_red.reset();
-        }
+        // if (is_red.getState())
+        // {
+        //     is_red.reset();
+        // }
+        RB_press_timer->start();
+        RBS_allow_timer->start();
+    }
 
+    if (allow_RBS && !RB_press_timer->isStarted() && !RB_locked)
+    {
         epk_state.set();
         resetPSS();
+        resetPropusk();
+        allow_RBS = false;
+        RB_press_timer->stop();
+        RBS_allow_timer->stop();
     }
 }
 
@@ -162,11 +246,16 @@ void SafetyDevice::alsn_process(int code_alsn)
     {
     case ALSN::NO_CODE:
         {
-            if (is_lamp_on(RED_YELLOW_LAMP))
+            if (old_code_alsn == ALSN::YELLOW)
             {
-                lamp_on(RED_LAMP);
-                is_red.set();
+                lamp_on(RED_YELLOW_LAMP);
+                lamp_on(WHITE_LAMP, false);
             }
+            // if (is_lamp_on(RED_YELLOW_LAMP))
+            // {
+            //     lamp_on(RED_LAMP);
+            //     is_red.set();
+            // }
             else
             {
                 if (!is_red.getState())
@@ -215,10 +304,19 @@ void SafetyDevice::off_all_lamps()
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void SafetyDevice::lamp_on(size_t lamp_idx)
+void SafetyDevice::lamp_on(size_t lamp_idx, bool all_off)
 {
-    off_all_lamps();
+    if (all_off)
+        off_all_lamps();
     lamps[lamp_idx] = true;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void SafetyDevice::lamp_off(size_t lamp_idx)
+{
+    lamps[lamp_idx] = false;
 }
 
 //------------------------------------------------------------------------------
@@ -254,6 +352,30 @@ void SafetyDevice::resetPSS()
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
+void SafetyDevice::setPropusk()
+{
+    propusk_lamp = 1.0f;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void SafetyDevice::resetPropusk()
+{
+    propusk_lamp = 0.0f;
+}
+
+void SafetyDevice::configureTimer(double min_timeout, double max_timeout)
+{
+    safety_timer->setTimeout(min_timeout, max_timeout);
+    if (safety_timer->isStarted())
+        safety_timer->reset();
+    safety_timer->start();
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
 void SafetyDevice::onSafetyTimer()
 {
     setPSS();
@@ -264,5 +386,39 @@ void SafetyDevice::onSafetyTimer()
 //------------------------------------------------------------------------------
 void SafetyDevice::onPSSTimer()
 {
+    setPropusk();
     epk_state.reset();
+}
+
+//------------------------------------------------------------------------------
+// Слишком длительное зажатие РБ/РБС -> система считает проверку невалидной
+// и разрывает цепь питания ЭПК
+//------------------------------------------------------------------------------
+void SafetyDevice::onRBLocked()
+{
+    allow_RB = false;
+    allow_RBS = false;
+    epk_state.reset();
+    RB_press_timer->stop();
+    RB_locked = true;
+    RB_allow_timer->stop();
+    RBS_allow_timer->stop();
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void SafetyDevice::onRBAllow()
+{
+    allow_RB = true;
+    RB_allow_timer->stop();
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void SafetyDevice::onRBSAllow()
+{
+    allow_RBS = true;
+    RBS_allow_timer->stop();
 }

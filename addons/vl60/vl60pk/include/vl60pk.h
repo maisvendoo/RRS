@@ -245,6 +245,15 @@ private:
     /// Триггеры рукояток бдительности
     TriggerControl rb[CABS_NUM][NUM_RB];
 
+    enum
+    {
+        BYR = 0, // сброс/установка КЖ
+        NUM_LSB
+    };
+
+    /// Триггеры кнопок изменящие АЛСН (например: сброс/установка КЖ)
+    TriggerControl lsb[CABS_NUM][NUM_LSB];
+
     /// Тумблер включения ЭПТ
     TriggerControl epb_switch[CABS_NUM];
 

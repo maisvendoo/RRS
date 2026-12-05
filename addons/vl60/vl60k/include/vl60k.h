@@ -238,6 +238,15 @@ private:
 
     enum
     {
+        BYR = 0, // сброс/установка КЖ
+        NUM_LSB
+    };
+
+    /// Триггеры кнопок изменящие АЛСН (например: сброс/установка КЖ)
+    TriggerControl lsb[CABS_NUM][NUM_LSB];
+
+    enum
+    {
         NUM_PANTOGRAPHS = 2,
         WIRE_VOLTAGE = 25000
     };

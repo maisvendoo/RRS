@@ -138,7 +138,7 @@ protected:
     bool is_active = false;
 
     /// Выдержка РБ в нажатом положении
-    const double RB_PRESS_DELAY = 1.5;
+    const double RB_PRESS_DELAY = 1.7;
 
     /// Тамер выдержки РБ
     Timer *rb_timer = new Timer(RB_PRESS_DELAY, false);

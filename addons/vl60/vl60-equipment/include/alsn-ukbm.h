@@ -43,6 +43,8 @@ public:
     /// Прием состояния РБС
     void setRBSstate(bool state) { state_RBS = state; }
 
+    void setReversHandlePos(float pos) { revers_handle_pos = pos; }
+
     /// Прием сигнала от переключателя маневрового режима
     void setShuntingModeState(bool is_shunting_mode)
     {
@@ -67,10 +69,8 @@ public:
 
     float getWhiteLamp() const { return static_cast<float>(lamps[WHITE_LAMP]); }
 
-    float getStatePSS() const
-    {
-        return pss_lamp;
-    }
+    float getStatePSS() const { return pss_lamp; }
+    float getStatePropusk() const { return propusk_lamp; }
 
 private:
 
@@ -81,10 +81,22 @@ private:
     bool state_RB = false;
 
     bool state_RBS = false;
+    
+    bool allow_RB = false;
+    bool allow_RBS = false;
+    bool RB_locked = false;
 
-    // TODO: Не используется нигде
-    bool state_EPK = false;
+    float revers_handle_pos = 0.0f;
 
+    // Документы говорят надо держать 1-2с, так что взял среднее значение для минимума
+    Timer *RB_allow_timer = new Timer(1.5, false, this);
+    Timer *RBS_allow_timer = new Timer(1.5, false, this);
+
+    //Trigger RB_pressed;
+
+    Timer *RB_press_timer = new Timer(7.0, false, this);
+
+    // На ВЛ60 у нас установлен тут скоростемер 3СЛ2М со шкалой до 150км/ч, мин. контроллируемая скорость - 10км/ч
     double v_kmh = 0.0;
 
     bool key_epk = false;
@@ -95,13 +107,15 @@ private:
 
     Trigger epk_state;
 
-    Timer *safety_timer = new Timer(45.0, false);
+    Timer *safety_timer = new Timer(20.0, false, this, 30.0, true);
 
     /// состяоние ламп ПСС
     float pss_lamp = 0.0f;
 
     /// таймер ПСС
-    Timer *pss_timer = new Timer(8.0, false);
+    Timer *pss_timer = new Timer(6.0, false, this, 8.0, true);
+
+    float propusk_lamp = 0.0f;
 
     /// Признак маневрового режима
     bool is_shinting_mode = false;
@@ -116,7 +130,9 @@ private:
 
     void off_all_lamps();
 
-    void lamp_on(size_t lamp_idx);
+    void lamp_on(size_t lamp_idx, bool all_off = true);
+
+    void lamp_off(size_t lamp_idx);
 
     bool is_lamp_on(size_t lamp_idx);
 
@@ -124,11 +140,23 @@ private:
 
     void resetPSS();
 
+    void setPropusk();
+
+    void resetPropusk();
+
+    void configureTimer(double min_timeout, double max_timout);
+
 private slots:
 
     void onSafetyTimer();
 
     void onPSSTimer();
+
+    void onRBLocked();
+
+    void onRBAllow();
+
+    void onRBSAllow();
 };
 
 #endif // ALSN_UKBM_H

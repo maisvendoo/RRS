@@ -47,6 +47,7 @@ enum
     CTRL_RBP_BUTTON = 138,
     CTRL_AUTOPILOT = 139,
     CTRL_SHUNTING_MODE = 140,
+    CTRL_YR_BUTTON = 168,
 
     // Концевые краны тормозной магистрали
     CTRL_ANGLECOCK_BP_FWD = 141,

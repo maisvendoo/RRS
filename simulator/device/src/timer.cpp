@@ -3,15 +3,19 @@
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-Timer::Timer(double timeout, bool first_process, QObject *parent)
+Timer::Timer(double min_timeout, bool first_process, QObject *parent, double max_timeout, bool update_on_cycle)
     : QObject(parent)
     , tau(0.0)
-    , timeout(timeout)
+    , timeout(min_timeout)
+    , min_timeout(min_timeout)
+    , max_timeout(max_timeout)
+    , update_on_cycle(update_on_cycle)
     , first_process(first_process)
     , fprocess_prev(first_process)
     , is_started(false)
+    , gen(std::random_device{}())
 {
-
+    updateTimeout();
 }
 
 //------------------------------------------------------------------------------
@@ -36,6 +40,10 @@ bool Timer::step(double t, double dt)
             emit process();
             tau = 0;
             first_process = false;
+
+            if (update_on_cycle)
+                updateTimeout();
+
             return true;
         }
 
@@ -54,6 +62,7 @@ void Timer::start()
 
     is_started = true;
     reset();
+    updateTimeout();
 }
 
 //------------------------------------------------------------------------------
@@ -85,9 +94,11 @@ bool Timer::isStarted() const
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Timer::setTimeout(double timeout)
+void Timer::setTimeout(double min_timeout, double max_timeout)
 {
-    this->timeout = timeout;
+    this->min_timeout = min_timeout;
+    this->max_timeout = max_timeout;
+    updateTimeout();
 }
 
 //------------------------------------------------------------------------------
@@ -109,7 +120,47 @@ double Timer::getTimeout()
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
+double Timer::getMaxTimeout()
+{
+    return max_timeout;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+double Timer::getMinTimeout()
+{
+    return min_timeout;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
 void Timer::firstProcess(bool first_process)
 {
     this->first_process = this->fprocess_prev = first_process;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void Timer::setUpdateOnCycle(bool update)
+{
+    this->update_on_cycle = update;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void Timer::updateTimeout()
+{
+    if (max_timeout > min_timeout)
+    {
+        std::uniform_real_distribution<double> dist(min_timeout, max_timeout);
+        timeout = dist(gen);
+    }
+    else
+    {
+        timeout = min_timeout;
+    }
 }
