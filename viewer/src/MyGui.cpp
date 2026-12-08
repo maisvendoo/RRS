@@ -199,6 +199,11 @@ void MyGui::record([[maybe_unused]] vsg::CommandBuffer& cb) const
         if (ImGui::IsKeyPressed(ImGuiKey_F9) && !params->prev_F9)
         {
             params->is_show_debug_msg = !params->is_show_debug_msg;
+            params->tcp_client->sendControlledChange(
+                static_cast<uint16_t>(params->vehicles_handler->getControlledVehicleIndex()),
+                static_cast<uint16_t>(params->vehicles_handler->getCurrentVehicleIndex()),
+                static_cast<uint16_t>(params->vehicles_handler->getCurrentVehicle()->controlled_cabine_idx),
+                params->is_show_debug_msg);
         }
         params->prev_F9 = ImGui::IsKeyPressed(ImGuiKey_F9);
 
