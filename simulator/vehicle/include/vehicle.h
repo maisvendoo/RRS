@@ -22,7 +22,6 @@
 #include    <set>
 
 #include    "datetime.h"
-#include    "feedback-signals.h"
 
 #include    "profile-point.h"
 #include    "device-list.h"
@@ -189,8 +188,6 @@ public:
 
     void resetKeyboardControl(const uint8_t& cab_num);
 
-    feedback_signals_t& getFeedBackSignals();
-
     void setBrakeShoesState(bool state);
 
     const std::vector<Autopilot *>& getAutopilot() const
@@ -342,8 +339,6 @@ protected:
     device_list_t backward_connectors;
     /// List of devices - railway connectors
     device_coord_list_t railway_connectors;
-
-    feedback_signals_t  feedback_signals;
 
     /// Automation control module
     std::vector<Autopilot *> autopilot;

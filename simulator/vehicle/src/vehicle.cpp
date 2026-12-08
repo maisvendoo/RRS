@@ -715,14 +715,6 @@ void Vehicle::resetKeyboardControl(const uint8_t& cab_num)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-feedback_signals_t& Vehicle::getFeedBackSignals()
-{
-    return feedback_signals;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 void Vehicle::setBrakeShoesState(bool state)
 {
     is_brake_shoes = state;
