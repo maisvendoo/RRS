@@ -81,16 +81,9 @@ public slots:
 
     void deleteFinishedThread();
 
-    ///
-    void controlProcess();
-
-    void receiveSignalsFromControlPanel(const control_signals_t& control_signals);
-
     void slotSetSimSpeed(int speed_factor);
 
 signals:
-
-    void sendSignalsToControlPanel(feedback_signals_t feedback_signals);
 
     void sendDataToServer(QByteArray data);
 
@@ -157,18 +150,11 @@ private:
     /// Train threads
     std::vector<QThread *> train_threads;
 
-    /// Виртуальное устройство для сопряжения с внешним пультом
-    VirtualInterfaceDevice  *control_panel = nullptr;
-
-    Vehicle* vehicle_controlled_by_panel = nullptr;
-
     /// Топология
     Topology *topology = new Topology();
 
     /// Simulation thread
     QThread     model_thread;
-
-    QTimer          controlTimer;
 
     ElapsedTimer    simTimer;
 
@@ -204,8 +190,6 @@ private:
 
     /// Solver configuration loading
     void configSolver(solver_config_t &solver_config);
-
-    void initControlPanel(QString cfg_path);
 
     /// Инициализация поезда
     Train *addTrain(const init_data_t &init_data);
