@@ -24,7 +24,6 @@
 #include    <sound-signal.h>
 #include    <CfgReader.h>
 
-#include    <control-signals.h>
 #include    <feedback-signals.h>
 
 #include    <devices-headers.h>

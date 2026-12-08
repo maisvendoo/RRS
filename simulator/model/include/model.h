@@ -34,8 +34,6 @@
 #include    <simulator-update-struct.h>
 #include    <controlled-struct.h>
 
-#include    <virtual-interface-device.h>
-
 #include    <topology.h>
 
 #include    <tcp-server.h>

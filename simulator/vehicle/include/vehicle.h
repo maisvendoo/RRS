@@ -22,7 +22,6 @@
 #include    <set>
 
 #include    "datetime.h"
-#include    "control-signals.h"
 #include    "feedback-signals.h"
 
 #include    "profile-point.h"
