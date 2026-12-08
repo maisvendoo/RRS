@@ -7,7 +7,6 @@
 // #include "Skybox.h"
 #include "Sun.h"
 #include "UpdateStatisticsHandler.h"
-#include "UpdateControlToServerHandler.h"
 #include "VehiclesHandler.h"
 #include "UpdateViewerHandler.h"
 #include "StationsHandler.h"

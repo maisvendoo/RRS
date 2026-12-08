@@ -14,7 +14,6 @@
 #include "Sun.h"
 #include "TrafficLightsHandler.h"
 #include "TrainLabelsHandler.h"
-#include "UpdateControlToServerHandler.h"
 #include "UpdateSoundManagerHandler.h"
 #include "UpdateStatisticsHandler.h"
 #include "UpdateViewerHandler.h"
@@ -888,8 +887,6 @@ void RouteViewer::initViewer()
 
     auto keyboard = vsg::Keyboard::create();
 
-    auto upd_server_control = UpdateControlToServerHandler::create(tcp_client.get());
-
     input_route_handler = InputRouteHandler::create();
     input_route_handler->setKeyboard(keyboard);
 
@@ -899,7 +896,6 @@ void RouteViewer::initViewer()
                                                         vehicles_handler.get());
 
     upd_viewer_handler = UpdateViewerHandler::create(
-        upd_server_control,
         tcp_client.get(),
         camera,
         keyboard,
@@ -979,7 +975,6 @@ void RouteViewer::initViewer()
     GUIparams->vehicles_handler = vehicles_handler.get();
     GUIparams->viewer_handler = upd_viewer_handler.get();
     GUIparams->statistics_handler = upd_statistis_handler.get();
-    GUIparams->controls_handler = upd_server_control.get();
     GUIparams->traffic_lights_handler = traffic_lights_handler.get();
     GUIparams->stations_handler = stations_handler.get();
     GUIparams->train_labels_handler = train_labels_handler.get();

@@ -1,7 +1,5 @@
 #include "UpdateViewerHandler.h"
 
-#include "UpdateControlToServerHandler.h"
-
 #include "CameraCabineManipulator.h"
 #include "CameraFollowManipulator.h"
 #include "CameraFreeManipulator.h"
@@ -22,7 +20,6 @@
 //
 //------------------------------------------------------------------------------
 UpdateViewerHandler::UpdateViewerHandler(
-    vsg::ref_ptr<UpdateControlToServerHandler> upd_server_control,
     TcpClient* tcp_client,
     vsg::ref_ptr<vsg::Camera> camera,
     vsg::ref_ptr<vsg::Keyboard> keyboard,
@@ -37,7 +34,6 @@ UpdateViewerHandler::UpdateViewerHandler(
     , _settings(settings)
     , _keyboard(keyboard)
     , _tcp_client(tcp_client)
-    , _upd_server_control(upd_server_control)
     , _camera(camera)
     , _shadow_region(shadow_region)
     , _screenshot_writer(screenshot_writer)
@@ -102,11 +98,11 @@ void UpdateViewerHandler::setPause()
 
     if (current_sf == 0)
     {
-        _upd_server_control->setSpeedFactor(1);
+        _tcp_client->sendSimSpeedCommand(1);
     }
     else
     {
-        _upd_server_control->setSpeedFactor(0);
+        _tcp_client->sendSimSpeedCommand(0);
     }
 }
 
