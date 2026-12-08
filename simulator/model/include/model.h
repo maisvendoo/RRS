@@ -231,6 +231,8 @@ private slots:
 
     void slotResetVehicleControlByKeyboard(int client_id);
 
+    void slotSetControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg, int client_id);
+
     void slotRenameTrainInModel(int train_idx, QString new_name);
 
     void slotReverseTrain(int train_idx);

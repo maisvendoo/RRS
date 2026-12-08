@@ -1035,6 +1035,8 @@ void Model::initTcpServer()
 
     connect(tcp_server, &TcpServer::sigSetVehicleControlCommand, this, &Model::slotSetVehicleControlCommand);
 
+    connect(tcp_server, &TcpServer::sigControlledChange, this, &Model::slotSetControlledChange);
+
     connect(tcp_server, &TcpServer::sigSetVehicleControlPriority, this, &Model::slotSetVehicleControlPriority);
 
     connect(tcp_server, &TcpServer::sigRequestVehicleSignals, this, &Model::slotGetVehicleSignals);
@@ -1532,6 +1534,27 @@ void Model::slotResetVehicleControlByKeyboard(int client_id)
 
         controlled_clients.remove(client_id);
     }
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void Model::slotSetControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg, int client_id)
+{
+    controlled_client_t c = controlled_client_t();
+
+    c.vehicle_control_by_keyboard.controlled_vehicle = controlled_vehicle;
+    c.vehicle_control_by_keyboard.current_vehicle = current_vehicle;
+    c.vehicle_control_by_keyboard.controlled_cabine_idx = cabine_idx;
+    c.vehicle_control_by_keyboard.need_debug_msg = need_debug_msg;
+
+    if (controlled_clients.contains(client_id))
+    {
+        c.prev_vehicle_controlled = controlled_clients[client_id].vehicle_control_by_keyboard.controlled_vehicle;
+        c.prev_cab_controlled = controlled_clients[client_id].vehicle_control_by_keyboard.controlled_cabine_idx;
+    }
+
+    controlled_clients.insert(client_id, c);
 }
 
 //------------------------------------------------------------------------------
