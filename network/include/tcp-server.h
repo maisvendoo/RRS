@@ -94,6 +94,8 @@ signals:
 
     void sigResetVehicleControl(int client_id);
 
+    void sigControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg, int client_id);
+
     void sigRenameTrain(int train_idx, QString new_name);
 
     void sigReverseTrain(int train_idx);
