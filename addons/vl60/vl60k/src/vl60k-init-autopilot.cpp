@@ -32,7 +32,7 @@ void VL60k::initAutopilot(const QString& modules_dir,
             autopilot_switcher[cab_idx].setKeySymbolOn(KEY_F);
             autopilot_switcher[cab_idx].setKeyModifierOff(MODIFIER_OnlyAlt);
             autopilot_switcher[cab_idx].setKeySymbolOff(KEY_F);
-            autopilot_switcher[cab_idx].setControl(&pressed_keys);
+            autopilot_switcher[cab_idx].setControl(nullptr);
 
             auto_feedback[cab_idx] = new vl60_feedback_t();
             autopilot->setFeedback(auto_feedback[cab_idx]);
