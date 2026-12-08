@@ -604,8 +604,6 @@ void TcpServer::remove_client(QTcpSocket* socket)
     clients_for_trains_updates.remove(socket);
     clients_for_train_profile_updates.remove(socket);
 
-    emit sigResetVehicleControl(client_id);
-
     Journal::instance()->info(QString("Removed client #%1")
                                   .arg(client_id));
 
