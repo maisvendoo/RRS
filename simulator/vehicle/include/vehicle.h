@@ -184,10 +184,6 @@ public:
 
     void setCurrentKind(int value);
 
-    void setKeyboardControl(const uint8_t& cab_num, const std::vector<uint16_t>& pressed_keys);
-
-    void resetKeyboardControl(const uint8_t& cab_num);
-
     void setBrakeShoesState(bool state);
 
     const std::vector<Autopilot *>& getAutopilot() const
@@ -382,13 +378,7 @@ protected:
 
     /* Modkeys extended functions */
 
-    bool isShift(int cab_num = -1) const;
 
-    bool isControl(int cab_num = -1) const;
-
-    bool isAlt(int cab_num = -1) const;
-
-    bool getKeyState(uint16_t key, int cab_num = -1) const;
 
 public:
 

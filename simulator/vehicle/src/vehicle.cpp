@@ -617,15 +617,6 @@ void Vehicle::getAcceleration(state_vector_t& Y, state_vector_t& dYdt, const dou
 //------------------------------------------------------------------------------
 void Vehicle::integrationProcess(const simulator_time_t& t, const double& dt)
 {
-    {
-        std::lock_guard lock(keyboard_mutex);
-        pressed_keys.clear();
-        for (const auto& pressed_keys_at_cab : pressed_keys_by_cabine)
-        {
-            pressed_keys.insert(pressed_keys_at_cab.begin(), pressed_keys_at_cab.end());
-        }
-    }
-
     process(t, dt);
 }
 
@@ -686,30 +677,6 @@ void Vehicle::integrationPostStep(state_vector_t& Y, const double& t)
 QString Vehicle::getDebugMsg() const
 {
     return DebugMsg;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Vehicle::setKeyboardControl(const uint8_t& cab_num, const std::vector<uint16_t>& pressed_keys)
-{
-    if (cab_num >= pressed_keys_by_cabine.size())
-        return;
-
-    std::lock_guard lock(keyboard_mutex);
-    pressed_keys_by_cabine[cab_num].insert(pressed_keys.begin(), pressed_keys.end());
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Vehicle::resetKeyboardControl(const uint8_t& cab_num)
-{
-    if (cab_num >= pressed_keys_by_cabine.size())
-        return;
-
-    std::lock_guard lock(keyboard_mutex);
-    pressed_keys_by_cabine[cab_num].clear();
 }
 
 //------------------------------------------------------------------------------
@@ -864,48 +831,6 @@ void Vehicle::addRailwayConnector(Device* device, double distance_from_center)
     dc.device = device;
     dc.coord = std::clamp(distance_from_center, -length / 2.0, length / 2.0);
     railway_connectors.push_back(dc);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-bool Vehicle::isShift(int cab_num) const
-{
-    return getKeyState(KEY_Shift_L, cab_num) || getKeyState(KEY_Shift_R, cab_num);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-bool Vehicle::isControl(int cab_num) const
-{
-    return getKeyState(KEY_Control_L, cab_num) || getKeyState(KEY_Control_R, cab_num);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-bool Vehicle::isAlt(int cab_num) const
-{
-    return getKeyState(KEY_Alt_L, cab_num) || getKeyState(KEY_Alt_R, cab_num);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-bool Vehicle::getKeyState(uint16_t key, int cab_num) const
-{
-    if (cab_num < 0)
-    {
-        return pressed_keys.count(key);
-    }
-
-    if (cab_num >= pressed_keys_by_cabine.size())
-    {
-        return false;
-    }
-
-    return pressed_keys_by_cabine[cab_num].count(key);
 }
 
 //------------------------------------------------------------------------------
