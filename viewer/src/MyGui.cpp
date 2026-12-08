@@ -199,7 +199,6 @@ void MyGui::record([[maybe_unused]] vsg::CommandBuffer& cb) const
         if (ImGui::IsKeyPressed(ImGuiKey_F9) && !params->prev_F9)
         {
             params->is_show_debug_msg = !params->is_show_debug_msg;
-            params->controls_handler->setNeedDebugMsg(params->is_show_debug_msg);
         }
         params->prev_F9 = ImGui::IsKeyPressed(ImGuiKey_F9);
 
