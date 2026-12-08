@@ -28,8 +28,7 @@ public:
     /// Задать клавишу-модификатор для переключения в предыдущую позицию
     void setKeyModifierCombineCraneCounterclockwise(std::uint16_t key_modifier);
 
-    void setControl(std::set<uint16_t>* keys = nullptr,
-                    control_signals_t* control_signals = nullptr) override;
+    void setControl(std::set<uint16_t>* keys = nullptr) override;
 
     /// Задать позицию комбинированного крана:
     /// -1 - положение двойной тяги, 0 - поездное положение, 1 - экстренное торможение

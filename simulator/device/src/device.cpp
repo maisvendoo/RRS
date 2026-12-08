@@ -264,11 +264,9 @@ QString Device::getDebugMsg() const
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Device::setControl(std::set<uint16_t>* keys,
-                        control_signals_t* control_signals)
+void Device::setControl(std::set<uint16_t>* keys)
 {
     this->pressed_keys = keys;
-    this->control_signals = control_signals;
 }
 
 //------------------------------------------------------------------------------

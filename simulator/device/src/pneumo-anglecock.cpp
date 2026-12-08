@@ -51,10 +51,9 @@ void PneumoAngleCock::setKeyModifierClose(std::uint16_t key_modifier)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void PneumoAngleCock::setControl(std::set<uint16_t>* keys,
-                                    control_signals_t* control_signals)
+void PneumoAngleCock::setControl(std::set<uint16_t>* keys)
 {
-    Device::setControl(keys, control_signals);
+    Device::setControl(keys);
     ref_state.setControl(pressed_keys);
 }
 

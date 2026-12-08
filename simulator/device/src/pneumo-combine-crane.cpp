@@ -67,10 +67,9 @@ void PneumoCombineCrane::setKeyModifierCombineCraneCounterclockwise(std::uint16_
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void PneumoCombineCrane::setControl(std::set<uint16_t>* keys,
-                                    control_signals_t* control_signals)
+void PneumoCombineCrane::setControl(std::set<uint16_t>* keys)
 {
-    Device::setControl(keys, control_signals);
+    Device::setControl(keys);
     ref_state.setControl(pressed_keys);
 }
 

@@ -84,8 +84,7 @@ public:
     virtual QString getDebugMsg() const;
 
     ///
-    virtual void setControl(std::set<uint16_t>* keys = nullptr,
-                            control_signals_t* control_signals = nullptr);
+    virtual void setControl(std::set<uint16_t>* keys = nullptr);
 
     ///
     void setFeedbackPointer(feedback_signals_t* feedback_ptr);
@@ -124,7 +123,6 @@ protected:
     QString custom_cfg_dir = "";
 
     std::set<std::uint16_t>*  pressed_keys = nullptr;
-    control_signals_t*   control_signals = nullptr;
 
     feedback_signals_t*  feedback = nullptr;
 

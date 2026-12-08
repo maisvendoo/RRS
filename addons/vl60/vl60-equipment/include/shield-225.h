@@ -38,8 +38,7 @@ public:
 
     ~Shield_225() = default;
 
-    void setControl(std::set<std::uint16_t>* keys = nullptr,
-                    control_signals_t* control_signals = nullptr) override;
+    void setControl(std::set<std::uint16_t>* keys = nullptr) override;
 
     void step(double t, double dt) override;
 

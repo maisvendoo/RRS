@@ -32,8 +32,7 @@ public:
     void setKeyModifierDisconnect(std::uint16_t key_modifier);
 
     /// Legacy
-    void setControl(std::set<uint16_t>* keys = nullptr,
-                    control_signals_t* control_signals = nullptr) override;
+    void setControl(std::set<uint16_t>* keys = nullptr) override;
 
     /// Соединить рукава
     void connect();

@@ -61,10 +61,9 @@ void PneumoHose::setKeyModifierDisconnect(std::uint16_t key_modifier)
 //------------------------------------------------------------------------------
 // Legacy
 //------------------------------------------------------------------------------
-void PneumoHose::setControl(std::set<uint16_t>* keys,
-                            control_signals_t* control_signals)
+void PneumoHose::setControl(std::set<uint16_t>* keys)
 {
-    Device::setControl(keys, control_signals);
+    Device::setControl(keys);
 }
 
 //------------------------------------------------------------------------------
