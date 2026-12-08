@@ -268,13 +268,6 @@ void TcpServer::process_client_request(client_data_t &client_data)
         emit sigShuntingRouteCommand(client_data.received_data.data);
         break;
     }
-    case STYPE_COMMAND_VEHICLE_CONTROL:
-    {
-        /*Journal::instance()->info(QString("Received vehicle control command from #%1")
-                                      .arg(client_data.id));*/
-        emit sigVehicleControl(client_data.received_data.data, client_data.id);
-        break;
-    }
     case STYPE_COMMAND_CONTROLLED_CHANGE:
     {
         QDataStream stream(&client_data.received_data.data, QIODevice::ReadOnly);

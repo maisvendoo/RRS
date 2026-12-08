@@ -90,10 +90,6 @@ signals:
 
     void sigShuntingRouteCommand(QByteArray& route_command);
 
-    void sigVehicleControl(QByteArray& control_data, int client_id);
-
-    void sigResetVehicleControl(int client_id);
-
     void sigControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg, int client_id);
 
     void sigRenameTrain(int train_idx, QString new_name);

@@ -32,7 +32,6 @@
 #include    <datetime.h>
 #include    <simulator-info-struct.h>
 #include    <simulator-update-struct.h>
-#include    <controlled-struct.h>
 
 #include    <topology.h>
 
@@ -69,8 +68,7 @@ public:
     /// Check is simulation started
     bool isStarted() const;
 
-    /// Индексы ПЕ, управляемых какими-либо клиентами в данном поезде
-    std::vector<size_t> getControlledVehiclesInTrain(std::size_t train_idx);
+
 
 public slots:
 
@@ -131,10 +129,10 @@ private:
     /// Vehicle control and feedback with debug message
     struct controlled_client_t
     {
-        int prev_vehicle_current = -1;
-        int prev_vehicle_controlled = -1;
-        int prev_cab_controlled = -1;
-        controlled_t vehicle_control_by_keyboard = controlled_t();
+        int current_vehicle = -1;
+        int controlled_vehicle = -1;
+        int controlled_cabine_idx = -1;
+        bool need_debug_msg = false;
         simulator_vehicle_controlled_update_t vehicle_controlled = simulator_vehicle_controlled_update_t();
     };
     QMap<int, controlled_client_t> controlled_clients;
@@ -227,9 +225,7 @@ private slots:
 
     void slotGetSignalsData(QByteArray &signals_data);
 
-    void slotGetVehicleControlByKeyboard(QByteArray &control_data, int client_id);
 
-    void slotResetVehicleControlByKeyboard(int client_id);
 
     void slotSetControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg, int client_id);
 
