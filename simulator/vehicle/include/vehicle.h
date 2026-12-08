@@ -321,11 +321,6 @@ protected:
     /// Reactive common forces
     state_vector_t  Q_r = {0.0, 0.0, 0.0, 0.0, 0.0};
 
-    /// Keyboard state
-    std::set<uint16_t> pressed_keys = {KEY_Undefined};
-    std::vector<std::set<uint16_t>> pressed_keys_by_cabine = {{KEY_Undefined}};
-    std::mutex keyboard_mutex;
-
     /// Analog signals for output
     std::vector<float>  analogSignal;
 
