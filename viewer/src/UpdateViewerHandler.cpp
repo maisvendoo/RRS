@@ -23,6 +23,7 @@
 //------------------------------------------------------------------------------
 UpdateViewerHandler::UpdateViewerHandler(
     vsg::ref_ptr<UpdateControlToServerHandler> upd_server_control,
+    TcpClient* tcp_client,
     vsg::ref_ptr<vsg::Camera> camera,
     vsg::ref_ptr<vsg::Keyboard> keyboard,
     vsg::ref_ptr<vsg::RegionOfInterest> shadow_region,
@@ -35,6 +36,7 @@ UpdateViewerHandler::UpdateViewerHandler(
     : Inherit()
     , _settings(settings)
     , _keyboard(keyboard)
+    , _tcp_client(tcp_client)
     , _upd_server_control(upd_server_control)
     , _camera(camera)
     , _shadow_region(shadow_region)
@@ -208,9 +210,10 @@ void UpdateViewerHandler::apply(vsg::KeyPressEvent& keyPress)
                         io_ctrl->setActiveCabineIndex(cab_idx);
                     }
 
-                    _upd_server_control->changeCurrentVehicle(_vehicles_handler->getCurrentVehicleIndex(),
-                                                              _vehicles_handler->getControlledVehicleIndex(),
-                                                              _vehicles_handler->getCurrentVehicle()->controlled_cabine_idx);
+                    _tcp_client->sendControlledChange(static_cast<uint16_t>(_vehicles_handler->getControlledVehicleIndex()),
+                                                      static_cast<uint16_t>(_vehicles_handler->getCurrentVehicleIndex()),
+                                                      static_cast<uint16_t>(_vehicles_handler->getCurrentVehicle()->controlled_cabine_idx),
+                                                      false);
                 }
 
                 return;
@@ -614,9 +617,10 @@ void UpdateViewerHandler::changeCurrentVehicle()
 {
     _current_manipulator->setCurrentVehicle(_vehicles_handler->getCurrentVehicle());
 
-    _upd_server_control->changeCurrentVehicle(_vehicles_handler->getCurrentVehicleIndex(),
-                                              _vehicles_handler->getControlledVehicleIndex(),
-                                              _vehicles_handler->getCurrentVehicle()->controlled_cabine_idx);
+    _tcp_client->sendControlledChange(static_cast<uint16_t>(_vehicles_handler->getControlledVehicleIndex()),
+                                      static_cast<uint16_t>(_vehicles_handler->getCurrentVehicleIndex()),
+                                      static_cast<uint16_t>(_vehicles_handler->getCurrentVehicle()->controlled_cabine_idx),
+                                      false);
 }
 
 //------------------------------------------------------------------------------

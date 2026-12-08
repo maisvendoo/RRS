@@ -900,6 +900,7 @@ void RouteViewer::initViewer()
 
     upd_viewer_handler = UpdateViewerHandler::create(
         upd_server_control,
+        tcp_client.get(),
         camera,
         keyboard,
         shadow_region,
