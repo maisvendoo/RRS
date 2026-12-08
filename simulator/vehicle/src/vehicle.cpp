@@ -715,14 +715,6 @@ void Vehicle::resetKeyboardControl(const uint8_t& cab_num)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Vehicle::setControlSignals(const control_signals_t& control_signals)
-{
-    this->control_signals = control_signals;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 feedback_signals_t& Vehicle::getFeedBackSignals()
 {
     return feedback_signals;

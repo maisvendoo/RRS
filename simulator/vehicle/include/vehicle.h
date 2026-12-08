@@ -190,8 +190,6 @@ public:
 
     void resetKeyboardControl(const uint8_t& cab_num);
 
-    void setControlSignals(const control_signals_t& control_signals);
-
     feedback_signals_t& getFeedBackSignals();
 
     void setBrakeShoesState(bool state);
@@ -345,8 +343,6 @@ protected:
     device_list_t backward_connectors;
     /// List of devices - railway connectors
     device_coord_list_t railway_connectors;
-
-    control_signals_t   control_signals;
 
     feedback_signals_t  feedback_signals;
 
