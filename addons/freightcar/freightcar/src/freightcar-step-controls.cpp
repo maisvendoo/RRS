@@ -25,16 +25,10 @@ void FreightCar::stepControls(const double &t, const double &dt)
 
     // Расцепные рычаги сцепных устройств
     // Передняя сцепка
-    if (vc_inputs.getBool(shared_cab, CTRL_OPER_ROD_FIX_FWD))
-        oper_rod_fwd->setExternalState(-1.0);
-    else
-        oper_rod_fwd->setExternalState(vc_inputs.getValue(shared_cab, CTRL_OPER_ROD_FWD));
+    oper_rod_fwd->setExternalState(static_cast<int>(std::round(vc_inputs.getValue(shared_cab, CTRL_OPER_ROD_FWD))));
 
     // Задняя сцепка
-    if (vc_inputs.getBool(shared_cab, CTRL_OPER_ROD_FIX_BWD))
-        oper_rod_bwd->setExternalState(-1.0);
-    else
-        oper_rod_bwd->setExternalState(vc_inputs.getValue(shared_cab, CTRL_OPER_ROD_BWD));
+    oper_rod_bwd->setExternalState(static_cast<int>(std::round(vc_inputs.getValue(shared_cab, CTRL_OPER_ROD_BWD))));
 
     // Концевые краны тормозной магистрали
     vc_inputs.getBool(shared_cab, CTRL_ANGLECOCK_BP_FWD) ? anglecock_bp_fwd->open() : anglecock_bp_fwd->close();

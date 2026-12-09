@@ -6,7 +6,7 @@
 
 		<EmptyMass>21300</EmptyMass>
 		<PayloadMass>70000</PayloadMass>
-		<Length>14.5</Length>
+		<Length>14.72</Length>
 		<WheelDiameter>0.95</WheelDiameter>
 		<MainResist>default</MainResist>
 		<NumAxis>4</NumAxis>
@@ -61,14 +61,38 @@
 	</Model>
 
 	<Model>
+		<ModelName>default-objects/SA-3_fwd.gltf</ModelName>
+		<ModelShift>0.0 7.36 1.05</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/SA-3_bwd.gltf</ModelName>
+		<ModelShift>0.0 -7.36 1.05</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/HoseR17_R_BP_freightcar_fwd.gltf</ModelName>
+		<ModelShift>-0.17 7.04 0.80</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/HoseR17_R_BP_freightcar_bwd.gltf</ModelName>
+		<ModelShift>0.17 -7.04 0.80</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
 		<ModelName>default-objects/Disk_end_of_train_fwd.gltf</ModelName>
-		<ModelShift>-1.05 6.74 1.18</ModelShift>
+		<ModelShift>-1.05 6.78 1.18</ModelShift>
 		<AnimationsConfigDir>freight</AnimationsConfigDir>
 	</Model>
 
 	<Model>
 		<ModelName>default-objects/Disk_end_of_train_bwd.gltf</ModelName>
-		<ModelShift>1.05 -6.74 1.18</ModelShift>
+		<ModelShift>1.05 -6.78 1.18</ModelShift>
 		<AnimationsConfigDir>freight</AnimationsConfigDir>
 	</Model>
 

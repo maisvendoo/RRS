@@ -137,8 +137,14 @@ void PneumoHose::setExternalState(int command)
             {
                 command = 2;
             }
+            else
+            {
+                command = 1;
+            }
         }
     }
+
+    command = std::clamp(command, 0, 2);
 
     // Сохраняем команду: разъединить рукава, а если уже свободный - закрепить на подвесе
     if (command == 0)
@@ -373,6 +379,8 @@ float PneumoHose::getSoundSignal(size_t idx) const
 //------------------------------------------------------------------------------
 void PneumoHose::preStep(state_vector_t& Y, double t)
 {
+    (void) t;
+
     // Выполняем команды управления
 
     if (    (input_signals[HOSE_INPUT_REF_CONNECTED] == 0.0)

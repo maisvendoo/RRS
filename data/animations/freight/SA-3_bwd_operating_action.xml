@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Config>
+	<ModelAnimation>
+		<SignalID>25</SignalID>
+		<Duration>5.0</Duration>
+	</ModelAnimation>
+</Config>
