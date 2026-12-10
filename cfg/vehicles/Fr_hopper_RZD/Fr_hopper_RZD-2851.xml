@@ -73,13 +73,13 @@
 	</Model>
 
 	<Model>
-		<ModelName>default-objects/HoseR17_R_BP_freightcar_fwd.gltf</ModelName>
+		<ModelName>default-objects/HoseR17_freightcar_BP_R_fwd.gltf</ModelName>
 		<ModelShift>-0.17 7.04 0.80</ModelShift>
 		<AnimationsConfigDir>freight</AnimationsConfigDir>
 	</Model>
 
 	<Model>
-		<ModelName>default-objects/HoseR17_R_BP_freightcar_bwd.gltf</ModelName>
+		<ModelName>default-objects/HoseR17_freightcar_BP_R_bwd.gltf</ModelName>
 		<ModelShift>0.17 -7.04 0.80</ModelShift>
 		<AnimationsConfigDir>freight</AnimationsConfigDir>
 	</Model>
