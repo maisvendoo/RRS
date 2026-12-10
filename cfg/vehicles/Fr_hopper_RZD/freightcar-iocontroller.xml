@@ -15,6 +15,7 @@
 		<KeyName>KEY_G</KeyName>
 		<KeyModOnName>Shift</KeyModOnName>
 		<KeyModOffName>Ctrl</KeyModOffName>
+		<ObjectName>Disk_fwd</ObjectName>
 	</Control>
 
 	<!-- Сигнальный диск "Хвост поезда" задний -->
@@ -27,6 +28,7 @@
 		<KeyName>KEY_J</KeyName>
 		<KeyModOnName>Shift</KeyModOnName>
 		<KeyModOffName>Ctrl</KeyModOffName>
+		<ObjectName>Disk_bwd</ObjectName>
 	</Control>
 
 	<!-- Расцепной рычаг передней сцепки -->
