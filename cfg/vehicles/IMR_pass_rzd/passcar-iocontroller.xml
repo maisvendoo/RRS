@@ -181,6 +181,7 @@
 		<KeyName>KEY_Insert</KeyName>
 		<KeyModOnName>Shift</KeyModOnName>
 		<KeyModOffName>Ctrl</KeyModOffName>
+		<ObjectName>Wheel-1,Wheel-2,Wheel-3,Wheel-4</ObjectName>
 	</Control>
 
 </Config>
