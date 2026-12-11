@@ -198,7 +198,14 @@ void Coupling::step(double t, double dt)
         output_signals[COUPL_OUTPUT_REF_STATE] = 0.0f;
     }
 
-    calcAngles();
+    if (isCoupled())
+    {
+        calcAngles();
+    }
+    else
+    {
+        resetAngles();
+    }
 
     Device::step(t, dt);
 }
@@ -208,38 +215,44 @@ void Coupling::step(double t, double dt)
 //------------------------------------------------------------------------------
 void Coupling::calcAngles()
 {
-
-    if (isCoupled())
+    if (!is_linked)
     {
-        // Если должны быть сцеплены с соседней, считаем углы к точке соединения
-        // Вектор к точке соединения
-        dvec3 v = { input_signals[COUPL_INPUT_REF_COORD_X] - output_signals[COUPL_OUTPUT_ROOT_COORD_X],
-                   input_signals[COUPL_INPUT_REF_COORD_Y] - output_signals[COUPL_OUTPUT_ROOT_COORD_Y],
-                   input_signals[COUPL_INPUT_REF_COORD_Z] - output_signals[COUPL_OUTPUT_ROOT_COORD_Z] };
-
-        // Пересчитываем в локальные оси подвижной единицы
-        v_coupling =  { v_right.x * v.x + v_right.y * v.y + v_right.z * v.z,
-                      v_orth.x  * v.x + v_orth.y  * v.y + v_orth.z  * v.z,
-                      v_up.x    * v.x + v_up.y    * v.y + v_up.z    * v.z };
-
-        // Поворот сцепки
-        const dvec3 v_unit = normalize(dvec3{v_coupling.x, v_coupling.y, 0.0});
-        side_angle = (v_unit.y < 0) ? (Physics::PI + std::atan2(v_unit.x, v_unit.y)) : (std::atan2(v_unit.x, v_unit.y));
-
-        // Продольное смещение кузова сцепки
-        // Считаем проекцию перпендикулярно вектору up
-        const double len2 = length2(v_coupling);
-        const double dot_up = dot(v_coupling, v_up);
-        const double proj = std::sqrt(std::max(0.0, len2 - dot_up * dot_up));
-        // Смещение - разница проекции и длины сцепки, и не забываем показать зазор
-        body_shift = proj - body_length - getCurrentDelta() / 2.0;
+        resetAngles();
+        return;
     }
-    else
-    {
-        v_coupling = {0.0, body_length, 0.0};
-        side_angle = 0.0;
-        body_shift = 0.0;
-    }
+
+    // Если должны быть сцеплены с соседней, считаем углы к точке соединения
+    // Вектор к точке соединения
+    dvec3 v = { input_signals[COUPL_INPUT_REF_COORD_X] - output_signals[COUPL_OUTPUT_ROOT_COORD_X],
+               input_signals[COUPL_INPUT_REF_COORD_Y] - output_signals[COUPL_OUTPUT_ROOT_COORD_Y],
+               input_signals[COUPL_INPUT_REF_COORD_Z] - output_signals[COUPL_OUTPUT_ROOT_COORD_Z] };
+
+    // Пересчитываем в локальные оси подвижной единицы
+    v_coupling =  { v_right.x * v.x + v_right.y * v.y + v_right.z * v.z,
+                  v_orth.x  * v.x + v_orth.y  * v.y + v_orth.z  * v.z,
+                  v_up.x    * v.x + v_up.y    * v.y + v_up.z    * v.z };
+
+    // Поворот сцепки
+    const dvec3 v_unit = normalize(dvec3{v_coupling.x, v_coupling.y, 0.0});
+    side_angle = (v_unit.y < 0) ? (Physics::PI + std::atan2(v_unit.x, v_unit.y)) : (std::atan2(v_unit.x, v_unit.y));
+
+    // Продольное смещение кузова сцепки
+    // Считаем проекцию перпендикулярно вектору up
+    const double len2 = length2(v_coupling);
+    const double dot_up = dot(v_coupling, v_up);
+    const double proj = std::sqrt(std::max(0.0, len2 - dot_up * dot_up));
+    // Смещение - разница проекции и длины сцепки, и не забываем показать зазор
+    body_shift = proj - body_length - getCurrentDelta() / 2.0;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void Coupling::resetAngles()
+{
+    v_coupling = {0.0, body_length, 0.0};
+    side_angle = 0.0;
+    body_shift = 0.0;
 }
 
 //------------------------------------------------------------------------------

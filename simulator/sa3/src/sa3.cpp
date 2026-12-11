@@ -40,8 +40,8 @@ void CouplingSA3::setCouplingOperatingState(double state)
 void CouplingSA3::couple()
 {
     // Отмена расцепления
-    is_lockkeeper_working = false;
     output_signals[COUPL_OUTPUT_REF_STATE] = 0.0;
+    is_lockkeeper_working = false;
 }
 
 //------------------------------------------------------------------------------
@@ -76,7 +76,14 @@ void CouplingSA3::step(double t, double dt)
         }
     }
 
-    calcAngles();
+    if (input_signals[COUPL_INPUT_DELTA] < 0.2)
+    {
+        calcAngles();
+    }
+    else
+    {
+        resetAngles();
+    }
 }
 
 //------------------------------------------------------------------------------

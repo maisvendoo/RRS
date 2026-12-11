@@ -89,6 +89,10 @@ void Device::link()
 void Device::unlink()
 {
     is_linked = false;
+    for (double& value : input_signals)
+    {
+        value = 0.0;
+    }
 }
 
 //------------------------------------------------------------------------------

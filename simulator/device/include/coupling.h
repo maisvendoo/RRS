@@ -109,7 +109,11 @@ protected:
     /// Максимальный угол отклонения сцепки, радиан
     float max_side_angle = 10.0f / 180.0f * Physics::PI;
 
+    /// Расчёт углов к соседней сцепке, для анимации
     void calcAngles();
+
+    /// Сброс углов для анимации
+    void resetAngles();
 
     virtual void ode_system(const state_vector_t& Y,
                             state_vector_t& dYdt,
