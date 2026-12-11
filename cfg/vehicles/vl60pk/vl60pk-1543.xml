@@ -63,6 +63,42 @@
 		<ModelShift>0.0 0.0 0.005</ModelShift>
 		<AnimationsConfigDir>vl60</AnimationsConfigDir>
 	</Model>
+	<Model>
+		<ModelName>default-objects/SA-3_fwd.gltf</ModelName>
+		<ModelShift>0.0 10.5 1.05</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/SA-3_bwd.gltf</ModelName>
+		<ModelShift>0.0 -10.5 1.05</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/Hose369a_loco_BP_fixL_L_fwd.gltf</ModelName>
+		<ModelShift>-0.17 10.18 0.60</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/Hose369a_loco_BP_fixL_L_bwd.gltf</ModelName>
+		<ModelShift>0.17 -10.18 0.60</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/HoseR17_loco_FL_R_fwd.gltf</ModelName>
+		<ModelShift>0.3 10.18 0.66</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/HoseR17_loco_FL_R_bwd.gltf</ModelName>
+		<ModelShift>-0.3 -10.18 0.66</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
 <!-- Закомментировал, пока не реализовано в коде
 	<Model>
 		<ModelName>default-objects/rail_skid.gltf</ModelName>
