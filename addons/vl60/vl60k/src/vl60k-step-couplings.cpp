@@ -13,10 +13,18 @@ void VL60k::preStepCouplings(const double& t)
     // Координата и скорость переднего сцепного устройства (по оси сцепления)
     coupling_fwd->setCoord(train_coord + dir * length / 2.0);
     coupling_fwd->setVelocity(dir * velocity);
+    coupling_fwd->setVehiclePosition(profile_point_data.position,
+                                     profile_point_data.right,
+                                     profile_point_data.orth,
+                                     profile_point_data.up);
 
     // Координата и скорость заднего сцепного устройства (по оси сцепления)
     coupling_bwd->setCoord(train_coord - dir * length / 2.0);
     coupling_bwd->setVelocity(dir * velocity);
+    coupling_bwd->setVehiclePosition(profile_point_data.position,
+                                     -profile_point_data.right,
+                                     -profile_point_data.orth,
+                                     profile_point_data.up);
 }
 
 //------------------------------------------------------------------------

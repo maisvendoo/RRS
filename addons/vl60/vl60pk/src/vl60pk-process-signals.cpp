@@ -6,6 +6,8 @@
 #include    "automatic-train-stop.h"
 #include    "brake-crane.h"
 #include    "brake-mech.h"
+#include    "coupling.h"
+#include    "coupling-operating-rod.h"
 #include    "dc-motor.h"
 #include    "ekg-8g.h"
 #include    "epb-2line-control.h"
@@ -314,4 +316,37 @@ void VL60pk::signalsOutput(const simulator_time_t& t, const double& dt)
 
     analogSignal[HOSE_BP_BWD_HOLDER_STATE] = static_cast<float>(hose_bp_bwd->isFixed());
     analogSignal[HOSE_BP_BWD_SLOPE_STATE] = static_cast<float>(hose_bp_bwd->getSlopeState());
+
+
+    // По-хорошему специфику автосцепки СА-3 (замок, замкодержатель) надо считать
+    // в модуле sa3, но её не достать через абстрактный интерфейс Coupling
+    // Не придумал как лучше сделать, посчитаем прямо здесь.
+
+    // Передняя автосцепка
+    // Замок и замкодержатель нормально выступают на ~4 см, и поворачиваются внутрь
+    // от упора об соседнюю автосцепку, считаем упор по зазору из расчётов продольной динамики
+    // (с учётом возможного зазора на ещё -1 см внутрь) и приводим к значениям 0.0f .. 1.0f
+    float push;
+    push = coupling_fwd->isLinked() ? std::clamp(0.04 - coupling_fwd->getCurrentDelta(), 0.0, 0.05) * 20.0f : 0.0f;
+    // Анимация расцепного рычага, от 0.0f до 4.0f, см. описание в модуле рычага
+    analogSignal[COUPLING_FWD_OPERATING_ROD] = oper_rod_fwd->getRodState();
+    // Состояние замка автосцепки находим в управляющем сигнале к модулю соединения,
+    // только со знаком минус, и учитываем поворот об соседнюю автосцепку до сцепления
+    analogSignal[COUPLING_FWD_LOCK_STATE] = std::max(-static_cast<float>(coupling_fwd->getOutputSignal(COUPL_OUTPUT_REF_STATE)),
+                                                     coupling_fwd->isCoupled() ? 0.0f : push);
+    // Состояние замкодержателя
+    analogSignal[COUPLING_FWD_LOCKKEEPER] = push;
+    // Поворот автосцепки к соседней, 0.0f .. 2.0f, д.е. от максимального угла
+    analogSignal[COUPLING_FWD_ROTATE_STATE] = coupling_fwd->getSideAngleState();
+    // Смещение автосцепки к соседней, м
+    analogSignal[COUPLING_FWD_SHIFT] = coupling_fwd->getShift();
+
+    // Задняя автосцепка, аналогично передней
+    push = coupling_bwd->isLinked() ? std::clamp(0.04 - coupling_bwd->getCurrentDelta(), 0.0, 0.05) * 20.0f : 0.0f;
+    analogSignal[COUPLING_BWD_OPERATING_ROD] = oper_rod_bwd->getRodState();
+    analogSignal[COUPLING_BWD_LOCK_STATE] = std::max(-static_cast<float>(coupling_bwd->getOutputSignal(COUPL_OUTPUT_REF_STATE)),
+                                                     coupling_bwd->isCoupled() ? 0.0f : push);
+    analogSignal[COUPLING_BWD_LOCKKEEPER] = push;
+    analogSignal[COUPLING_BWD_ROTATE_STATE] = coupling_bwd->getSideAngleState();
+    analogSignal[COUPLING_BWD_SHIFT] = coupling_bwd->getShift();
 }
