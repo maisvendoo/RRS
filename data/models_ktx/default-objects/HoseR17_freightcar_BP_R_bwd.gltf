@@ -648,38 +648,38 @@
   "buffers": [
     {
       "byteLength": 97428,
-      "uri": "HoseR17_R_BP_freightcar.bin"
+      "uri": "HoseR17_freightcar_BP_R_bwd.bin"
     }
   ],
   "images": [
     {
-      "name": "Anglecock_N_2",
-      "uri": "textures/Anglecock_N_2.ktx2"
+      "name": "R17_N",
+      "uri": "textures/R17_N.ktx2"
     },
     {
-      "name": "Anglecock_ORM_2",
-      "uri": "textures/Anglecock_ORM_2.ktx2"
+      "name": "R17_ORM",
+      "uri": "textures/R17_ORM.ktx2"
     },
     {
-      "name": "Anglecock_RGBA_2.1",
-      "uri": "textures/Anglecock_RGBA_2.1.ktx2"
+      "name": "R17_BP_RGBA",
+      "uri": "textures/R17_BP_RGBA.ktx2"
     },
     {
-      "name": "Anglecock_N_3",
-      "uri": "textures/Anglecock_N_3.ktx2"
+      "name": "Hose_N",
+      "uri": "textures/Hose_N.ktx2"
     },
     {
-      "name": "Anglecock_ORM_3",
-      "uri": "textures/Anglecock_ORM_3.ktx2"
+      "name": "Hose_ORM",
+      "uri": "textures/Hose_ORM.ktx2"
     },
     {
-      "name": "Anglecock_RGBA_3",
-      "uri": "textures/Anglecock_RGBA_3.ktx2"
+      "name": "Hose_RGBA",
+      "uri": "textures/Hose_RGBA.ktx2"
     }
   ],
   "materials": [
     {
-      "name": "Material_details",
+      "name": "Material_BP_details",
       "normalTexture": {
         "index": 0
       },
@@ -872,10 +872,10 @@
   "nodes": [
     {
       "mesh": 0,
-      "name": "BP_fwd_Anglecock_handle",
+      "name": "BP_bwd_Anglecock_handle",
       "translation": [
         0.04600000008940697,
-        -0.006999995559453964,
+        -0.00699999276548624,
         0
       ]
     },
@@ -884,7 +884,7 @@
         0
       ],
       "mesh": 1,
-      "name": "BP_fwd_Anglecock_body",
+      "name": "BP_bwd_Anglecock_body",
       "translation": [
         0,
         0.15096189081668854,
@@ -895,17 +895,17 @@
       "children": [
         1
       ],
-      "name": "BP_fwd_Anglecock_root",
+      "name": "BP_bwd_Anglecock_root",
       "rotation": [
+        -0.5,
+        -0.8660253882408142,
         0,
-        0,
-        0.5,
-        0.8660253882408142
+        3.785516966559044e-08
       ]
     },
     {
       "mesh": 2,
-      "name": "BP_fwd_Hose_begin_1",
+      "name": "BP_bwd_Hose_begin_1",
       "translation": [
         0,
         0,
@@ -914,35 +914,35 @@
     },
     {
       "mesh": 3,
-      "name": "BP_fwd_Hose_begin_2",
+      "name": "BP_bwd_Hose_begin_2",
       "translation": [
         0,
         0,
-        -0.06750000268220901
+        -0.06749999523162842
       ]
     },
     {
       "mesh": 4,
-      "name": "BP_fwd_Hose_end_2",
+      "name": "BP_bwd_Hose_end_2",
       "translation": [
         0,
         0,
-        -0.3675000071525574
+        -0.367499977350235
       ]
     },
     {
       "mesh": 5,
-      "name": "BP_fwd_Hose_lapped_end",
+      "name": "BP_bwd_Hose_lapped_end",
       "rotation": [
         0,
         -0.9781476855278015,
         0.20791174471378326,
-        6.168335175971151e-08
+        6.134672503321781e-08
       ],
       "translation": [
-        -0.010000013746321201,
-        0.012547812424600124,
-        0.09108282625675201
+        -0.010000014677643776,
+        0.012547841295599937,
+        0.0910828560590744
       ]
     },
     {
@@ -950,26 +950,26 @@
         6
       ],
       "mesh": 6,
-      "name": "BP_fwd_Head_R1",
+      "name": "BP_bwd_Head_R1",
       "rotation": [
-        0.20791174471378326,
+        0.20791170001029968,
         0,
         0,
-        0.9781476855278015
+        0.9781476259231567
       ],
       "translation": [
-        0.009999990463256836,
-        0.025583989918231964,
-        -0.1600000560283661
+        0.009999999776482582,
+        0.025584019720554352,
+        -0.1600000262260437
       ]
     },
     {
       "mesh": 7,
-      "name": "BP_fwd_Hose_end_1",
+      "name": "BP_bwd_Hose_end_1",
       "translation": [
         0,
         0,
-        -0.045000042766332626
+        -0.045000024139881134
       ]
     },
     {
@@ -977,11 +977,11 @@
         7,
         8
       ],
-      "name": "BP_fwd_Hose_rotate_head_up",
+      "name": "BP_bwd_Hose_rotate_head_up",
       "translation": [
         0,
         0,
-        -0.43500006198883057
+        -0.4350000023841858
       ]
     },
     {
@@ -991,29 +991,29 @@
         9
       ],
       "mesh": 8,
-      "name": "BP_fwd_Hose_rotate_down",
+      "name": "BP_bwd_Hose_rotate_down",
       "rotation": [
         -0.17969509959220886,
         0,
         0,
-        0.9837223887443542
+        0.983722448348999
       ]
     },
     {
       "children": [
         10
       ],
-      "name": "BP_fwd_Hose_rotate_side",
+      "name": "BP_bwd_Hose_rotate_side",
       "rotation": [
-        0.17969509959220886,
+        0.17969511449337006,
         0,
         0,
-        0.9837223887443542
+        0.983722448348999
       ]
     },
     {
       "mesh": 9,
-      "name": "BP_fwd_Hose_lapped_begin",
+      "name": "BP_bwd_Hose_lapped_begin",
       "translation": [
         0,
         0,
@@ -1025,11 +1025,11 @@
         12
       ],
       "mesh": 10,
-      "name": "BP_fwd_Root_screw",
+      "name": "BP_bwd_Root_screw",
       "translation": [
         0,
         0,
-        0.11499999463558197
+        0.11500000953674316
       ]
     },
     {
@@ -1038,12 +1038,12 @@
         11,
         13
       ],
-      "name": "BP_fwd_Hose_root",
+      "name": "BP_bwd_Hose_root",
       "rotation": [
-        -0.16837354004383087,
-        -0.3436543047428131,
         -0.06277482956647873,
-        0.9217436909675598
+        0.9217436909675598,
+        0.16837354004383087,
+        0.3436543643474579
       ]
     }
   ],

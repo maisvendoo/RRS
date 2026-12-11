@@ -73,14 +73,14 @@
       "componentType": 5126,
       "count": 78,
       "max": [
-        0.02429302968084812,
-        0.02429303154349327,
-        0.009999880567193031
+        0.011500025168061256,
+        0.09382285922765732,
+        0.17846530675888062
       ],
       "min": [
-        -0.02429302968084812,
-        -0.02429302968084812,
-        -0.05500006675720215
+        0.0025000073947012424,
+        -0.002000640844926238,
+        -0.01800023391842842
       ],
       "type": "VEC3"
     },
@@ -99,7 +99,7 @@
     {
       "bufferView": 11,
       "componentType": 5123,
-      "count": 216,
+      "count": 180,
       "type": "SCALAR"
     },
     {
@@ -108,13 +108,13 @@
       "count": 78,
       "max": [
         0.02429302968084812,
-        0.02429302968084812,
-        0.07749990373849869
+        0.02429303154349327,
+        0.009999880567193031
       ],
       "min": [
         -0.02429302968084812,
         -0.02429302968084812,
-        -0.010000012814998627
+        -0.05500006675720215
       ],
       "type": "VEC3"
     },
@@ -142,13 +142,13 @@
       "count": 78,
       "max": [
         0.02429302968084812,
-        0.02429303526878357,
-        0.010000014677643776
+        0.02429302968084812,
+        0.07749990373849869
       ],
       "min": [
         -0.02429302968084812,
         -0.02429302968084812,
-        -0.07749990373849869
+        -0.010000012814998627
       ],
       "type": "VEC3"
     },
@@ -173,6 +173,40 @@
     {
       "bufferView": 20,
       "componentType": 5126,
+      "count": 78,
+      "max": [
+        0.02429302968084812,
+        0.02429303526878357,
+        0.010000014677643776
+      ],
+      "min": [
+        -0.02429302968084812,
+        -0.02429302968084812,
+        -0.07749990373849869
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 21,
+      "componentType": 5126,
+      "count": 78,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 22,
+      "componentType": 5126,
+      "count": 78,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 23,
+      "componentType": 5123,
+      "count": 216,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 24,
+      "componentType": 5126,
       "count": 94,
       "max": [
         0.02699287422001362,
@@ -187,25 +221,25 @@
       "type": "VEC3"
     },
     {
-      "bufferView": 21,
+      "bufferView": 25,
       "componentType": 5126,
       "count": 94,
       "type": "VEC3"
     },
     {
-      "bufferView": 22,
+      "bufferView": 26,
       "componentType": 5126,
       "count": 94,
       "type": "VEC2"
     },
     {
-      "bufferView": 23,
+      "bufferView": 27,
       "componentType": 5123,
       "count": 252,
       "type": "SCALAR"
     },
     {
-      "bufferView": 24,
+      "bufferView": 28,
       "componentType": 5126,
       "count": 1260,
       "max": [
@@ -221,25 +255,25 @@
       "type": "VEC3"
     },
     {
-      "bufferView": 25,
+      "bufferView": 29,
       "componentType": 5126,
       "count": 1260,
       "type": "VEC3"
     },
     {
-      "bufferView": 26,
+      "bufferView": 30,
       "componentType": 5126,
       "count": 1260,
       "type": "VEC2"
     },
     {
-      "bufferView": 27,
+      "bufferView": 31,
       "componentType": 5123,
       "count": 3516,
       "type": "SCALAR"
     },
     {
-      "bufferView": 28,
+      "bufferView": 32,
       "componentType": 5126,
       "count": 78,
       "max": [
@@ -251,40 +285,6 @@
         -0.02429302968084812,
         -0.02429303526878357,
         -0.00999988242983818
-      ],
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 29,
-      "componentType": 5126,
-      "count": 78,
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 30,
-      "componentType": 5126,
-      "count": 78,
-      "type": "VEC2"
-    },
-    {
-      "bufferView": 31,
-      "componentType": 5123,
-      "count": 216,
-      "type": "SCALAR"
-    },
-    {
-      "bufferView": 32,
-      "componentType": 5126,
-      "count": 78,
-      "max": [
-        0.02429302968084812,
-        0.02429303154349327,
-        -0.05750013515353203
-      ],
-      "min": [
-        -0.02429302968084812,
-        -0.02429302968084812,
-        -0.3774999678134918
       ],
       "type": "VEC3"
     },
@@ -309,6 +309,40 @@
     {
       "bufferView": 36,
       "componentType": 5126,
+      "count": 78,
+      "max": [
+        0.02429302968084812,
+        0.02429303154349327,
+        -0.05750013515353203
+      ],
+      "min": [
+        -0.02429302968084812,
+        -0.02429302968084812,
+        -0.22749993205070496
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 37,
+      "componentType": 5126,
+      "count": 78,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 38,
+      "componentType": 5126,
+      "count": 78,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 39,
+      "componentType": 5123,
+      "count": 216,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 40,
+      "componentType": 5126,
       "count": 94,
       "max": [
         0.02699285000562668,
@@ -323,25 +357,25 @@
       "type": "VEC3"
     },
     {
-      "bufferView": 37,
+      "bufferView": 41,
       "componentType": 5126,
       "count": 94,
       "type": "VEC3"
     },
     {
-      "bufferView": 38,
+      "bufferView": 42,
       "componentType": 5126,
       "count": 94,
       "type": "VEC2"
     },
     {
-      "bufferView": 39,
+      "bufferView": 43,
       "componentType": 5123,
       "count": 252,
       "type": "SCALAR"
     },
     {
-      "bufferView": 40,
+      "bufferView": 44,
       "componentType": 5126,
       "count": 236,
       "max": [
@@ -357,19 +391,19 @@
       "type": "VEC3"
     },
     {
-      "bufferView": 41,
+      "bufferView": 45,
       "componentType": 5126,
       "count": 236,
       "type": "VEC3"
     },
     {
-      "bufferView": 42,
+      "bufferView": 46,
       "componentType": 5126,
       "count": 236,
       "type": "VEC2"
     },
     {
-      "bufferView": 43,
+      "bufferView": 47,
       "componentType": 5123,
       "count": 552,
       "type": "SCALAR"
@@ -448,238 +482,263 @@
     },
     {
       "buffer": 0,
-      "byteLength": 432,
+      "byteLength": 360,
       "byteOffset": 22252,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 936,
-      "byteOffset": 22684,
+      "byteOffset": 22612,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 936,
-      "byteOffset": 23620,
+      "byteOffset": 23548,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 624,
-      "byteOffset": 24556,
+      "byteOffset": 24484,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 432,
-      "byteOffset": 25180,
+      "byteOffset": 25108,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 936,
-      "byteOffset": 25612,
+      "byteOffset": 25540,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 936,
-      "byteOffset": 26548,
+      "byteOffset": 26476,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 624,
-      "byteOffset": 27484,
+      "byteOffset": 27412,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 432,
-      "byteOffset": 28108,
+      "byteOffset": 28036,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 936,
+      "byteOffset": 28468,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 936,
+      "byteOffset": 29404,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 624,
+      "byteOffset": 30340,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 432,
+      "byteOffset": 30964,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 1128,
-      "byteOffset": 28540,
+      "byteOffset": 31396,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 1128,
-      "byteOffset": 29668,
+      "byteOffset": 32524,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 752,
-      "byteOffset": 30796,
+      "byteOffset": 33652,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 504,
-      "byteOffset": 31548,
+      "byteOffset": 34404,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 15120,
-      "byteOffset": 32052,
+      "byteOffset": 34908,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 15120,
-      "byteOffset": 47172,
+      "byteOffset": 50028,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 10080,
-      "byteOffset": 62292,
+      "byteOffset": 65148,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 7032,
-      "byteOffset": 72372,
+      "byteOffset": 75228,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 936,
-      "byteOffset": 79404,
+      "byteOffset": 82260,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 936,
-      "byteOffset": 80340,
+      "byteOffset": 83196,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 624,
-      "byteOffset": 81276,
+      "byteOffset": 84132,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 432,
-      "byteOffset": 81900,
+      "byteOffset": 84756,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 936,
-      "byteOffset": 82332,
+      "byteOffset": 85188,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 936,
-      "byteOffset": 83268,
+      "byteOffset": 86124,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 624,
-      "byteOffset": 84204,
+      "byteOffset": 87060,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 432,
-      "byteOffset": 84828,
+      "byteOffset": 87684,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 1128,
-      "byteOffset": 85260,
+      "byteOffset": 88116,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 1128,
-      "byteOffset": 86388,
+      "byteOffset": 89244,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 752,
-      "byteOffset": 87516,
+      "byteOffset": 90372,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 504,
-      "byteOffset": 88268,
+      "byteOffset": 91124,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 2832,
-      "byteOffset": 88772,
+      "byteOffset": 91628,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 2832,
-      "byteOffset": 91604,
+      "byteOffset": 94460,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 1888,
-      "byteOffset": 94436,
+      "byteOffset": 97292,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 1104,
-      "byteOffset": 96324,
+      "byteOffset": 99180,
       "target": 34963
     }
   ],
   "buffers": [
     {
-      "byteLength": 97428,
-      "uri": "HoseR17_R_BP_freightcar.bin"
+      "byteLength": 100284,
+      "uri": "HoseR14_loco_BC_R_bwd.bin"
     }
   ],
   "images": [
     {
-      "name": "Anglecock_N_2",
-      "uri": "textures/Anglecock_N_2.ktx2"
+      "name": "R17_N",
+      "uri": "textures/R17_N.ktx2"
     },
     {
-      "name": "Anglecock_ORM_2",
-      "uri": "textures/Anglecock_ORM_2.ktx2"
+      "name": "R17_ORM",
+      "uri": "textures/R17_ORM.ktx2"
     },
     {
-      "name": "Anglecock_RGBA_2.1",
-      "uri": "textures/Anglecock_RGBA_2.1.ktx2"
+      "name": "R17_BC_RGBA",
+      "uri": "textures/R17_BC_RGBA.ktx2"
     },
     {
-      "name": "Anglecock_N_3",
-      "uri": "textures/Anglecock_N_3.ktx2"
+      "name": "Hose_N",
+      "uri": "textures/Hose_N.ktx2"
     },
     {
-      "name": "Anglecock_ORM_3",
-      "uri": "textures/Anglecock_ORM_3.ktx2"
+      "name": "Hose_ORM",
+      "uri": "textures/Hose_ORM.ktx2"
     },
     {
-      "name": "Anglecock_RGBA_3",
-      "uri": "textures/Anglecock_RGBA_3.ktx2"
+      "name": "Hose_RGBA",
+      "uri": "textures/Hose_RGBA.ktx2"
     }
   ],
   "materials": [
     {
-      "name": "Material_details",
+      "doubleSided": true,
+      "name": "Material_BC_details",
       "normalTexture": {
         "index": 0
       },
@@ -696,6 +755,7 @@
       }
     },
     {
+      "doubleSided": true,
       "name": "Material_hose",
       "normalTexture": {
         "index": 3
@@ -715,7 +775,7 @@
   ],
   "meshes": [
     {
-      "name": "BP_AnglecockR_handle",
+      "name": "BC_Anglecock_handle_R",
       "primitives": [
         {
           "attributes": {
@@ -729,7 +789,7 @@
       ]
     },
     {
-      "name": "BP_AnglecockR_body",
+      "name": "BC_Anglecock_body_R",
       "primitives": [
         {
           "attributes": {
@@ -743,7 +803,7 @@
       ]
     },
     {
-      "name": "BP_Hose_R17_begin_1",
+      "name": "FL_Hose_holder_hook",
       "primitives": [
         {
           "attributes": {
@@ -752,12 +812,12 @@
             "TEXCOORD_0": 10
           },
           "indices": 11,
-          "material": 1
+          "material": 0
         }
       ]
     },
     {
-      "name": "BP_Hose_R17_begin_2",
+      "name": "BC_Hose_R14_begin_1",
       "primitives": [
         {
           "attributes": {
@@ -771,7 +831,7 @@
       ]
     },
     {
-      "name": "BP_Hose_R17_end_2",
+      "name": "BC_Hose_R14_begin_2",
       "primitives": [
         {
           "attributes": {
@@ -785,7 +845,7 @@
       ]
     },
     {
-      "name": "BP_Hose_R17_lapped_end",
+      "name": "BC_Hose_R14_end_2",
       "primitives": [
         {
           "attributes": {
@@ -799,7 +859,7 @@
       ]
     },
     {
-      "name": "BP_Hose_head_R1_clip",
+      "name": "BC_Hose_R14_lapped_end",
       "primitives": [
         {
           "attributes": {
@@ -808,12 +868,12 @@
             "TEXCOORD_0": 26
           },
           "indices": 27,
-          "material": 0
+          "material": 1
         }
       ]
     },
     {
-      "name": "BP_Hose_R17_end_1",
+      "name": "FL_Hose_head_R1_clip",
       "primitives": [
         {
           "attributes": {
@@ -822,12 +882,12 @@
             "TEXCOORD_0": 30
           },
           "indices": 31,
-          "material": 1
+          "material": 0
         }
       ]
     },
     {
-      "name": "BP_Hose_R17_rotate_down",
+      "name": "BC_Hose_R14_end_1",
       "primitives": [
         {
           "attributes": {
@@ -841,7 +901,7 @@
       ]
     },
     {
-      "name": "BP_Hose_R17_lapped_begin",
+      "name": "BC_Hose_R14_rotate_down",
       "primitives": [
         {
           "attributes": {
@@ -855,7 +915,7 @@
       ]
     },
     {
-      "name": "BP_Hose_screw_clip",
+      "name": "BC_Hose_R14_lapped_begin",
       "primitives": [
         {
           "attributes": {
@@ -864,6 +924,20 @@
             "TEXCOORD_0": 42
           },
           "indices": 43,
+          "material": 1
+        }
+      ]
+    },
+    {
+      "name": "FL_Root_screw",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 45,
+            "POSITION": 44,
+            "TEXCOORD_0": 46
+          },
+          "indices": 47,
           "material": 0
         }
       ]
@@ -872,10 +946,10 @@
   "nodes": [
     {
       "mesh": 0,
-      "name": "BP_bwd_Anglecock_handle",
+      "name": "BC_bwd_Anglecock_handle",
       "translation": [
         0.04600000008940697,
-        -0.00699999276548624,
+        -0.006999999284744263,
         0
       ]
     },
@@ -884,7 +958,7 @@
         0
       ],
       "mesh": 1,
-      "name": "BP_bwd_Anglecock_body",
+      "name": "BC_bwd_Anglecock_body",
       "translation": [
         0,
         0.15096189081668854,
@@ -895,17 +969,32 @@
       "children": [
         1
       ],
-      "name": "BP_bwd_Anglecock_root",
+      "name": "BC_bwd_Anglecock_root",
       "rotation": [
-        -0.5,
-        -0.8660253882408142,
         0,
-        3.785516966559044e-08
+        -1,
+        0,
+        4.371138828673793e-08
       ]
     },
     {
       "mesh": 2,
-      "name": "BP_bwd_Hose_begin_1",
+      "name": "BC_bwd_Hose_holder_hook",
+      "rotation": [
+        0,
+        -1,
+        0,
+        4.371138828673793e-08
+      ],
+      "translation": [
+        -0.009999999776482582,
+        -0.3933260142803192,
+        -0.12049999833106995
+      ]
+    },
+    {
+      "mesh": 3,
+      "name": "BC_bwd_Hose_begin_1",
       "translation": [
         0,
         0,
@@ -913,44 +1002,44 @@
       ]
     },
     {
-      "mesh": 3,
-      "name": "BP_bwd_Hose_begin_2",
-      "translation": [
-        0,
-        0,
-        -0.06749999523162842
-      ]
-    },
-    {
       "mesh": 4,
-      "name": "BP_bwd_Hose_end_2",
+      "name": "BC_bwd_Hose_begin_2",
       "translation": [
         0,
         0,
-        -0.367499977350235
+        -0.06750000268220901
       ]
     },
     {
       "mesh": 5,
-      "name": "BP_bwd_Hose_lapped_end",
+      "name": "BC_bwd_Hose_end_2",
+      "translation": [
+        0,
+        0,
+        -0.2175000011920929
+      ]
+    },
+    {
+      "mesh": 6,
+      "name": "BC_bwd_Hose_lapped_end",
       "rotation": [
         0,
-        -0.9781476855278015,
-        0.20791174471378326,
-        6.134672503321781e-08
+        -0.9781476259231567,
+        0.2079116851091385,
+        4.275619147620091e-08
       ],
       "translation": [
-        -0.010000014677643776,
-        0.012547841295599937,
-        0.0910828560590744
+        -0.010000001639127731,
+        0.012547791004180908,
+        0.0910828486084938
       ]
     },
     {
       "children": [
-        6
+        7
       ],
-      "mesh": 6,
-      "name": "BP_bwd_Head_R1",
+      "mesh": 7,
+      "name": "BC_bwd_Head_R1",
       "rotation": [
         0.20791170001029968,
         0,
@@ -958,62 +1047,62 @@
         0.9781476259231567
       ],
       "translation": [
-        0.009999999776482582,
-        0.025584019720554352,
-        -0.1600000262260437
+        0.009999996051192284,
+        0.025584012269973755,
+        -0.15999996662139893
       ]
     },
     {
-      "mesh": 7,
-      "name": "BP_bwd_Hose_end_1",
+      "mesh": 8,
+      "name": "BC_bwd_Hose_end_1",
       "translation": [
         0,
         0,
-        -0.045000024139881134
+        -0.04499998688697815
       ]
     },
     {
       "children": [
-        7,
-        8
-      ],
-      "name": "BP_bwd_Hose_rotate_head_up",
-      "translation": [
-        0,
-        0,
-        -0.4350000023841858
-      ]
-    },
-    {
-      "children": [
-        4,
-        5,
+        8,
         9
       ],
-      "mesh": 8,
-      "name": "BP_bwd_Hose_rotate_down",
-      "rotation": [
-        -0.17969509959220886,
+      "name": "BC_bwd_Hose_rotate_head_up",
+      "translation": [
         0,
         0,
-        0.983722448348999
+        -0.2849999964237213
       ]
     },
     {
       "children": [
+        5,
+        6,
         10
       ],
-      "name": "BP_bwd_Hose_rotate_side",
+      "mesh": 9,
+      "name": "BC_bwd_Hose_rotate_down",
       "rotation": [
-        0.17969511449337006,
+        -0.3826834261417389,
         0,
         0,
-        0.983722448348999
+        0.9238795638084412
       ]
     },
     {
-      "mesh": 9,
-      "name": "BP_bwd_Hose_lapped_begin",
+      "children": [
+        11
+      ],
+      "name": "BC_bwd_Hose_rotate_side",
+      "rotation": [
+        0.3826834559440613,
+        0,
+        0,
+        0.9238795638084412
+      ]
+    },
+    {
+      "mesh": 10,
+      "name": "BC_bwd_Hose_lapped_begin",
       "translation": [
         0,
         0,
@@ -1022,10 +1111,10 @@
     },
     {
       "children": [
-        12
+        13
       ],
-      "mesh": 10,
-      "name": "BP_bwd_Root_screw",
+      "mesh": 11,
+      "name": "BC_bwd_Root_screw",
       "translation": [
         0,
         0,
@@ -1034,16 +1123,16 @@
     },
     {
       "children": [
-        3,
-        11,
-        13
+        4,
+        12,
+        14
       ],
-      "name": "BP_bwd_Hose_root",
+      "name": "BC_bwd_Hose_root",
       "rotation": [
-        -0.06277482956647873,
-        0.9217436909675598,
-        0.16837354004383087,
-        0.3436543643474579
+        0,
+        -0.9238795638084412,
+        -0.3826834559440613,
+        4.038405876372053e-08
       ]
     }
   ],
@@ -1059,7 +1148,8 @@
       "name": "Scene",
       "nodes": [
         2,
-        14
+        3,
+        15
       ]
     }
   ],
