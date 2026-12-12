@@ -324,8 +324,8 @@
 		<Name>Цвет буфера левый</Name>
 		<Description>Переключение красного/белого цвета левого БФ</Description>
 		<Type>Toggle</Type>
-		<value1>0.0</value1>
-		<value2>0.0</value2>
+		<value1>1.0</value1>
+		<value2>1.0</value2>
 		<KeyName>KEY_G</KeyName>
 		<KeyModOnName>Alt</KeyModOnName>		
 		<ObjectNameCab1>Cab1_Tumbl_BF-color_L</ObjectNameCab1>
@@ -338,8 +338,8 @@
 		<Name>Цвет буфера правый</Name>
 		<Description>Переключение красного/белого цвета правого БФ</Description>
 		<Type>Toggle</Type>
-		<value1>0.0</value1>
-		<value2>0.0</value2>
+		<value1>1.0</value1>
+		<value2>1.0</value2>
 		<KeyName>KEY_J</KeyName>
 		<KeyModOnName>Alt</KeyModOnName>		
 		<ObjectNameCab1>Cab1_Tumbl_BF-color_R</ObjectNameCab1>
