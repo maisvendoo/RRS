@@ -65,7 +65,7 @@
 		<FreeHeadUpAngle>12.0</FreeHeadUpAngle>
 
 		<!-- Изгиб рукава вверх перед соединительной головкой в закреплённом на подвесе состоянии, градусы -->
-		<FixedHeadUpAngle>-48.0</FixedHeadUpAngle>
+		<FixedHeadUpAngle>-24.0</FixedHeadUpAngle>
 
 		<!-- Изгиб рукава вверх перед соединительной головкой в состоянии готовности к соединению, градусы -->
 		<ReadyToConnectHeadUpAngle>36.0</ReadyToConnectHeadUpAngle>
