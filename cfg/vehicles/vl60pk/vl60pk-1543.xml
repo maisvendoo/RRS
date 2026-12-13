@@ -63,6 +63,7 @@
 		<ModelShift>0.0 0.0 0.005</ModelShift>
 		<AnimationsConfigDir>vl60</AnimationsConfigDir>
 	</Model>
+
 	<Model>
 		<ModelName>default-objects/SA-3_loco_VL_fwd.gltf</ModelName>
 		<ModelShift>0.0 10.55 1.05</ModelShift>
