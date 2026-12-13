@@ -442,8 +442,8 @@
 		},
 		{
 			"mimeType":"image/png",
-			"name":"R17_BP_RGBA",
-			"uri":"textures/R17_BP_RGBA.png"
+			"name":"R17_BC_RGBA",
+			"uri":"textures/R17_BC_RGBA.png"
 		},
 		{
 			"mimeType":"image/png",
