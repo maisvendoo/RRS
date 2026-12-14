@@ -111,7 +111,7 @@ addons:
   - name: ep1m                                     # в репозитории дополнительно есть msud-display
     description: Пассажирский магистральный электровоз переменного тока ЭП1М
     url: https://github.com/maisvendoo/ep1m.git
-    branch: devel                                  # ветка по умолчанию: devel
+    branch: devel-for-1.10.0                       # ветка под текущий SDK
     commit: ""                                     # пусто — последний коммит ветки; иначе фиксация (sha)
     subdirectory: ""                               # "" — весь репозиторий; иначе путь внутри репозитория
     license: GPL-2.0
@@ -140,11 +140,11 @@ addons:
       install: true
 
   # --- ТЭМ15 -----------------------------------------------------------------
-  #  Ветка по умолчанию — master (ветки devel в репозитории нет).
+  #  Ветка под текущий SDK.
   - name: tem15
     description: Маневровый тепловоз с гидропередачей ТЭМ15
     url: https://codeberg.org/RRS-dev/tem15.git
-    branch: master                                 # основная ветка репозитория: master
+    branch: devel-for-1.10.0                       # ветка под текущий SDK
     commit: ""                                     # пусто — последний коммит ветки; иначе фиксация (sha)
     subdirectory: ""                               # "" — весь репозиторий; иначе путь внутри репозитория
     license: GPL-2.0
@@ -160,7 +160,7 @@ addons:
   - name: ra3
     description: Дизель-поезд (рельсовый автобус) РА3 для пригородных перевозок
     url: https://codeberg.org/RRS-dev/ra3.git
-    branch: devel                                  # ветка по умолчанию: devel
+    branch: devel-for-1.10.0                       # ветка под текущий SDK
     commit: ""                                     # пусто — последний коммит ветки; иначе фиксация (sha)
     subdirectory: ""                               # "" — весь репозиторий; иначе путь внутри репозитория
     license: GPL-2.0
@@ -176,7 +176,7 @@ addons:
   - name: cisterns_pack
     description: Пакет вагонов-цистерн для перевозки наливных грузов
     url: https://codeberg.org/RRS-dev/cisterns_pack.git
-    branch: devel                                  # ветка по умолчанию: devel
+    branch: devel-for-1.10.0                       # ветка под текущий SDK
     commit: ""                                     # пусто — последний коммит ветки; иначе фиксация (sha)
     subdirectory: ""                               # "" — весь репозиторий; иначе путь внутри репозитория
     license: GPL-2.0
@@ -206,8 +206,8 @@ addons:
       depth: 1
     build_addon: true                          # false — не пытаться собирать (только данные)
     build:
-      add_to_cmake: false
-      install: false
+      add_to_cmake: true
+      install: true
 
   # --- Пакет четырехосных открытых вагонов ----------------------------------
   #  В репозитории только ветка master (devel нет). Аддон только с данными:
@@ -227,5 +227,5 @@ addons:
       depth: 1
     build_addon: true                          # false — не пытаться собирать (только данные)
     build:
-      add_to_cmake: false
-      install: false
+      add_to_cmake: true
+      install: true
