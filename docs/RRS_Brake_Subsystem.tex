@@ -16,9 +16,18 @@
 \usepackage{tabularx}
 \usepackage[table]{xcolor}
 \usepackage{ragged2e}
+\usepackage{seqsplit}
 
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash\hspace{0pt}}p{#1}}
+
+\newcommand{\tbreak}[1]{\seqsplit{#1}}
+\newcommand{\sep}{\textnormal{, }}
+
+% Monospace column for file paths (use \fb{...} for entries needing line breaks)
+\newcolumntype{M}[1]{>{\small\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+\newcommand{\mf}[2]{{\ttfamily #1}\normalfont , {\ttfamily #2}}
+\newcommand{\fb}[1]{\texttt{\seqsplit{#1}}}
 
 \geometry{margin=2cm}
 
@@ -1043,171 +1052,171 @@ The following metrics have been verified (qualitative agreement within $\pm 10\%
 
 \subsection{Base Classes (\texttt{simulator/device/})}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{include/brake-device.h}, \texttt{src/brake-device.cpp} & Base class for all brake devices \\
+include/brake-device.h, src/brake-device.cpp & Base class for all brake devices \\
 \hline
-\texttt{include/brake-crane.h}, \texttt{src/brake-crane.cpp} & Base driver's brake valve ($dP_{ER}/dt$) \\
+include/brake-crane.h, src/brake-crane.cpp & Base driver's brake valve ($dP_{ER}/dt$) \\
 \hline
-\texttt{include/loco-crane.h}, \texttt{src/loco-crane.cpp} & Base auxiliary locomotive brake valve \\
+include/loco-crane.h, src/loco-crane.cpp & Base auxiliary locomotive brake valve \\
 \hline
-\texttt{include/airdistributor.h}, \texttt{src/airdistributor.cpp} & Base air distributor \\
+include/airdistributor.h, src/airdistributor.cpp & Base air distributor \\
 \hline
-\texttt{include/brake-mech.h}, \texttt{src/brake-mech.cpp} & Brake rigging ($dP_{BC}/dt$, $\varphi(K,V)$, $M_{torque}$) \\
+include/brake-mech.h, src/brake-mech.cpp & Brake rigging ($dP_{BC}/dt$, $\varphi(K,V)$, $M_{torque}$) \\
 \hline
-\texttt{include/brake-shoes.h}, \texttt{src/brake-shoes.cpp} & Primitive brake shoe model \\
+include/brake-shoes.h, src/brake-shoes.cpp & Primitive brake shoe model \\
 \hline
-\texttt{include/brake-auto-mode.h}, \texttt{src/brake-auto-mode.cpp} & Load-dependent brake force regulator (abstract) \\
+include/brake-auto-mode.h, src/brake-auto-mode.cpp & Load-dependent brake force regulator (abstract) \\
 \hline
-\texttt{include/electro-airdistributor.h}, \texttt{src/electro-airdistributor.cpp} & Electro-pneumatic air distributor (abstract) \\
+include/electro-airdistributor.h, src/electro-airdistributor.cpp & Electro-pneumatic air distributor (abstract) \\
 \hline
-\texttt{include/reservoir.h}, \texttt{src/reservoir.cpp} & Reservoir ($dP/dt = (Q - kP)/V$) \\
+include/reservoir.h, src/reservoir.cpp & Reservoir ($dP/dt = (Q - kP)/V$) \\
 \hline
-\texttt{include/pneumo-reducer.h}, \texttt{src/pneumo-reducer.cpp} & Pressure reducing valve \\
+include/pneumo-reducer.h, src/pneumo-reducer.cpp & Pressure reducing valve \\
 \hline
-\texttt{include/pneumo-relay.h}, \texttt{src/pneumo-relay.cpp} & Relay valve \\
+include/pneumo-relay.h, src/pneumo-relay.cpp & Relay valve \\
 \hline
-\texttt{include/pneumo-splitter.h}, \texttt{src/pneumo-splitter.cpp} & Tee/splitter \\
+include/pneumo-splitter.h, src/pneumo-splitter.cpp & Tee/splitter \\
 \hline
-\texttt{include/pneumo-switching-valve.h}, \texttt{src/pneumo-switching-valve.cpp} & Switching valve \\
+include/pneumo-switching-valve.h, src/pneumo-switching-valve.cpp & Switching valve \\
 \hline
-\texttt{include/pneumo-combine-crane.h}, \texttt{src/pneumo-combine-crane.cpp} & Combined crane \\
+include/pneumo-combine-crane.h, src/pneumo-combine-crane.cpp & Combined crane \\
 \hline
-\texttt{include/pneumo-brake-lock.h}, \texttt{src/pneumo-brake-lock.cpp} & Brake interlock \\
+include/pneumo-brake-lock.h, src/pneumo-brake-lock.cpp & Brake interlock \\
 \hline
-\texttt{include/pneumo-hose.h}, \texttt{src/pneumo-hose.cpp} & Pneumatic connecting hose \\
+include/pneumo-hose.h, src/pneumo-hose.cpp & Pneumatic connecting hose \\
 \hline
-\texttt{include/pneumo-hose-epb.h}, \texttt{src/pneumo-hose-epb.cpp} & EPB hose \\
+include/pneumo-hose-epb.h, src/pneumo-hose-epb.cpp & EPB hose \\
 \hline
-\texttt{include/pneumo-anglecock.h}, \texttt{src/pneumo-anglecock.cpp} & Angle cock \\
+include/pneumo-anglecock.h, src/pneumo-anglecock.cpp & Angle cock \\
 \hline
-\texttt{include/pneumo-shutoff-valve.h}, \texttt{src/pneumo-shutoff-valve.cpp} & Shutoff valve \\
+include/pneumo-shutoff-valve.h, src/pneumo-shutoff-valve.cpp & Shutoff valve \\
 \hline
-\texttt{include/pneumo-electro-valve.h}, \texttt{src/pneumo-electro-valve.cpp} & Electro-pneumatic valve \\
+include/pneumo-electro-valve.h, src/pneumo-electro-valve.cpp & Electro-pneumatic valve \\
 \hline
-\texttt{include/pneumo-hose-data.h} & Hose data structures \\
+include/pneumo-hose-data.h & Hose data structures \\
 \hline
-\texttt{include/autopilot-brakes-control.h}, \texttt{src/autopilot-brakes-control.cpp} & Autopilot brake control \\
+include/autopilot-brakes-control.h, \newline src/autopilot-brakes-control.cpp & Autopilot brake control \\
 \hline
 \end{tabularx}
 
 \subsection{Driver's Brake Valves}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{simulator/krm395/include/krm395.h}, \texttt{src/krm395.cpp} & KRM No.395 (7 positions, direct control) \\
+simulator/krm395/include/krm395.h, src/krm395.cpp & KRM No.395 (7 positions, direct control) \\
 \hline
-\texttt{simulator/krm130/include/krm130.h}, \texttt{src/krm130.cpp} & KRM No.130 (7 positions, remote control) \\
+simulator/krm130/include/krm130.h, src/krm130.cpp & KRM No.130 (7 positions, remote control) \\
 \hline
-\texttt{cfg/devices/krm395.xml}, \texttt{cfg/devices/krm130.xml} & Configuration files \\
+cfg/devices/krm395.xml, cfg/devices/krm130.xml & Configuration files \\
 \hline
 \end{tabularx}
 
 \subsection{Auxiliary Locomotive Brake Valves}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{simulator/kvt254/include/kvt254.h}, \texttt{src/kvt254.cpp} & KVT No.254 (5 smooth steps, proportional) \\
+simulator/kvt254/include/kvt254.h, src/kvt254.cpp & KVT No.254 (5 smooth steps, proportional) \\
 \hline
-\texttt{simulator/kvt224/include/kvt224.h}, \texttt{src/kvt224.cpp} & KVT No.224 (5 fixed steps) \\
+simulator/kvt224/include/kvt224.h, src/kvt224.cpp & KVT No.224 (5 fixed steps) \\
 \hline
-\texttt{cfg/devices/kvt254.xml}, \texttt{cfg/devices/kvt224.xml} & Configuration files \\
+cfg/devices/kvt254.xml, cfg/devices/kvt224.xml & Configuration files \\
 \hline
 \end{tabularx}
 
 \subsection{Air Distributors}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{simulator/vr483/include/vr483.h}, \texttt{src/vr483.cpp} & VR No.483 (3-chamber, 14 orifices, 18 flows) \\
+simulator/vr483/include/vr483.h, src/vr483.cpp & VR No.483 (3-chamber, 14 orifices, 18 flows) \\
 \hline
-\texttt{simulator/vr242/include/vr242.h}, \texttt{src/vr242.cpp} & VR No.242 (accelerating chamber, 6 flows) \\
+simulator/vr242/include/vr242.h, src/vr242.cpp & VR No.242 (accelerating chamber, 6 flows) \\
 \hline
-\texttt{simulator/vr292/include/vr292.h}, \texttt{src/vr292.cpp} & VR No.292 (isolating + main spools) \\
+simulator/vr292/include/vr292.h, src/vr292.cpp & VR No.292 (isolating + main spools) \\
 \hline
-\texttt{cfg/devices/vr483.xml}, \texttt{vr483m.xml}, \texttt{vr242.xml}, \texttt{vr292.xml} & Configuration files \\
+cfg/devices/vr483.xml, vr483m.xml, vr242.xml, vr292.xml & Configuration files \\
 \hline
 \end{tabularx}
 
 \subsection{Inter-Wagon Connections (Joints)}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{simulator/joint-pneumo-hose/include/joint-pneumo-hose.h}, \texttt{src/joint-pneumo-hose.cpp} & Pneumatic hose connection \\
+simulator/joint-pneumo-hose/include/joint-pneumo-hose.h, src/joint-pneumo-hose.cpp & Pneumatic hose connection \\
 \hline
-\texttt{simulator/joint-pneumo-hose-epb/include/joint-pneumo-hose-epb.h}, \texttt{src/joint-pneumo-hose-epb.cpp} & EPB hose connection \\
+simulator/joint-pneumo-hose-epb/include/joint-pneumo-hose-epb.h, src/joint-pneumo-hose-epb.cpp & EPB hose connection \\
 \hline
 \end{tabularx}
 
 \subsection{Coupling Devices (Mechanical)}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{simulator/device/include/coupling.h}, \texttt{src/coupling.cpp} & Coupling device \\
+simulator/device/include/coupling.h, src/coupling.cpp & Coupling device \\
 \hline
-\texttt{simulator/device/include/coupling-operating-rod.h}, \texttt{src/coupling-operating-rod.cpp} & Uncoupling rod mechanism \\
+simulator/device/include/coupling-operating-rod.h, src/coupling-operating-rod.cpp & Uncoupling rod mechanism \\
 \hline
-\texttt{simulator/device/include/coupling-data.h} & Coupling signal definitions \\
+simulator/device/include/coupling-data.h & Coupling signal definitions \\
 \hline
-\texttt{simulator/joint-coupling/include/joint-coupling.h}, \texttt{src/joint-coupling.cpp} & Coupler connection (basic) \\
+simulator/joint-coupling/include/joint-coupling.h, src/joint-coupling.cpp & Coupler connection (basic) \\
 \hline
-\texttt{simulator/joint-coupling-sa3/include/joint-coupling-sa3.h}, \texttt{src/joint-coupling-sa3.cpp} & SA-3 coupler connection \\
+simulator/joint-coupling-sa3/include/joint-coupling-sa3.h, src/joint-coupling-sa3.cpp & SA-3 coupler connection \\
 \hline
-\texttt{simulator/sa3/include/sa3.h}, \texttt{src/sa3.cpp} & SA-3 automatic coupling device \\
+simulator/sa3/include/sa3.h, src/sa3.cpp & SA-3 automatic coupling device \\
 \hline
 \end{tabularx}
 
 \subsection{Additional Devices}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{simulator/epk150/include/epk150.h}, \texttt{src/epk150.cpp} & EPK-150 (automatic train stop valve) \\
+simulator/epk150/include/epk150.h, src/epk150.cpp & EPK-150 (automatic train stop valve) \\
 \hline
-\texttt{simulator/evr305/include/evr305.h}, \texttt{src/evr305.cpp} & EVR-305 (electromagnetic relay valve) \\
+simulator/evr305/include/evr305.h, src/evr305.cpp & EVR-305 (electromagnetic relay valve) \\
 \hline
-\texttt{simulator/hose369a/include/hose369a.h}, \texttt{src/hose369a.cpp} & Hose type 369A \\
+simulator/hose369a/include/hose369a.h, src/hose369a.cpp & Hose type 369A \\
 \hline
-\texttt{simulator/ar265/include/ar265.h}, \texttt{src/ar265.cpp} & AR-265 automatic brake rigging adjuster \\
+simulator/ar265/include/ar265.h, src/ar265.cpp & AR-265 automatic brake rigging adjuster \\
 \hline
 \end{tabularx}
 
 \subsection{Vehicle Initialisation and Step Logic (\texttt{addons/})}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-init-brake-devices.cpp} & VL60pk brake device init \\
+addons/vl60/vl60pk/src/vl60pk-init-brake-devices.cpp & VL60pk brake device init \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-init-brakes-equipment.cpp} & VL60pk brake equipment init \\
+addons/vl60/vl60pk/src/vl60pk-init-brakes-equipment.cpp & VL60pk brake equipment init \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-init-brakes-epb.cpp} & VL60pk EPB init \\
+addons/vl60/vl60pk/src/vl60pk-init-brakes-epb.cpp & VL60pk EPB init \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-init-brakes-control.cpp} & VL60pk brake control init \\
+addons/vl60/vl60pk/src/vl60pk-init-brakes-control.cpp & VL60pk brake control init \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-init-pneumo-supply.cpp} & VL60pk pneumatic supply init \\
+addons/vl60/vl60pk/src/vl60pk-init-pneumo-supply.cpp & VL60pk pneumatic supply init \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-step-brakes-equipment.cpp} & VL60pk brake equipment step \\
+addons/vl60/vl60pk/src/vl60pk-step-brakes-equipment.cpp & VL60pk brake equipment step \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-step-brakes-epb.cpp} & VL60pk EPB step \\
+addons/vl60/vl60pk/src/vl60pk-step-brakes-epb.cpp & VL60pk EPB step \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-step-brakes-control.cpp} & VL60pk brake control step \\
+addons/vl60/vl60pk/src/vl60pk-step-brakes-control.cpp & VL60pk brake control step \\
 \hline
-\texttt{addons/vl60/vl60pk/src/vl60pk-step-pneumo-supply.cpp} & VL60pk pneumatic supply step \\
+addons/vl60/vl60pk/src/vl60pk-step-pneumo-supply.cpp & VL60pk pneumatic supply step \\
 \hline
 \end{tabularx}
 
@@ -1229,21 +1238,21 @@ plus 13 example hose configuration files.
 
 \subsection{Physics and Solvers}
 
-\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\begin{tabularx}{\textwidth}{|M{5.5cm}|X|}
 \hline
 \textbf{File} & \textbf{Description} \\
 \hline
-\texttt{simulator/physics/include/physics.h} & Physical constants \\
+simulator/physics/include/physics.h & Physical constants \\
 \hline
-\texttt{simulator/physics/include/math-funcs.h} & Auxiliary functions \\
+simulator/physics/include/math-funcs.h & Auxiliary functions \\
 \hline
-\texttt{simulator/solver/include/solver.h} & Abstract ODE solver \\
+simulator/solver/include/solver.h & Abstract ODE solver \\
 \hline
-\texttt{simulator/euler/} & Explicit Euler solver (1st order) \\
+simulator/euler/ & Explicit Euler solver (1st order) \\
 \hline
-\texttt{simulator/rk4/} & Runge-Kutta 4th order solver \\
+simulator/rk4/ & Runge-Kutta 4th order solver \\
 \hline
-\texttt{simulator/rkf5/} & Runge-Kutta-Fehlberg 5(6) order solver (adaptive) \\
+simulator/rkf5/ & Runge-Kutta-Fehlberg 5(6) order solver (adaptive) \\
 \hline
 \end{tabularx}
 
