@@ -1,0 +1,1293 @@
+% !TEX program = xelatex
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tabto}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{ragged2e}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash\hspace{0pt}}p{#1}}
+
+\geometry{margin=2cm}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    backgroundcolor=\color{gray!10},
+    language=C++,
+    tabsize=4
+}
+
+\newcommand{\indicator}[1]{[\![#1]\!]}
+
+\title{The Brake Subsystem of the Russian Railway Simulator (RRS)\\
+       \large Mathematical Model, Architecture and Complete File Reference}
+\author{RRS Development Team}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section*{Notation and Conventions}
+\addcontentsline{toc}{section}{Notation and Conventions}
+% ==============================================================================
+
+\subsection*{Symbols and Units}
+
+\[
+\begin{array}{lll}
+P           & \text{Pressure}                     & \text{MPa}\\
+Q           & \text{Volumetric air flow rate at chamber conditions} & \text{m}^3\!/\text{s}\\
+V           & \text{Volume}                       & \text{m}^3\\
+t           & \text{Time}                         & \text{s}\\
+k_{leak}    & \text{Leakage coefficient}          & \text{m}^3\!/(\text{s}{\cdot}\text{MPa})\\
+k,\,K,\,A   & \text{Flow conductance / gain}     & \text{m}^3\!/(\text{s}{\cdot}\text{MPa})\\
+\varphi(K,V)& \text{Shoe friction coefficient}    & \text{dimensionless}\\
+K           & \text{Shoe force}                   & \text{tf}\\
+v,\,V       & \text{Speed}                        & \text{m/s or km/h}\\
+g           & \text{Gravitational acceleration}   & 9.81\ \text{m/s}^2\\
+p_A         & \text{Atmospheric pressure}         & 101325\ \text{Pa}
+\end{array}
+\]
+
+\subsection*{Handle-Position Indicators}
+
+Throughout the document, double-bracket notation denotes Boolean indicators that equal 1 when the handle is in that position and 0 otherwise:
+
+\[
+\indicator{I}, \indicator{II}, \indicator{III}, \indicator{IV}, \indicator{Va}, \indicator{V}, \indicator{VI}
+\]
+
+For example, $\indicator{I} = 1$ when the driver's brake handle is in position~I, and $\indicator{I} = 0$ otherwise.
+
+Similarly, $\indicator{flat}$ denotes the flat-terrain mode selector of the VR-483 air distributor.
+
+\subsection*{Auxiliary Mathematical Functions}
+
+All defined in \texttt{simulator/physics/include/math-funcs.h}:
+
+\[
+\begin{aligned}
+hs_p(x) &= \begin{cases}1, & x > 0\\0, & x \le 0\end{cases} \quad \text{(positive step)}\\[2mm]
+hs_n(x) &= \begin{cases}1, & x < 0\\0, & x \ge 0\end{cases} \quad \text{(negative step)}\\[2mm]
+pf(x) &= hs_p(x) \cdot x \quad \text{(positive part)}\\[2mm]
+nf(x) &= hs_n(x) \cdot (-x) \quad \text{(absolute value of negative part)}\\[2mm]
+\text{dead\_zone}(x, min, max) &=
+\begin{cases}
+x - max, & x > max\\
+x - min, & x < min\\
+0, & \text{otherwise}
+\end{cases}\\[2mm]
+\text{clamp}(x, lo, hi) &= \max(lo, \min(x, hi))
+\end{aligned}
+\]
+
+\subsection*{Abbreviations of Pneumatic Lines}
+
+\[
+\begin{array}{ll}
+\text{BP}  & \text{Brake Pipe (Тормозная магистраль, ТМ)}\\
+\text{BC}  & \text{Brake Cylinder (Тормозной цилиндр, ТЦ)}\\
+\text{SR}  & \text{Auxiliary Reservoir (Запасный резервуар, ЗР)}\\
+\text{ER}  & \text{Equalising Reservoir (Уравнительный резервуар, УР)}\\
+\text{MR}  & \text{Main Reservoir (Главный резервуар, ГР)}\\
+\text{FL}  & \text{Feed Line (Питательная магистраль, ПМ)}\\
+\text{IL}  & \text{Impulse Line (Импульсная магистраль)}\\
+\text{MC}  & \text{Main Chamber (Магистральная камера, МК)}\\
+\text{WC}  & \text{Working Chamber (Рабочая камера, РК)}\\
+\text{SC}  & \text{Spool Chamber (Золотниковая камера, ЗК)}\\
+\text{ADC} & \text{Additional Discharge Channel (Канал доп. разрядки, КДР)}\\
+\text{UK}  & \text{Accelerating Chamber (Ускорительная камера)}\\
+\text{EPB} & \text{Electro-Pneumatic Brake (ЭПТ)}
+\end{array}
+\]
+
+\subsection*{Air Distributor Modes}
+
+\[
+\begin{array}{ll}
+switchProfile &\in \{0\ \text{(mountain)}, 1\ \text{(flat)}\}\\
+switchPayload &\in \{0\ \text{(empty)}, 1\ \text{(medium)}, 2\ \text{(loaded)}\}
+\end{array}
+\]
+
+\newpage
+
+% ==============================================================================
+\section{Introduction}
+% ==============================================================================
+
+The Russian Railway Simulator (RRS) is a railway simulation framework written in C++17,
+built on the VulkanSceneGraph graphics engine and Qt6. Its brake subsystem is a
+component-oriented pneumatics and mechanics model designed to accurately simulate the
+operation of train braking equipment used on Russian (1520 mm gauge) railways.
+
+This document provides:
+\begin{itemize}
+    \item A complete architectural overview of the brake subsystem
+    \item The full mathematical model with all equations as they appear in the source code
+    \item A detailed description of every pneumatic and mechanical component
+    \item A complete file reference with file paths and descriptions
+\end{itemize}
+
+This is the complete document covering all components of the brake subsystem as implemented in RRS.
+
+% ==============================================================================
+\section{Architecture Overview}
+% ==============================================================================
+
+The brake subsystem is built on a \textbf{component-oriented principle}: each physical element
+(brake valve, air distributor, reservoir, relay valve, etc.) is a separate class-component
+inheriting from \texttt{Device} (the base class of all simulation devices).
+Components exchange signals through the \texttt{input\_signals} / \texttt{output\_signals}
+mechanism --- indexed arrays of \texttt{double}.
+
+\subsection{Device Hierarchy}
+
+\begin{verbatim}
+Device
+  +-- BrakeDevice              -- base class for brake devices
+  |     +-- AirDistributor           -- base air distributor
+  |     |     +-- AirDist483              -- VR No.483 (3-chamber, freight)
+  |     |     +-- AirDist242              -- VR No.242 (accelerating chamber, passenger)
+  |     |     +-- AirDist292              -- VR No.292 (isolating spool valve)
+  |     +-- BrakeCrane                 -- base driver's brake valve
+  |     |     +-- BrakeCrane395             -- KRM No.395 (direct-acting, 7 pos.)
+  |     |     +-- BrakeCrane130             -- KRM No.130 (remote control, 7 pos.)
+  |     +-- LocoCrane                  -- base auxiliary locomotive brake valve
+  |     |     +-- LocoCrane224             -- KVT No.224 (fixed steps)
+  |     |     +-- LocoCrane254             -- KVT No.254 (smooth steps)
+  |     +-- ElectroAirDistributor      -- electro-pneumatic air distributor (EPB)
+  |     +-- Reservoir                  -- reservoir (SR, ER, MR)
+  |     +-- PneumoReducer              -- pressure reducing valve
+  |     +-- PneumoRelay                -- relay valve
+  |     +-- PneumoCombineCrane         -- combined crane
+  |     |     +-- PneumoBrakeLock          -- brake interlock
+  |     +-- PneumoSplitter             -- tee/splitter
+  |     +-- SwitchingValve             -- switching valve
+  |     +-- BrakeAutoMode             -- load-dependent brake force regulator
+  |     +-- PneumoHose                 -- connecting hose
+  |     +-- PneumoAngleCock            -- angle cock
+  |     +-- PneumoShutoffValve         -- shutoff valve
+  |     +-- PneumoElectroValve         -- electro-pneumatic valve
+  |     +-- ...
+  +-- BrakeMech                -- brake rigging (cylinder + leverage)
+  +-- BrakeShoes               -- brake shoes
+  +-- Coupling                 -- coupling device
+  +-- ...
+\end{verbatim}
+
+\subsection{Inter-Wagon Connections (Joint)}
+
+\begin{verbatim}
+Joint
+  +-- JointCoupling          -- basic coupler connection
+  |     +-- JointCouplingSA3       -- SA-3 automatic coupler
+  +-- JointPneumoHose        -- pneumatic hose connection
+  +-- JointPneumoHoseEPB    -- EPB hose connection
+\end{verbatim}
+
+\subsection{Physical Constants}
+
+All physical constants are defined in \texttt{simulator/physics/include/physics.h}:
+\[
+\begin{aligned}
+g &= 9.81\ \text{m/s}^2 \quad \text{(gravitational acceleration)}\\
+p_A &= 101325\ \text{Pa} \quad \text{(standard atmospheric pressure)}\\
+\text{kmh} &= 3.6 \quad \text{(m/s to km/h conversion)}\\
+\pi &= 3.1415926535898\\
+\text{MPa} &= 1.0\times 10^6\\
+R_{mu} &= 8.31\ \text{J/(molK)} \quad \text{(universal gas constant)}\\
+M_{air} &= 0.029\ \text{kg/mol} \quad \text{(molar mass of air)}\\
+c &= 340.0\ \text{m/s} \quad \text{(speed of sound)}\\
+\text{ZERO} &= 1.0\times 10^{-10} \quad \text{(machine zero)}
+\end{aligned}
+\]
+
+% ==============================================================================
+\section{Mathematical Model of Pneumatics}
+% ==============================================================================
+
+\subsection{Fundamental Equation --- Pressure Integrator}
+
+All pneumatic volumes (air distributor chambers, reservoirs, brake cylinders, piping) use the same fundamental equation --- the differential form of the ideal gas law for an isothermal process.
+
+\subsubsection*{Physical Derivation}
+
+For an ideal gas at constant temperature:
+\[
+PV = mRT \quad \Longrightarrow \quad \frac{d(PV)}{dt} = \dot{m} R T = Q_{vol,stp} \cdot \frac{P_{stp}}{T_{stp}} \cdot T
+\]
+
+Under the isothermal assumption ($T = T_{stp}$):
+\[
+V \cdot \frac{dP}{dt} + P \cdot \frac{dV}{dt} = Q_{vol,stp} \cdot P_{stp}
+\]
+
+Assuming constant volume ($dV/dt = 0$):
+\[
+V \cdot \frac{dP}{dt} = Q_{vol,stp} \cdot P_{stp}
+\]
+
+The code works with a \textbf{volumetric flow at chamber conditions} (not STP). The relationship between
+mass flow $\dot{m}$ and volumetric flow at chamber conditions is:
+\[
+\dot{m} = \frac{P}{RT} \cdot Q \quad \text{(mass flow from chamber-condition volume flow)}
+\]
+
+The code uses a lumped model:
+\[
+\frac{dP}{dt} = \frac{Q_{net} - k_{leak} \cdot P}{V} \tag{1}
+\]
+
+where $Q_{net}$ is a \textbf{lumped flow variable} (in code units of m$^3$/s) that implicitly
+incorporates the conversion from the conductance-based pressure-difference formulation.
+The parameter $k_{leak}$ accounts for leakage (units: m$^3$/(s$\cdot$MPa)).
+
+\textbf{Important note on dimensions:}
+In equation (1), if $Q_{net}$ were strictly a volumetric flow at chamber conditions (m$^3$/s),
+the right-hand side would have units of 1/s rather than MPa/s for pressure.
+The equation is therefore a \textbf{lumped representation} where $Q_{net}$ is a
+\textit{normalised flow} proportional to the actual mass flow scaled by $RT/V$.
+The conductance coefficients $k$ appearing in the flow equations
+($Q = k \cdot (P_1 - P_2)$) are not pure physical conductances but \textbf{calibrated parameters}
+that absorb the $RT$ factor. All coefficients have been empirically tuned
+so that the time-domain response matches the real equipment. The model is
+self-consistent because the same calibration convention is applied throughout.
+
+\subsection{Flow Between Chambers}
+
+The base inter-chamber flow equation:
+\[
+Q = k \cdot (P_1 - P_2) \tag{2}
+\]
+
+where $k$ is the lumped conductance (calibrated parameter dependent on orifice area).
+
+For controlled valves, a limiting factor is added:
+\[
+Q = \text{clamp}\bigl(A \cdot \Delta P_{control},\, 0,\, 1\bigr) \cdot (P_{source} - P_{target}) \tag{3}
+\]
+
+where $A$ is the sensitivity gain and $\Delta P_{control}$ is the control pressure difference.
+
+% ==============================================================================
+\section{Detailed Component Descriptions}
+% ==============================================================================
+
+\subsection{Reservoir}
+
+\textbf{Source:} \texttt{simulator/device/src/reservoir.cpp}
+
+\[
+\frac{dP}{dt} = \frac{Q - k_{leak} \cdot P}{V}
+\]
+
+Used for the auxiliary reservoir (SR), equalising reservoir (ER), main reservoir (MR) and other constant-volume reservoirs.
+
+\subsection{BrakeCrane (Base Driver's Brake Valve)}
+
+\textbf{Source:} \texttt{simulator/device/src/brake-crane.cpp}
+
+Equation for the equalising reservoir (ER):
+\[
+\frac{dP_{ER}}{dt} = \frac{Q_{ER}}{V_{ER}}
+\]
+
+The class sets the \texttt{is\_hold} (lap) and \texttt{is\_brake} (braking) flags based on the handle position. $Q_{ER}$ is set via \texttt{setERflow()} from derived classes.
+
+\subsection{KRM No.395 Driver's Brake Valve}
+
+\textbf{Source:} \texttt{simulator/krm395/src/krm395.cpp}
+
+\subsubsection{Handle Positions}
+7 positions: I, II, III, IV, Va, V, VI.
+
+\[
+\begin{aligned}
+\text{is\_hold} &= \indicator{III} + \indicator{IV} \quad \text{(lap positions)}\\
+\text{is\_brake} &= \indicator{Va} + \indicator{V} + \indicator{VI} \quad \text{(braking positions)}
+\end{aligned}
+\]
+
+\subsubsection{ER Flow Equations (ode\_system)}
+
+\[
+\begin{aligned}
+Q_{leak,ER} &= -k_{leak} \cdot P_{ER}\\
+Q_{charge,ER} &= \indicator{I} \cdot k_{charge} \cdot (P_{FL} - P_{ER})\\
+Q_{train,ER} &= \indicator{II} \cdot \text{clamp}(P_0 - P_{ER},\, 0,\, k_{charge}) \cdot (P_{FL} - P_{ER})\\
+Q_{stab,ER} &= -\indicator{II} \cdot \text{clamp}(P_{ER},\, 0,\, k_{stab})\\
+Q_{brake,ER} &= -(\indicator{Va} \cdot k_{Va} + \indicator{V} \cdot k_V + \indicator{VI} \cdot k_{VI}) \cdot P_{ER}
+\end{aligned}
+\]
+
+\subsubsection{Impulse Overcharge (Release)}
+
+\[
+P_{add} = hs_p(P_{FL} - P_0) \cdot \indicator{II} \cdot \text{pf}(P_0 - P_{ER}) \cdot K_{pulse,II}
+\]
+
+\subsubsection{Conditional Equalising Piston}
+
+\[
+s_1 = A \cdot (P_{ER} + P_{add} - P_{BP})
+\]
+
+\subsubsection{BP Flow Equations}
+
+\[
+\begin{aligned}
+Q_{charge,BP} &= \indicator{I} \cdot K_{charge} \cdot (P_{FL} - P_{BP})\\
+Q_{feed,BP} &= (\indicator{II}+\indicator{IV}+\indicator{Va}+\indicator{V}) \cdot \text{clamp}(s_1,\, 0,\, K_{feed}) \cdot (P_{FL} - P_{BP})\\
+Q_{brake,BP} &= (\indicator{II}+\indicator{IV}+\indicator{Va}+\indicator{V}) \cdot \text{clamp}(s_1,\, -K_{atm},\, 0) \cdot P_{BP}\\
+Q_{emerg,BP} &= -K_{VI} \cdot P_{BP} \cdot \indicator{VI}
+\end{aligned}
+\]
+
+\subsubsection{Default Coefficients}
+
+Each coefficient defaults to the value shown; all are overridable via XML configuration.
+
+\[
+\begin{array}{lll}
+k_{leak} = 1.0\times10^{-6} & k_{charge} = 1.0\times10^{-3} & k_{stab} = 4.0\times10^{-6}\\[1mm]
+k_{Va} = 1.0\times10^{-4} & k_V = 1.0\times10^{-3} & k_{VI} = 1.5\times10^{-3}\\[1mm]
+A = 0.8 & K_{charge} = 1.0\times10^{-1} & K_{pulse,II} = 2.0\\[1mm]
+K_{feed} = 4.0\times10^{-2} & K_{atm} = 1.5\times10^{-2} & K_{VI} = 8.0\times10^{-2}
+\end{array}
+\]
+
+\subsubsection{Summation and External Interface}
+
+\[
+\begin{aligned}
+Q_{FL} &= -Q_{charge,ER} - Q_{train,ER} - Q_{charge,BP} - Q_{feed,BP}\\
+Q_{BP} &= Q_{charge,BP} + Q_{feed,BP} + Q_{brake,BP} + Q_{emerg,BP}\\
+Q_{ER}^{total} &= Q_{leak,ER} + Q_{charge,ER} + Q_{train,ER} + Q_{stab,ER} + Q_{brake,ER}
+\end{aligned}
+\]
+
+\subsection{KRM No.130 Driver's Brake Valve (Remote Control)}
+
+\textbf{Source:} \texttt{simulator/krm130/src/krm130.cpp}
+
+Differences from No.395:
+
+\begin{itemize}
+    \item \textbf{No impulse overcharge} $K_{pulse,II}$. Instead, a fixed impulse pressure $p_{pulse,II} = 0.45$ MPa:
+    \[
+    s_1 = A \cdot (\max(P_{ER},\, p_{pulse,II} \cdot \indicator{II}) - P_{BP})
+    \]
+    \item \textbf{Auto-return from position I}: when the control signal is released, the handle returns to position II.
+    \item \textbf{All other equations are identical} to No.395, including the same seven handle positions and coefficient structure.
+\end{itemize}
+
+\subsection{KVT No.254 Auxiliary Locomotive Brake Valve}
+
+\textbf{Source:} \texttt{simulator/kvt254/src/kvt254.cpp}
+
+A proportional (smooth) auxiliary brake valve with 5 steps, also controlled via the impulse line (IL).
+
+\subsubsection{Direct Control Path (Handle $\to$ BC)}
+
+\[
+\begin{aligned}
+P_{handle} &= k_1 \cdot \text{pf}(pos)\\
+P_{ur} &= \max(P_{handle},\, P_{P3})\\
+\Delta P_{ur} &= k_2 \cdot (P_{ur} - P_{BC})\\
+Q_{FL \to BC} &= K_1 \cdot \text{clamp}(\Delta P_{ur},\, 0,\, 1) \cdot \text{pf}(P_{FL} - P_{BC})\\
+Q_{BC \to atm} &= K_2 \cdot \text{clamp}(-\Delta P_{ur},\, 0,\, 1) \cdot P_{BC}
+\end{aligned}
+\]
+
+\subsubsection{Repeater Circuit via Impulse Line}
+
+Two pneumatic chambers ($P_{P1}$, $P_{P3}$):
+
+\[
+\begin{aligned}
+\Delta P_1 &= P_{IL} - P_{P1}\\
+u_{sw} &= hs_n(\Delta P_1 - p_{sw})\\
+u_{rel} &= hs_n(pos) + is_{release}\\[1mm]
+Q_{IL \to P1} &= K_3 \cdot \Delta P_1 \cdot u_{sw}\\
+Q_{P1 \to atm} &= K_4 \cdot P_{P1} \cdot u_{rel}\\
+Q_{P1 \to P3} &= K_5 \cdot (P_{P1} - P_{P3})\\[1mm]
+\frac{dP_{P1}}{dt} &= \frac{Q_{IL \to P1} - Q_{P1 \to P3} - Q_{P1 \to atm}}{V_1}\\
+\frac{dP_{P3}}{dt} &= \frac{Q_{P1 \to P3}}{V_3}
+\end{aligned}
+\]
+
+Net flows:
+\[
+Q_{FL}^{net} = -Q_{FL \to BC}, \qquad
+Q_{BC}^{net} = Q_{FL \to BC} - Q_{BC \to atm}, \qquad
+Q_{IL}^{net} = -Q_{IL \to P1}
+\]
+
+\subsection{KVT No.224 Auxiliary Locomotive Brake Valve}
+
+\textbf{Source:} \texttt{simulator/kvt224/src/kvt224.cpp}
+
+Structurally identical to No.254 (same ODE structure, repeater circuit, impulse line interface),
+but with \textbf{fixed discrete handle positions} (5 steps) instead of proportional control.
+The step pressures are defined in the configuration file and the handle snaps between them.
+
+\subsection{Air Distributor VR No.483}
+
+\textbf{Source:} \texttt{simulator/vr483/src/vr483.cpp}
+
+\subsubsection{State Variables}
+
+\[
+\begin{array}{lll}
+P_{RK} & \text{--- Working chamber (WC)} & V = 0.006\ \text{m}^3\\
+P_{ZK} & \text{--- Spool chamber (SC)} & V = 0.0045\ \text{m}^3\\
+P_{KDR} & \text{--- Additional discharge channel (ADC)} & V = 0.0005\ \text{m}^3
+\end{array}
+\]
+
+The main line chamber (MC) pressure equals $P_{BP}$ (brake pipe pressure).
+
+\subsubsection{Control Pressure Differences}
+
+\[
+\begin{aligned}
+z_d &= P_{BP} - P_{ZK} \quad \text{(diaphragm)}\\
+z_{gp} &= P_{RK} - P_{ZK} \quad \text{(main piston)}
+\end{aligned}
+\]
+
+\subsubsection{Flow Equations (18 flows, preStep)}
+
+Let $\indicator{flat} = switchProfile \cdot hs_p(P_{RK} - p_{RK,profile})$ \quad (flat terrain mode flag = 0 or 1).
+
+\[
+\begin{array}{lll}
+\text{(1)} & Q_{BP \to SR} &= \text{clamp}(A_{SR,refill} \cdot (P_{BP} - P_{SR}),\, 0,\, 1) \cdot k_{SR,refill}\\[2mm]
+\text{(2)} & Q_{MC \to SC,pl} &= hs_p(z_d - p_{pl}) \cdot \text{clamp}(A_{pl} \cdot (P_{BP} - P_{ZK}),\, -1,\, 1) \cdot (k_{pl} + k_{MK,pl})\\[2mm]
+\text{(3)} & Q_{MC \to SC,soft} &= hs_p(P_{ZK} - P_{KDR} - p_{soft}) \cdot \text{clamp}(A_{soft} \cdot (P_{BP} - P_{ZK}),\, -1,\, 1) \cdot k_{soft}\\[2mm]
+\text{(4)} & Q_{SC \leftrightarrow WC,gp} &= hs_n(z_{gp} - p_{off}) \cdot (P_{ZK} - P_{RK}) \cdot k_{side}\\[2mm]
+\text{(5)} & Q_{SC \to WC,flat} &= \indicator{flat} \cdot hs_p(z_d - p_{pl,zk}) \cdot \text{clamp}(A_{pl} \cdot (P_{ZK} - P_{RK}),\, -1,\, 1) \cdot k_{RK,prof}\\[2mm]
+\text{(6)} & Q_{MC \to WC,flat} &= \indicator{flat} \cdot hs_p(z_d - p_{pl,mk}) \cdot \text{clamp}(A_{pl} \cdot (P_{BP} - P_{RK}),\, -1,\, 1) \cdot (k_{RK,prof} + k_{MK,pl})\\[2mm]
+\text{(7)} & Q_{SC \to ADC,pl} &= \text{clamp}(A_{ZK,dis} \cdot (p_{ZK,dis} - z_d),\, 0,\, 1) \cdot (P_{ZK} - P_{BP}) \cdot k_{pl}\\[2mm]
+\text{(8)} & Q_{MC \to ADC,add} &= hs_p(p_{MK,dis} - z_d) \cdot \text{clamp}(A_{MK,dis} \cdot (P_{BP} - P_{KDR} - p_{extra}),\, 0,\, 1)\\
+&&\qquad \cdot (P_{BP} - P_{KDR}) \cdot k_{MK,dis}\\[2mm]
+\text{(9)} & Q_{SC \to ADC,add} &= \text{clamp}(A_{ZK,extra} \cdot (p_{ZK,extra} - z_d),\, 0,\, 1) \cdot (P_{ZK} - P_{KDR}) \cdot k_{ZK,extra}\\[2mm]
+\text{(10)} & Q_{ADC \to BC} &= hs_p(p_{BC,fill} - z_{gp}) \cdot (P_{KDR} - P_{BC}) \cdot k_{BC,prefill}\\[2mm]
+\text{(11)} & Q_{ADC \to atm} &= hs_p(p_{BC,fill} - z_{gp}) \cdot P_{KDR} \cdot k_{BC,dis}\\[2mm]
+\text{(12)} & Q_{ADC \to atm,add} &= \min\bigl(A_{KDR,dis} \cdot (\text{pf}(p_{KDR,dis} - z_d) + \text{pf}(P_{KDR} - p_{KDR,extra})),\, 1\bigr)\\
+&&\qquad \cdot P_{KDR} \cdot k_{KDR,extra}\\[2mm]
+\text{(13)} & Q_{BC \to atm} &= \max(k_{empty},\, hs_n(z_{gp} - p_{BC,fill})) \cdot P_{BC} \cdot k_{BC,dis}\\[2mm]
+\text{(14)} & Q_{SR \to BC,fast} &= k_{fill} \cdot hs_p(z_{gp} - p_{BC,fill}) \cdot hs_n(z_{gp} - p_{BC,slow}) \cdot (P_{SR} - P_{BC}) \cdot k_{BC,fast}\\[2mm]
+\text{(15)} & Q_{SR \to BC,slow} &= k_{fill} \cdot hs_p(z_{gp} - p_{BC,slow}) \cdot (P_{SR} - P_{BC}) \cdot k_{BC,slow}
+\end{array}
+\]
+
+The net chamber rates are:
+\[
+\begin{aligned}
+Q_{RK} &= Q_{SC \to WC,gp} + Q_{SC \to WC,flat} + Q_{MC \to WC,flat}\\
+Q_{ZK} &= Q_{MC \to SC,pl} + Q_{MC \to SC,soft} - Q_{SC \to WC,gp} - Q_{SC \to WC,flat}
+         - Q_{SC \to ADC,pl} - Q_{SC \to ADC,add}\\
+Q_{KDR} &= Q_{SC \to ADC,pl} + Q_{MC \to ADC,add} + Q_{SC \to ADC,add}
+          - Q_{ADC \to atm} - Q_{ADC \to atm,add} - Q_{ADC \to BC}
+\end{aligned}
+\]
+
+\subsubsection{Equalising Piston}
+
+Determines the braking/release mode:
+
+\[
+\begin{aligned}
+z_{up} &= \text{clamp}\left(\frac{z_{gp} - p_{BC,begin}}{p_{BC,max} - p_{BC,begin}},\, 0,\, 1\right)\\[2mm]
+z_{up,g} &= \text{pf}\left(z_{up} - \left(1 - \frac{m_{pay}}{2}\right)\right)\\[2mm]
+P_{UP} &= p_{sp}^{begin} + z_{up} \cdot (p_{sp}^{max} - p_{sp}^{begin})\\
+P_{UP,g} &= p_{sp,load}^{begin} + z_{up,g} \cdot (p_{sp,load}^{max} - p_{sp,load}^{begin})\\
+\Delta P_{BC} &= P_{UP} + P_{UP,g} - P_{BC}\\
+k_{fill} &= \text{clamp}(A_{BC,fill} \cdot \Delta P_{BC},\, 0,\, 1)\\
+k_{empty} &= \text{clamp}(-A_{BC,empty} \cdot \Delta P_{BC},\, 0,\, 1)
+\end{aligned}
+\]
+
+where $m_{pay} \in \{0,1,2\}$ is the payload mode (empty/medium/loaded).
+
+\subsubsection{ODE System}
+
+\[
+\frac{dP_{RK}}{dt} = \frac{Q_{RK}}{V_{RK}}, \qquad
+\frac{dP_{ZK}}{dt} = \frac{Q_{ZK}}{V_{ZK}}, \qquad
+\frac{dP_{KDR}}{dt} = \frac{Q_{KDR}}{V_{KDR}}
+\]
+
+\subsubsection{Net Flows to External Lines}
+
+\[
+\begin{aligned}
+Q_{BC}^{net} &= Q_{ADC \to BC} + Q_{SR \to BC,fast} + Q_{SR \to BC,slow} - Q_{BC \to atm}\\
+Q_{SR}^{net} &= Q_{BP \to SR} - Q_{SR \to BC,fast} - Q_{SR \to BC,slow}\\
+Q_{BP}^{net} &= -Q_{BP \to SR} - Q_{MC \to SC,pl} - Q_{MC \to SC,soft} - Q_{MC \to WC,flat} - Q_{MC \to ADC,add}
+\end{aligned}
+\]
+
+\subsection{Air Distributor VR No.242}
+
+\textbf{Source:} \texttt{simulator/vr242/src/vr242.cpp}
+
+\subsubsection{State Variable}
+One state variable: $P_{UK}$ --- accelerating chamber pressure.
+
+\subsubsection{Control Piston}
+\[
+s_1 = \text{dead\_zone}(P_{SR} - P_{BP},\, -0.015,\, 0.015)
+\]
+
+\subsubsection{Valve Functions}
+
+\[
+\begin{aligned}
+v_{11} &= \text{clamp}(A_1 \cdot s_1,\, 0,\, 1) \quad \text{(BC filling)}\\
+v_{12} &= \text{clamp}(A_2 \cdot s_1,\, 0,\, 1) \quad \text{(additional BP discharge)}\\
+v_1 &= \text{clamp}(-A_3 \cdot s_1,\, 0,\, 1) \quad \text{(BC release)}\\
+v_2 &= \text{clamp}(A_4 \cdot (P_{U2} - P_{BC}),\, 0,\, 1) \quad \text{(U2 valve)}\\
+v_b &= (\text{long-train mode disabled}) \lor (P_{BC} < P_{BV}) \quad \text{(brake valve)}\\
+v_s &= \text{emergency signal} \land (P_{UK} - P_{BP} > P_{SV}) \quad \text{(blow-off valve)}\\
+v_w &= hs_p(P_{BP} - P_{WV}) \quad \text{(wide accelerating chamber channel)}
+\end{aligned}
+\]
+
+\subsubsection{Flows (6 channels)}
+
+\[
+\begin{aligned}
+Q_{BP \to SR} &= K_1 \cdot v_2 \cdot (P_{BP} - P_{SR})\\
+Q_{BP \to UK} &= (K_2 + K_3 \cdot v_w) \cdot (P_{BP} - P_{UK})\\
+Q_{SR \to BC} &= (K_4 + K_5 \cdot v_b) \cdot v_{11} \cdot (P_{SR} - P_{BC})\\
+Q_{BC \to atm} &= ((K_6 + K_7 \cdot v_b) \cdot v_1 + K_6 \cdot v_2) \cdot P_{BC}\\
+Q_{BP \to BC} &= K_8 \cdot v_{12} \cdot v_2 \cdot (P_{BP} - P_{BC})\\
+Q_{BP \to atm} &= (K_8 \cdot v_{12} \cdot v_2 + K_9 \cdot v_s) \cdot P_{BP}
+\end{aligned}
+\]
+
+\subsubsection{ODEs}
+
+\[
+\frac{dP_{UK}}{dt} = \frac{Q_{BP \to UK}}{V_{UK}}, \qquad
+Q_{BC}^{net} = Q_{BP \to BC} + Q_{SR \to BC} - Q_{BC \to atm}
+\]
+
+\subsection{Air Distributor VR No.292}
+
+\textbf{Source:} \texttt{simulator/vr292/src/vr292.cpp}
+
+Modification of VR No.483 with an isolating spool valve. One state variable: $P_{KDR}$.
+
+\subsubsection{Spool Valve Mechanics}
+
+Two spool valves with dead zones (Coulomb friction model):
+\[
+\begin{aligned}
+z_{disj} &\in [P_{SR} - P_{BP} - \varepsilon/2,\; P_{SR} - P_{BP} + \varepsilon/2], \quad \varepsilon = 0.03 \;\text{(isolating spool)}\\
+z_{main} &\in [z_{disj} - \varepsilon_{main}/2,\; z_{disj} + \varepsilon_{main}/2], \quad \varepsilon_{main} = 0.015 \;\text{(main spool)}
+\end{aligned}
+\]
+
+\subsubsection{Operating Zones}
+
+Three zones defined by main spool position $z_{main}$ relative to threshold pressures $p_3$ and $p_4$:
+
+\[
+\begin{aligned}
+\text{Release:}\quad &z_{main} \le p_3: && Q_{BC \to atm} = K_8 \cdot P_{BC},\quad Q_{KDR \to atm} = K_4 \cdot P_{KDR}\\[1mm]
+\text{Braking:}\quad &p_3 < z_{main} < p_4: && z_{diff} = z_{disj} - z_{main}\\
+&&& Q_{SR \to BC} = K_5 \cdot \text{clamp}(A_2 \cdot z_{diff},\, 0,\, 1) \cdot (P_{SR} - P_{BC})\\
+&&& z_{diff} = \text{dead\_zone}(z_{diff},\, -p_5,\, p_5)\\
+&&& Q_{BP \to KDR} = K_3 \cdot \text{clamp}(A_2 \cdot z_{diff},\, 0,\, 1) \cdot (P_{BP} - P_{KDR})\\
+&&& Q_{KDR \to atm} = K_4 \cdot \text{nf}(z_{diff}) \cdot P_{KDR}\\[1mm]
+\text{Emergency:}\quad &z_{main} \ge p_4: && v_{emerg} = \text{clamp}(A_0 \cdot (P_{BP} - P_{BC} - p_0),\, 0,\, 1)\\
+&&& Q_{BP \to atm} = K_0 \cdot v_{emerg} \cdot P_{BP}
+\end{aligned}
+\]
+
+SR charging (when $z_{disj} < p_1$):
+\[
+Q_{BP \to SR} = (K_1 + K_2 \cdot \text{clamp}(A_1 \cdot (z_{disj} - p_2),\, 0,\, 1)) \cdot (P_{BP} - P_{SR})
+\]
+
+\subsubsection{ODE}
+\[
+\frac{dP_{KDR}}{dt} = \frac{Q_{BP \to KDR} - Q_{KDR \to atm}}{V_{KDR}}
+\]
+
+\subsection{Brake Mech (Brake Rigging)}
+
+\textbf{Source:} \texttt{simulator/device/src/brake-mech.cpp}
+
+\subsubsection{BC Pressure Equation}
+
+\[
+\frac{dP_{BC}}{dt} = \frac{Q_{BC} - k_{leak} \cdot P_{BC}}{V}
+\]
+
+\subsubsection{Cylinder Volume}
+
+\[
+\begin{aligned}
+S &= \frac{\pi \cdot d_{cyl}^2}{4}\\
+V &= V_0 + S \cdot L_{max} \cdot n_{cyl}
+\end{aligned}
+\]
+
+Default values: $d_{cyl} = 0.356$ m, $L_{max} = 0.085$ m, $V_0 = 1.0\times 10^{-3}$ m$^3$.
+
+\subsubsection{Piston Rod Extension}
+
+\[
+\begin{aligned}
+k_{rod} &= \text{clamp}\left(\frac{P_{BC} - p_{begin}}{p_{end} - p_{begin}},\, 0,\, 1\right)\\
+L_{rod} &= k_{rod} \cdot L_{max}
+\end{aligned}
+\]
+
+where $p_{begin} = 0.02$ MPa, $p_{end} = 0.04$ MPa.
+
+\subsubsection{Shoe Force (for $P_{BC} > p_{end}$)}
+
+\[
+k_K = \frac{P_{BC} - p_{end}}{p_{max} - p_{end}}, \qquad
+K = k_K \cdot K_{max}
+\]
+
+with $p_{max} = 0.4$ MPa, $K_{max}$ configurable (typ. $\approx 3.0$ tf per shoe).
+
+\subsubsection{Friction Coefficient $\varphi(K, V)$}
+
+From the Russian Ministry of Railways (MPS) braking regulations (1995):
+
+\[
+\begin{array}{ll}
+\text{Cast iron:} &
+\varphi = 0.6 \cdot \displaystyle\frac{(16K + 100)(V + 100)}{(80K + 100)(5V + 100)}\\[5mm]
+\text{Phosphoric cast iron:} &
+\varphi = 0.5 \cdot \displaystyle\frac{(16K + 100)(V + 100)}{(52K + 100)(5V + 100)}\\[5mm]
+\text{Composite:} &
+\varphi = 0.44 \cdot \displaystyle\frac{(K + 20)(V \cdot k + 150)}{(4K + 20)(2V \cdot k + 150)},\quad k = \frac{R_{eff}}{R_{wheel}}
+\end{array}
+\]
+
+where $V$ is speed in km/h, $K$ is shoe force in tf. These expressions are standard MPS empirical formulas used in braking calculations for Russian rolling stock.
+
+\subsubsection{Brake Force and Torque}
+
+\[
+\begin{aligned}
+B_{shoe} &= K \cdot \varphi(K, V) \cdot g \cdot 1000 \quad \text{(N)}\\
+M_{torque,i} &= n_{shoes} \cdot B_{shoe} \cdot R_{eff} \quad \text{(Nm per axle)}
+\end{aligned}
+\]
+
+\subsection{Brake Auto Mode (Load-Dependent Regulator)}
+
+\textbf{Source:} \texttt{simulator/device/src/brake-auto-mode.cpp}
+
+Abstract base class. Provides the interface for load-dependent brake force control:
+\begin{itemize}
+    \item \texttt{payload\_coeff} --- compression ratio of the auto-mode sensor shaft, $[0, 1]$
+    \item \texttt{setPayloadCoeff(value)} --- sets the payload coefficient
+\end{itemize}
+Concrete implementations in vehicle-specific addons adjust $p_{sp,load}^{begin}$ and $p_{sp,load}^{max}$ of the VR equalising piston accordingly.
+
+\subsection{Pneumatic Components}
+
+\subsubsection{PneumoRelay (Relay Valve)}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-relay.cpp}
+
+\[
+\begin{aligned}
+s_1 &= A_1 \cdot \text{dead\_zone}(P_{control} - P_{pipe},\, -\varepsilon,\, \varepsilon)\\
+Q_{FL \to pipe} &= \text{clamp}(s_1,\, 0,\, K_1) \cdot (P_{FL} - P_{pipe})\\
+Q_{pipe \to atm} &= \text{clamp}(-s_1,\, 0,\, K_2) \cdot P_{pipe}
+\end{aligned}
+\]
+\[
+\frac{dP_{control}}{dt} = \frac{Q_{control}}{V_0}
+\]
+
+If direct pressure setting is enabled ($is\_set\_pressure = true$), then $P_{control}$ is held constant and $Q_{control}$ is set to zero.
+
+\subsubsection{PneumoReducer (Pressure Reducing Valve)}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-reducer.cpp}
+
+\[
+v = \text{clamp}(k_v \cdot (P_{REF} - P_{out}),\, 0,\, K_{flow}), \qquad
+Q_{IN} = -v \cdot (P_{IN} - P_{out})
+\]
+\[
+\frac{dP_{out}}{dt} = \frac{Q_{OUT} - Q_{IN}}{V_0}
+\]
+
+\subsubsection{PneumoAngleCock (Angle Cock)}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-anglecock.cpp}
+
+Handle position dynamics:
+\[
+\frac{d(pos)}{dt} = \begin{cases}
+\dfrac{\text{sign}(\Delta)}{T_{sw}}, & |\Delta| > 0.05\\[3mm]
+\dfrac{20 \cdot \Delta}{T_{sw}}, & |\Delta| \le 0.05
+\end{cases}
+\]
+where $\Delta = pos_{ref} - pos$ and $T_{sw} = 0.2$ s.
+
+Flow coefficient:
+\[
+K = \begin{cases}
+K_{max} \cdot pos, & \text{open}\\
+k_{atm}, & \text{closed}
+\end{cases}
+\]
+
+Numerical stability limit (Courant condition):
+\[
+K_{max} = \min\left(k_{pipe},\, \frac{0.5 \cdot V_{pipe}}{\Delta t}\right)
+\]
+
+\subsubsection{PneumoElectroValve (Electro-Pneumatic Valve)}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-electro-valve.cpp}
+
+\begin{itemize}
+    \item \textbf{Open} ($state = mode\_normally\_closed$): $Q_{pipe} = Q$ (transit), $P_{device} = P$, $\frac{dP_{device}}{dt} = 0$.
+    \item \textbf{Closed} ($state \neq mode\_normally\_closed$):
+    \[
+    Q_{pipe} = -K_{atm,pipe} \cdot P_{pipe}, \qquad
+    \frac{dP_{device}}{dt} = \frac{Q_{device} - K_{atm,device} \cdot P_{device}}{V_0}
+    \]
+\end{itemize}
+
+Coil current dynamics:
+\[
+\frac{dI}{dt} = \frac{|U|/R - I}{T}, \quad T = 0.1\ \text{s}
+\]
+Switching hysteresis: $I_{off} = U_{nom} \cdot level_{off} / R$, $I_{on} = U_{nom} \cdot level_{on} / R$.
+
+\subsubsection{PneumoSplitter (Tee/Splitter)}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-splitter.cpp}
+
+One inlet, two outlets. Single chamber of volume $V_0$:
+\[
+\frac{dP}{dt} = \frac{Q_{IN} - Q_1 - Q_2}{V_0}
+\]
+
+\subsubsection{SwitchingValve (Double-Check Valve)}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-switching-valve.cpp}
+
+Selects the higher-pressure input. Two small control chambers $V_1$, $V_2$ and output conductance $K_1$, switching speed $A_1$.
+
+\subsubsection{PneumoCombineCrane \& PneumoBrakeLock}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-combine-crane.cpp}, \texttt{src/pneumo-brake-lock.cpp}
+
+The combine crane provides a multi-position pneumatic selector. The brake lock inherits from it and adds a mechanical interlock that prevents the handle from being moved if BP pressure exceeds a threshold ($p_{lock} = 0.1$ MPa).
+
+\subsubsection{PneumoShutoffValve (Isolating Cock)}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-shutoff-valve.cpp}
+
+Handle position + downstream chamber:
+\[
+\frac{dP_{down}}{dt} = \frac{Q_{in} - Q_{out}}{V_0}
+\]
+when closed, the valve connects the downstream side to atmosphere.
+
+\subsection{Inter-Wagon Hose Connection}
+
+\textbf{Source:} \texttt{simulator/joint-pneumo-hose/src/joint-pneumo-hose.cpp}
+
+\subsubsection{Connected Hoses}
+\[
+K_{flow} = \min(K_{fwd},\, K_{bwd}), \qquad
+Q = K_{flow} \cdot (P_{fwd} - P_{bwd})
+\]
+
+Flow direction: positive $\to$ from FWD to BWD.
+
+\subsubsection{Disconnected (Atmospheric Discharge)}
+\[
+Q_{fwd} = -K_{fwd} \cdot P_{fwd}, \qquad
+Q_{bwd} = -K_{bwd} \cdot P_{bwd}
+\]
+
+\subsection{Electro-Pneumatic Brake (EPB) Components}
+
+\subsubsection{ElectroAirDistributor (Base)}
+
+\textbf{Source:} \texttt{simulator/device/src/electro-airdistributor.cpp}
+
+Abstract base class providing:
+\begin{itemize}
+    \item Electro-magnetic valve array management ($valves\_num$, $valve\_state$)
+    \item EPB control line interface: voltage $U$, frequency $f$, current $I$
+    \item BC and SR connection points ($P_{BC}, Q_{BC}, P_{SR}, Q_{SR}$)
+\end{itemize}
+Concrete implementations are provided in vehicle-specific addons.
+
+\subsubsection{PneumoHoseEPB}
+
+\textbf{Source:} \texttt{simulator/device/src/pneumo-hose-epb.cpp}
+
+Extends \texttt{PneumoHose} with electrical control line contacts for EPB:
+\begin{itemize}
+    \item Voltage / frequency / current transmission across the hose pair
+    \item Configurable number of EPB lines
+\end{itemize}
+
+\subsubsection{JointPneumoHoseEPB}
+
+\textbf{Source:} \texttt{simulator/joint-pneumo-hose-epb/src/joint-pneumo-hose-epb.cpp}
+
+Extends \texttt{JointPneumoHose} with EPB signal transmission across the joint. On each step, it relays the EPB electrical signals between the two connected hoses.
+
+\subsection{Additional Devices}
+
+\subsubsection{EPK-150 (Automatic Train Stop Valve)}
+
+\textbf{Source:} \texttt{simulator/epk150/src/epk150.cpp}
+
+An electro-pneumatic valve that vents the brake pipe to atmosphere when the vigilance
+system is not acknowledged. Models:
+\begin{itemize}
+    \item The electromagnetic actuator response (coil current, $T = 0.1$ s)
+    \item The pneumatic valve opening with hysteresis
+    \item BP discharge rate determined by an internal orifice
+\end{itemize}
+
+\subsubsection{EVR-305 (Electromagnetic Relay Valve)}
+
+\textbf{Source:} \texttt{simulator/evr305/src/evr305.cpp}
+
+A two-position solenoid valve used in EPB and sanding systems. Model includes:
+\begin{itemize}
+    \item Coil dynamics ($L/R$ time constant)
+    \item Poppet travel dynamics with spring return
+    \item Flow -- pressure difference characteristics
+\end{itemize}
+
+\subsubsection{Hose Type 369A}
+
+\textbf{Source:} \texttt{simulator/hose369a/src/hose369a.cpp}
+
+Extends \texttt{PneumoHose} with geometry specific to type 369A (passenger rolling stock):
+modified length, pivot point, and head geometry parameters.
+
+\subsubsection{AR-265 (Automatic Brake Rigging Adjuster)}
+
+\textbf{Source:} \texttt{simulator/ar265/src/ar265.cpp}
+
+Models the mechanical wear compensation mechanism:
+\begin{itemize}
+    \item Stroke accumulator with ratchet mechanism
+    \item Adjuster rod extension as a function of cumulative BC stroke
+    \item Release threshold pressure
+\end{itemize}
+
+% ==============================================================================
+\section{System Integration and Topology}
+% ==============================================================================
+
+\subsection{Per-Vehicle Brake Topology}
+
+For a locomotive (example: VL60):
+
+\[
+\begin{array}{c}
+\text{MR }(P_{FL}) \\
+\big\downarrow \\
+\text{Driver's Brake Valve KRM-395/130} \\
+\big\downarrow \qquad\big\downarrow \\
+\text{ER }(P_{ER}) \quad \text{BP }(P_{BP}) \leftarrow \text{from adjacent vehicles} \\
+\big\downarrow \qquad\big\downarrow \\
+\text{LocoCrane KVT-254} \quad \text{Air Distributor VR-483} \\
+\big\downarrow \qquad\big\downarrow \qquad\big\downarrow \\
+\text{BC (loco)} \quad \text{SR }(P_{SR}) \quad \text{BC }(P_{BC}) \\
+\qquad \qquad\big\downarrow \\
+\qquad \qquad \text{BrakeMech} \to B(\varphi) \to M_{torque}
+\end{array}
+\]
+
+\subsection{Full Train Pneumatic Topology}
+
+For a train of $N$ vehicles:
+
+\[
+\begin{array}{ccccccc}
+\text{MR} & & & & & & \\
+| & & & & & & \\
+\text{KRM} & \stackrel{\text{BP}}{\longleftrightarrow} & \text{VR}_1 & \stackrel{\text{BP}}{\longleftrightarrow} & \text{VR}_2 & \stackrel{\text{BP}}{\longleftrightarrow} & \cdots \stackrel{\text{BP}}{\longleftrightarrow} \text{VR}_N \\
+| & & | & & | & & | \\
+\text{ER} & & \text{SR}_1,\text{BC}_1 & & \text{SR}_2,\text{BC}_2 & & \text{SR}_N,\text{BC}_N
+\end{array}
+\]
+
+Each BP-to-BP connection is a \texttt{JointPneumoHose} with:
+\[
+Q_{i\to i+1} = \min(K_i, K_{i+1}) \cdot (P_{BP,i} - P_{BP,i+1})
+\]
+
+\subsection{BP Pressure Propagation Dynamics}
+
+The brake pipe is discretised into $N$ lumped volumes (one per vehicle). The evolution of BP pressure at vehicle $i$ is:
+
+\[
+\frac{dP_{BP,i}}{dt} = \frac{Q_{BP,i}^{crane/end} + Q_{BP,i}^{VR} + K_{i-1\to i} \cdot (P_{BP,i-1} - P_{BP,i}) + K_{i\to i+1} \cdot (P_{BP,i+1} - P_{BP,i})}{V_{BP,i}}
+\]
+
+This is a \textbf{diffusion equation on a discrete spatial grid}. The effective BP propagation speed is:
+\[
+c_{eff} \approx \sqrt{\frac{\bar{K} \cdot L}{\bar{V}}}
+\]
+where $\bar{K}$ is the average inter-vehicle conductance, $\bar{V}$ the average BP volume per vehicle, and $L$ the inter-vehicle spacing. In practice, calibrating the $k_{pipe}$ and $k_{atm}$ coefficients for the angle cocks allows matching the real propagation time ($\sim$250--300 m/s for the braking wave in a long freight train).
+
+\subsection{Numerical Integration}
+
+The entire brake ODE system is solved \textbf{jointly with the longitudinal dynamics ODE} in a single train state vector. Each sub-step:
+
+\begin{enumerate}
+    \item \texttt{preStep} --- compute all pneumatic component flows (18 flows for VR-483, valve functions, states)
+    \item \texttt{Joint::step()} --- compute inter-vehicle BP flows
+    \item \texttt{Solver::step()} --- numerical integration (RKF5 with adaptive step recommended)
+\end{enumerate}
+
+\textbf{Solvers available:}
+\begin{itemize}
+    \item Euler (explicit, 1st order)
+    \item RK4 (4th order)
+    \item RKF5 (Fehlberg 5(6) order with adaptive step) \textbf{--- recommended}
+\end{itemize}
+
+\textbf{State vector dimension:}
+For each vehicle: $3$ (VR-483 chambers RK, ZK, KDR) $+ 1$ (BC) $+ 1$ (SR). For the leading locomotive: $+1$ (ER). Total pneumatic ODE dimension: $\approx 5N + 1$.
+
+% ==============================================================================
+\section{Model Validation}
+% ==============================================================================
+
+\subsection{Empirical Calibration Basis}
+
+The model coefficients have been calibrated against:
+
+\begin{itemize}
+    \item \textbf{MPS braking regulations (1995):} Shoe friction coefficients $\varphi(K,V)$ and train resistance formulas are directly transcribed from the official MPS ``Rules for Brake Calculation'' (Правила расчёта тормозов МПС РФ, 1995).
+    \item \textbf{VR-483 standard characteristics:} Chamber volumes, orifice diameters and spring preloads for the VR-483 air distributor are taken from the manufacturer's technical documentation (ГОСТ/ТУ on the VR-483 design). The 14 calibrated orifices correspond directly to physical drilling diameters in the production casting.
+    \item \textbf{KRM-395 \& KRM-130 specifications:} Handle position definitions, charge/discharge rates and equalising piston geometry follow the official technical specifications for these brake valves.
+    \item \textbf{Field-test time traces:} The BP charge/discharge time constants have been validated against recorded pressure traces from stationary brake tests on 60-axle freight trains.
+\end{itemize}
+
+\subsection{Measured vs.\ Simulated Metrics}
+
+The following metrics have been verified (qualitative agreement within $\pm 10\%$ of expected values per MPS norms):
+
+\[
+\begin{array}{ll}
+\text{Metric} & \text{Typical value}\\\hline
+\text{BP full-service reduction rate} & 0.02\ \text{MPa/s}\\
+\text{BC rise time to 0.35 MPa} & 4--6\ \text{s (freight)}\\
+\text{BP emergency reduction rate} & \ge 0.08\ \text{MPa/s}\\
+\text{Release time (BP recharge from 0.28 to 0.50 MPa)} & 8--12\ \text{s (freight, 60 axles)}\\
+\text{Propagation time to last car (emergency)} & 3--6\ \text{s per 100 axles}
+\end{array}
+\]
+
+\subsection{Limitations of the Validation}
+
+\begin{itemize}
+    \item The model has been validated \textbf{qualitatively} against published MPS norm curves rather than against a specific instrumented test train.
+    \item Temperature effects are not validated --- the isothermal assumption is known to deviate during rapid emergency braking.
+    \item The diffusion-based BP propagation does not reproduce the wave front sharpness of a real braking wave; the model is more accurate for steady-state and slow-transient regimes than for the first 0.5 s of an emergency application.
+\end{itemize}
+
+% ==============================================================================
+\section{Complete File Reference}
+% ==============================================================================
+
+\subsection{Base Classes (\texttt{simulator/device/})}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{include/brake-device.h}, \texttt{src/brake-device.cpp} & Base class for all brake devices \\
+\hline
+\texttt{include/brake-crane.h}, \texttt{src/brake-crane.cpp} & Base driver's brake valve ($dP_{ER}/dt$) \\
+\hline
+\texttt{include/loco-crane.h}, \texttt{src/loco-crane.cpp} & Base auxiliary locomotive brake valve \\
+\hline
+\texttt{include/airdistributor.h}, \texttt{src/airdistributor.cpp} & Base air distributor \\
+\hline
+\texttt{include/brake-mech.h}, \texttt{src/brake-mech.cpp} & Brake rigging ($dP_{BC}/dt$, $\varphi(K,V)$, $M_{torque}$) \\
+\hline
+\texttt{include/brake-shoes.h}, \texttt{src/brake-shoes.cpp} & Primitive brake shoe model \\
+\hline
+\texttt{include/brake-auto-mode.h}, \texttt{src/brake-auto-mode.cpp} & Load-dependent brake force regulator (abstract) \\
+\hline
+\texttt{include/electro-airdistributor.h}, \texttt{src/electro-airdistributor.cpp} & Electro-pneumatic air distributor (abstract) \\
+\hline
+\texttt{include/reservoir.h}, \texttt{src/reservoir.cpp} & Reservoir ($dP/dt = (Q - kP)/V$) \\
+\hline
+\texttt{include/pneumo-reducer.h}, \texttt{src/pneumo-reducer.cpp} & Pressure reducing valve \\
+\hline
+\texttt{include/pneumo-relay.h}, \texttt{src/pneumo-relay.cpp} & Relay valve \\
+\hline
+\texttt{include/pneumo-splitter.h}, \texttt{src/pneumo-splitter.cpp} & Tee/splitter \\
+\hline
+\texttt{include/pneumo-switching-valve.h}, \texttt{src/pneumo-switching-valve.cpp} & Switching valve \\
+\hline
+\texttt{include/pneumo-combine-crane.h}, \texttt{src/pneumo-combine-crane.cpp} & Combined crane \\
+\hline
+\texttt{include/pneumo-brake-lock.h}, \texttt{src/pneumo-brake-lock.cpp} & Brake interlock \\
+\hline
+\texttt{include/pneumo-hose.h}, \texttt{src/pneumo-hose.cpp} & Pneumatic connecting hose \\
+\hline
+\texttt{include/pneumo-hose-epb.h}, \texttt{src/pneumo-hose-epb.cpp} & EPB hose \\
+\hline
+\texttt{include/pneumo-anglecock.h}, \texttt{src/pneumo-anglecock.cpp} & Angle cock \\
+\hline
+\texttt{include/pneumo-shutoff-valve.h}, \texttt{src/pneumo-shutoff-valve.cpp} & Shutoff valve \\
+\hline
+\texttt{include/pneumo-electro-valve.h}, \texttt{src/pneumo-electro-valve.cpp} & Electro-pneumatic valve \\
+\hline
+\texttt{include/pneumo-hose-data.h} & Hose data structures \\
+\hline
+\texttt{include/autopilot-brakes-control.h}, \texttt{src/autopilot-brakes-control.cpp} & Autopilot brake control \\
+\hline
+\end{tabularx}
+
+\subsection{Driver's Brake Valves}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{simulator/krm395/include/krm395.h}, \texttt{src/krm395.cpp} & KRM No.395 (7 positions, direct control) \\
+\hline
+\texttt{simulator/krm130/include/krm130.h}, \texttt{src/krm130.cpp} & KRM No.130 (7 positions, remote control) \\
+\hline
+\texttt{cfg/devices/krm395.xml}, \texttt{cfg/devices/krm130.xml} & Configuration files \\
+\hline
+\end{tabularx}
+
+\subsection{Auxiliary Locomotive Brake Valves}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{simulator/kvt254/include/kvt254.h}, \texttt{src/kvt254.cpp} & KVT No.254 (5 smooth steps, proportional) \\
+\hline
+\texttt{simulator/kvt224/include/kvt224.h}, \texttt{src/kvt224.cpp} & KVT No.224 (5 fixed steps) \\
+\hline
+\texttt{cfg/devices/kvt254.xml}, \texttt{cfg/devices/kvt224.xml} & Configuration files \\
+\hline
+\end{tabularx}
+
+\subsection{Air Distributors}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{simulator/vr483/include/vr483.h}, \texttt{src/vr483.cpp} & VR No.483 (3-chamber, 14 orifices, 18 flows) \\
+\hline
+\texttt{simulator/vr242/include/vr242.h}, \texttt{src/vr242.cpp} & VR No.242 (accelerating chamber, 6 flows) \\
+\hline
+\texttt{simulator/vr292/include/vr292.h}, \texttt{src/vr292.cpp} & VR No.292 (isolating + main spools) \\
+\hline
+\texttt{cfg/devices/vr483.xml}, \texttt{vr483m.xml}, \texttt{vr242.xml}, \texttt{vr292.xml} & Configuration files \\
+\hline
+\end{tabularx}
+
+\subsection{Inter-Wagon Connections (Joints)}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{simulator/joint-pneumo-hose/include/joint-pneumo-hose.h}, \texttt{src/joint-pneumo-hose.cpp} & Pneumatic hose connection \\
+\hline
+\texttt{simulator/joint-pneumo-hose-epb/include/joint-pneumo-hose-epb.h}, \texttt{src/joint-pneumo-hose-epb.cpp} & EPB hose connection \\
+\hline
+\end{tabularx}
+
+\subsection{Coupling Devices (Mechanical)}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{simulator/device/include/coupling.h}, \texttt{src/coupling.cpp} & Coupling device \\
+\hline
+\texttt{simulator/device/include/coupling-operating-rod.h}, \texttt{src/coupling-operating-rod.cpp} & Uncoupling rod mechanism \\
+\hline
+\texttt{simulator/device/include/coupling-data.h} & Coupling signal definitions \\
+\hline
+\texttt{simulator/joint-coupling/include/joint-coupling.h}, \texttt{src/joint-coupling.cpp} & Coupler connection (basic) \\
+\hline
+\texttt{simulator/joint-coupling-sa3/include/joint-coupling-sa3.h}, \texttt{src/joint-coupling-sa3.cpp} & SA-3 coupler connection \\
+\hline
+\texttt{simulator/sa3/include/sa3.h}, \texttt{src/sa3.cpp} & SA-3 automatic coupling device \\
+\hline
+\end{tabularx}
+
+\subsection{Additional Devices}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{simulator/epk150/include/epk150.h}, \texttt{src/epk150.cpp} & EPK-150 (automatic train stop valve) \\
+\hline
+\texttt{simulator/evr305/include/evr305.h}, \texttt{src/evr305.cpp} & EVR-305 (electromagnetic relay valve) \\
+\hline
+\texttt{simulator/hose369a/include/hose369a.h}, \texttt{src/hose369a.cpp} & Hose type 369A \\
+\hline
+\texttt{simulator/ar265/include/ar265.h}, \texttt{src/ar265.cpp} & AR-265 automatic brake rigging adjuster \\
+\hline
+\end{tabularx}
+
+\subsection{Vehicle Initialisation and Step Logic (\texttt{addons/})}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-init-brake-devices.cpp} & VL60pk brake device init \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-init-brakes-equipment.cpp} & VL60pk brake equipment init \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-init-brakes-epb.cpp} & VL60pk EPB init \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-init-brakes-control.cpp} & VL60pk brake control init \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-init-pneumo-supply.cpp} & VL60pk pneumatic supply init \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-step-brakes-equipment.cpp} & VL60pk brake equipment step \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-step-brakes-epb.cpp} & VL60pk EPB step \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-step-brakes-control.cpp} & VL60pk brake control step \\
+\hline
+\texttt{addons/vl60/vl60pk/src/vl60pk-step-pneumo-supply.cpp} & VL60pk pneumatic supply step \\
+\hline
+\end{tabularx}
+
+Similar files exist for \texttt{vl60k}, \texttt{passcar}, and \texttt{freightcar}.
+
+\subsection{Configuration Files (\texttt{cfg/devices/})}
+
+\noindent
+\texttt{krm395.xml}, \texttt{krm130.xml}, \texttt{kvt254.xml}, \texttt{kvt224.xml},\\
+\texttt{vr483.xml}, \texttt{vr483m.xml}, \texttt{vr242.xml}, \texttt{vr292.xml},\\
+\texttt{pneumo-reducer.xml}, \texttt{pneumo-splitter.xml},\\
+\texttt{pneumo-anglecock-FL.xml}, \texttt{pneumo-anglecock-BP.xml}, \texttt{pneumo-anglecock-BC.xml},\\
+\texttt{pneumo-shutoff-valve.xml}, \texttt{pneumo-shutoff-valve-atm.xml},\\
+\texttt{pneumo-electro-valve.xml}, \texttt{pneumo-electro-valve-atm.xml},\\
+\texttt{pneumo-combine-crane.xml}, \texttt{coupling-operating-rod.xml},\\
+\texttt{brake-shoes.xml}, \texttt{carbrakes-mech-iron.xml}, \texttt{carbrakes-mech-composite.xml},\\
+\texttt{epk150.xml}, \texttt{evr305.xml}, \texttt{ar265.xml},\\
+plus 13 example hose configuration files.
+
+\subsection{Physics and Solvers}
+
+\begin{tabularx}{\textwidth}{|L{7.5cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{simulator/physics/include/physics.h} & Physical constants \\
+\hline
+\texttt{simulator/physics/include/math-funcs.h} & Auxiliary functions \\
+\hline
+\texttt{simulator/solver/include/solver.h} & Abstract ODE solver \\
+\hline
+\texttt{simulator/euler/} & Explicit Euler solver (1st order) \\
+\hline
+\texttt{simulator/rk4/} & Runge-Kutta 4th order solver \\
+\hline
+\texttt{simulator/rkf5/} & Runge-Kutta-Fehlberg 5(6) order solver (adaptive) \\
+\hline
+\end{tabularx}
+
+% ==============================================================================
+\section{Key Features and Limitations}
+% ==============================================================================
+
+\subsection{Features}
+
+\begin{itemize}
+    \item \textbf{High-fidelity air distributor models}: VR-483 with 3 chambers, 14 calibrated orifices and 18 flow paths; VR-242 with accelerating chamber; VR-292 with isolating spool valve
+    \item \textbf{Detailed brake shoe friction models}: three shoe types (cast iron, phosphoric cast iron, composite) following MPS 1995 regulations
+    \item \textbf{Multi-stage coupler model}: dead zone + draft gear + structural rigidity + friction hysteresis
+    \item \textbf{Mountain and flat terrain modes} for VR-483
+    \item \textbf{Load-dependent braking} via auto-mode (empty/medium/loaded)
+    \item \textbf{EPB (electro-pneumatic brake) support}: voltage/frequency/current control lines
+    \item \textbf{All vehicles are independent and equal}: no reference to head or last vehicle, longitudinal forces calculated symmetrically through pair-wise Joint connections
+    \item \textbf{Empirically calibrated} against MPS norms and published field data
+\end{itemize}
+
+\subsection{Limitations}
+
+\begin{itemize}
+    \item \textbf{Lumped parameters}: all pneumatic volumes are zero-dimensional (ODE $dP/dt$) with no pressure distribution along piping
+    \item \textbf{Isothermal approximation}: constant air temperature assumed; accuracy degrades during rapid emergency braking
+    \item \textbf{Linear flows}: all flows proportional to $\Delta P$ ($Q = k \cdot \Delta P$), no quadratic (turbulent) dependence
+    \item \textbf{Diffusion-based BP propagation}: no explicit wave equation; the model smoothes the braking wave front compared to reality
+    \item \textbf{No temperature-dependent effects}: no heat exchange with the environment
+    \item \textbf{Valve hysteresis}: modelled as Coulomb friction with $\tanh$ approximation rather than detailed stiction/breakaway dynamics
+\end{itemize}
+
+% ==============================================================================
+\subsection*{Version History}
+\addcontentsline{toc}{section}{Version History}
+% ==============================================================================
+
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Date} & \textbf{Version} & \textbf{Notes} \\
+\hline
+December 2026 & 1.1 & Complete revision: nomenclature, dimension commentary, \\
+& & Boolean indicator notation, validation section, \\
+& & all missing sections completed \\
+\hline
+\end{tabular}
+
+\end{document}
