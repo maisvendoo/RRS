@@ -1,0 +1,880 @@
+% !TEX program = pdflatex
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+
+\geometry{margin=2cm}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+\newcolumntype{M}[1]{>{\footnotesize\ttfamily\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+\newcommand{\sep}{\textnormal{, }}
+
+\title{The Longitudinal Dynamics Subsystem of RRS\\
+       \large Mathematical Model, Architecture and Complete File Reference}
+\author{RRS Development Team}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section*{Notation and Conventions}
+\addcontentsline{toc}{section}{Notation and Conventions}
+% ==============================================================================
+
+\subsection*{Symbols and Units}
+
+\[
+\begin{array}{lll}
+x_i           & \text{Longitudinal path coordinate of vehicle $i$}   & \text{m}\\
+v_i           & \text{Longitudinal velocity of vehicle $i$}           & \text{m/s}\\
+\phi_{ij}     & \text{Angular displacement of wheelset $j$ on vehicle $i$} & \text{rad}\\
+\omega_{ij}   & \text{Angular velocity of wheelset $j$}                & \text{rad/s}\\
+F_{fwd,i}     & \text{Drawbar force from the forward coupler}          & \text{N}\\
+F_{bwd,i}     & \text{Drawbar force from the rear coupler}            & \text{N}\\
+F_{g,i}       & \text{Grade force}                                     & \text{N}\\
+W_i           & \text{Main running resistance}                        & \text{N}\\
+M_i           & \text{Vehicle mass}                                   & \text{kg}\\
+J_{ij}        & \text{Wheelset moment of inertia}                     & \text{kg$\cdot$m$^2$}\\
+g             & \text{Gravitational acceleration}                     & 9.81\ \text{m/s$^2$}\\
+\psi          & \text{Wheel-rail adhesion coefficient}                & \text{dimensionless}\\
+\varphi       & \text{Brake shoe friction coefficient}                & \text{dimensionless}
+\end{array}
+\]
+
+\subsection*{Abbreviations}
+
+\[
+\begin{array}{ll}
+\text{PE}     & \text{ rolling stock unit (Подвижная Единица)}\\
+\text{DOF}    & \text{Degree of Freedom}\\
+\text{ODE}    & \text{Ordinary Differential Equation}\\
+\text{SA-3}   & \text{Soviet/Automatic coupler type SA-3 (СА-3)}\\
+\text{MPS}    & \text{Ministry of Railways of the Russian Federation}\\
+\text{PТР}    & \text{Rules of Technical Operation (Правила Технической Эксплуатации)}
+\end{array}
+\]
+
+\newpage
+
+% ==============================================================================
+\section{Introduction}
+% ==============================================================================
+
+This document describes the longitudinal dynamics subsystem of the Russian Railway
+Simulator (RRS). The subsystem models the one-dimensional motion of a train along
+the track, including:
+
+\begin{itemize}
+    \item The longitudinal dynamics of each vehicle (mass-spring system)
+    \item Wheel-rail interaction (traction, braking, adhesion, slip)
+    \item Inter-vehicle forces through couplers and draft gears
+    \item Running resistance (main resistance, grade, curvature)
+    \item Numerical integration of the coupled ODE system
+\end{itemize}
+
+All equations are presented as they appear in the source code, with default
+coefficient values and physical interpretation.
+
+% ==============================================================================
+\section{Architecture Overview}
+% ==============================================================================
+
+The longitudinal dynamics subsystem follows the same component-oriented principle
+as the rest of RRS. The hierarchy is:
+
+\begin{verbatim}
+OdeSystem
+  +-- Train
+        |-- vector<Vehicle*> vehicles
+        |-- vector<vector<Joint*>> joints_list
+        |-- Solver* train_motion_solver
+
+Vehicle
+  |-- Coupling* forward_connectors[]
+  |-- Coupling* backward_connectors[]
+  |-- Device* devices[]
+
+Joint
+  +-- JointCoupling
+  +-- JointCouplingSA3
+
+Coupling : public Device
+  +-- CouplingSA3
+\end{verbatim}
+
+\subsection{Physical Constants}
+
+All defined in \texttt{simulator/physics/include/physics.h}:
+\[
+\begin{aligned}
+g &= 9.81\ \text{m/s}^2 \quad \text{(gravitational)}\\
+p_A &= 101325\ \text{Pa} \quad \text{(atmospheric)}\\
+\text{kmh} &= 3.6 \quad \text{(m/s to km/h)}\\
+c &= 340.0\ \text{m/s} \quad \text{(speed of sound)}\\
+\text{ZERO} &= 1.0\times10^{-10} \quad \text{(machine zero)}
+\end{aligned}
+\]
+
+\subsection{Auxiliary Functions}
+
+Defined in \texttt{simulator/physics/include/math-funcs.h}:
+
+\[
+\begin{aligned}
+hs_p(x) &= \begin{cases}1, & x > 0\\0, & x \le 0\end{cases}\\
+hs_n(x) &= \begin{cases}1, & x < 0\\0, & x \ge 0\end{cases}\\
+pf(x) &= hs_p(x) \cdot x = \max(x, 0)\\
+nf(x) &= hs_n(x) \cdot (-x) = \max(-x, 0)\\
+\text{dead\_zone}(x, min, max) &=
+\begin{cases}
+x - max, & x > max\\
+x - min, & x < min\\
+0, & \text{otherwise}
+\end{cases}\\
+\text{clamp}(x, lo, hi) &= \max(lo, \min(x, hi))
+\end{aligned}
+\]
+
+\subsection{Friction Force Approximation}
+
+From \texttt{simulator/physics/src/physics.cpp}:
+\[
+\text{fricForce}(F_{max}, v) =
+\begin{cases}
+0, & |v| < \text{ZERO}\\
+F_{max} \cdot \tanh(100 \cdot v), & \text{otherwise}
+\end{cases}
+\]
+
+This provides a smooth (differentiable) approximation of Coulomb dry friction,
+avoiding the discontinuity at $v=0$ that would cause numerical instability.
+
+% ==============================================================================
+\section{Train Model}
+% ==============================================================================
+
+\subsection{Train as an ODE System}
+
+\textbf{Source:} \texttt{simulator/train/include/train.h}, \texttt{src/train.cpp}
+
+The \texttt{Train} class inherits from \texttt{OdeSystem} and represents the
+entire train as a single ODE system. It contains:
+\begin{itemize}
+    \item \texttt{vehicles} --- ordered list of all vehicles (head to tail)
+    \item \texttt{joints\_list} --- inter-vehicle connections (one per adjacent pair)
+    \item \texttt{train\_motion\_solver} --- the numerical ODE solver
+    \item \texttt{ode\_order} --- the total dimension of the ODE
+\end{itemize}
+
+\subsection{State Vector Structure}
+
+For each vehicle $i$ with $s_i = 1 + num\_axis_i$ degrees of freedom:
+
+\[
+Y = \left[\,x_0,\ \phi_{00},\dots,\phi_{0,n_0},\quad
+x_1,\ \phi_{10},\dots,\phi_{1,n_1},\quad\dots,\quad
+x_{N-1},\ \phi_{N-1,0},\dots,\phi_{N-1,n_{N-1}},\right.
+\]
+\[
+\left.\quad
+v_0,\ \omega_{00},\dots,\omega_{0,n_0},\quad
+v_1,\ \omega_{10},\dots,\omega_{1,n_1},\quad\dots,\quad
+v_{N-1},\ \omega_{N-1,0},\dots,\omega_{N-1,n_{N-1}}\right]
+\]
+
+The total ODE dimension is:
+\[
+ode\_order = \sum_{i=0}^{N-1} 2 \cdot s_i = 2 \cdot \sum_{i=0}^{N-1} (1 + num\_axis_i)
+\]
+
+For a standard 4-axle vehicle: $s = 5$, $2s = 10$ variables per vehicle.
+A 100-vehicle train thus has $ode\_order = 1000$.
+
+\subsection{Initial Conditions}
+
+From \texttt{Train::setInitConditions()}:
+
+\[
+\begin{aligned}
+v_i(0) &= V_{init} / kmh \quad \text{(m/s)}\\
+\omega_{ij}(0) &= v_i(0) / rk_{ij} \quad \text{(no initial slip)}\\
+x_0(0) &= -L_0 / 2\\
+x_i(0) &= x_{i-1}(0) - (L_i + L_{i-1})/2
+\end{aligned}
+\]
+
+\subsection{calcDerivative}
+
+\textbf{Source:} \texttt{train.cpp:716--731}
+
+\[
+\begin{aligned}
+\forall i:\quad
+\dot{x}_i &= v_i \quad \text{(copied from velocity to position derivative)}\\
+\dot{\phi}_{ij} &= \omega_{ij} \quad \text{(copied from angular velocity)}\\
+\dot{v}_i,\ \dot{\omega}_{ij} &\quad \text{computed by } vehicle\texttt{->getAcceleration()}
+\end{aligned}
+\]
+
+\subsection{slotStep --- Simulation Loop}
+
+\textbf{Source:} \texttt{train.cpp:845--957}
+
+Each simulation step is broken into substeps:
+
+\begin{enumerate}
+    \item \textbf{preStep}: For each vehicle --- read forces from couplers,
+          compute grade force $F_g$, update adhesion coefficients,
+          call user \texttt{preStep()} (computes traction/braking moments).
+    \item \textbf{Joint step}: For each adjacent pair --- compute coupler forces
+          via \texttt{Joint::step()}, write forces into coupler input signals.
+    \item \textbf{Vehicle step}: Call \texttt{integrationStep()} (user device logic).
+    \item \textbf{Stop forces}: If the head/tail approaches a buffer stop,
+          apply \texttt{calcStopForce()}.
+    \item \textbf{Solver step}: \texttt{train\_motion\_solver->step(this, y, dydt, t, dt)}
+    \item \textbf{postStep}: Update topology, read grade/curvature data.
+\end{enumerate}
+
+\subsection{Buffer Stop Force}
+
+\textbf{Source:} \texttt{train.cpp} --- \texttt{calcStopForce(distance, velocity, mass, dt)}
+
+If the vehicle is within 10~m of a buffer stop ($D_{stop} = 10$~m):
+\[
+F_{stop} = \begin{cases}
+0, & d > 10\\
+\displaystyle k \cdot \frac{m}{\Delta t} \cdot (\max(v - d, 0) + 0.25), & 0 \le d \le 10\\
+\displaystyle \frac{m}{\Delta t} \cdot (\max(v - \tanh(d\cdot 0.25)\cdot 4,\ 0.25)), & d < 0
+\end{cases}
+\]
+where $k = 1 - d / D_{stop}$ and $d$ is the distance to the stop.
+
+\subsection{Coupling and Uncoupling Trains}
+
+\textbf{Source:} \texttt{train.cpp:184--524} (\texttt{couple()}), \texttt{train.cpp:550--711} (\texttt{uncouple()})
+
+\textbf{Coupling:}
+\begin{enumerate}
+    \item Determine which ends join (head-to-head, head-to-tail, etc.)
+    \item Build a new combined vehicle list and state vector $y$
+    \item Reverse direction of joined vehicles if necessary
+    \item Create new Joint objects between the connecting vehicles
+    \item Resize $dydt$, update the solver's ODE size
+\end{enumerate}
+
+\textbf{Uncoupling:}
+\begin{enumerate}
+    \item Find a pair of vehicles with separation $> 12$~m ($D_{uncouple}$)
+    \item Create a new \texttt{Train} with the rear portion
+    \item Truncate $vehicles$, $joints\_list$, $y$, $dydt$
+    \item Delete the Joints between the separated vehicles
+\end{enumerate}
+
+\subsection{Train Reversal}
+
+\textbf{Source:} \texttt{train.cpp} --- \texttt{reverse()}
+
+Reverses the entire train:
+\begin{itemize}
+    \item Inverts the \texttt{dir} flag of all vehicles
+    \item Negates all position and velocity variables in $y$
+    \item Swaps device links in all Joints
+    \item Reverses the ordering of $vehicles$ and $joints\_list$
+\end{itemize}
+
+% ==============================================================================
+\section{Vehicle Dynamics}
+% ==============================================================================
+
+\subsection{Vehicle State Variables}
+
+\textbf{Source:} \texttt{simulator/vehicle/include/vehicle.h}, \texttt{src/vehicle.cpp}
+
+For a vehicle with $n$ wheelsets, the per-vehicle state has $s = 1 + n$ DOF:
+
+\[
+y_i = [x_i,\ \phi_{i1},\ \dots,\ \phi_{in},\quad v_i,\ \omega_{i1},\ \dots,\ \omega_{in}]^T
+\]
+
+\subsection{The getAcceleration Function}
+
+\textbf{Source:} \texttt{vehicle.cpp:472--600}
+
+This is the core of the vehicle dynamics. It computes $\dot{v}_i$ and $\dot{\omega}_{ij}$.
+
+\subsubsection{Wheelset Dynamics}
+
+For each wheelset $j$ on vehicle $i$:
+
+\[
+\begin{aligned}
+v_i &= dir \cdot Y[state\_idx + s] \quad \text{(body velocity)}\\
+\omega_{ij} &= Y[state\_idx + s + 1 + j] \quad \text{(wheel angular velocity)}\\
+s_{ij} &= \omega_{ij} \cdot rk_{ij} - v_i \quad \text{(slip velocity)}
+\end{aligned}
+\]
+
+\textbf{Active torque:} $\tau_{a,ij} = Q\_a[j+1]$ (traction or dynamic braking).
+
+\textbf{Reactive torque:} $\tau_{r,ij}^{(pot)} = \max(Q\_r[j+1], 0)$.
+
+Capped to prevent over-rotation when the angular velocity approaches zero:
+\[
+\Delta\omega_{max} = \frac{\tau_{r,ij}^{(pot)}}{J_{ij}} \cdot \Delta t
+\]
+\[
+\tau_{r,ij} = \begin{cases}
+\tau_{r,ij}^{(pot)} \cdot \text{sign}(\omega_{ij}), & |\omega_{ij}| \ge \Delta\omega_{max}\\
+e \cdot \tau_{r,ij}^{(pot)} \cdot \text{sign}(\omega_{ij}), & |\omega_{ij}| < \Delta\omega_{max},\quad
+e = |\omega_{ij}| / \Delta\omega_{max}
+\end{cases}
+\]
+
+\textbf{Wheel-rail friction torque:}
+\[
+\tau_{f,ij}^{(pot)} = \psi_{red}(|s_{ij}|) \cdot N_{ij} \cdot rk_{ij}
+\]
+where $N_{ij} = axis\_load_j$ is the vertical load on wheelset $j$.
+
+Similarly capped to prevent reversal of slip sign:
+\[
+\Delta s_{max} = \frac{\tau_{f,ij}^{(pot)}}{J_{ij}} \cdot \Delta t
+\]
+\[
+\tau_{f,ij} = \begin{cases}
+\tau_{f,ij}^{(pot)} \cdot \text{sign}(s_{ij}), & |s_{ij}| \ge \Delta s_{max}\\
+e \cdot \tau_{f,ij}^{(pot)} \cdot \text{sign}(s_{ij}), & |s_{ij}| < \Delta s_{max}
+\end{cases}
+\]
+
+\textbf{Final moments} (with iterative redistribution of remaining potential):
+\[
+\begin{aligned}
+\tau_{r,ij}^{(final)} &= \tau_{r,ij} + \Delta\tau_r\\
+\tau_{f,ij}^{(final)} &= \tau_{f,ij} + \Delta\tau_f
+\end{aligned}
+\]
+
+\textbf{Wheelset angular acceleration:}
+\[
+\dot{\omega}_{ij} = \frac{\tau_{a,ij} - \tau_{r,ij}^{(final)} - \tau_{f,ij}^{(final)}}{J_{ij}}
+\]
+
+\textbf{Force transmitted from wheels to body:}
+\[
+F_{wheels,i} = \sum_j \frac{\tau_{f,ij}^{(final)}}{rk_{ij}}
+\]
+
+\subsubsection{Body Dynamics}
+
+\textbf{Active force on body:}
+\[
+F_{a,i} = Q\_a[0] + F_{wheels,i} + F_{fwd,i} - F_{bwd,i} - F_{g,i}
+\]
+
+\textbf{Main resistance:}
+\[
+W_i = mainResist(v_i)
+\]
+
+\textbf{Reactive force on body:}
+\[
+\begin{aligned}
+F_{r,i}^{(fwd)} &= W_i + \max(Q\_r[0], 0) + R_{fwd,i}\\
+F_{r,i}^{(bwd)} &= W_i + \max(Q\_r[0], 0) + R_{bwd,i}
+\end{aligned}
+\]
+
+\textbf{Choice of reactive force direction:}
+\[
+F_{r,i} = \begin{cases}
+F_{a,i}, & |v_i| < \text{ZERO}\ \text{and}\ |F_{a,i}| \le F_{r,i}^{(fwd)}\\
+& \text{or}\ |v_i| < \text{ZERO}\ \text{and}\ |F_{a,i}| \le F_{r,i}^{(bwd)}\\
+F_{r,i}^{(fwd)}, & v_i > 0\\
+-F_{r,i}^{(bwd)}, & v_i < 0
+\end{cases}
+\]
+
+\textbf{Body longitudinal acceleration:}
+\[
+\dot{v}_i = dir \cdot \frac{F_{a,i} - F_{r,i}}{M_i}
+\]
+
+\subsubsection{Grade Force}
+
+\[
+F_{g,i} = M_i \cdot g \cdot \frac{inclination_i}{1000}
+\]
+
+\subsection{Main Running Resistance}
+
+\textbf{Source:} \texttt{vehicle.cpp:784--800}
+
+\[
+W_i(v) = M_i \cdot \left[W_0 + W_1 \cdot |v| + W_2 \cdot v^2 + W_3 \cdot |curvature|\right]
+\]
+
+The coefficients are derived from MPS empirical formulas:
+\[
+\begin{aligned}
+W_0 &= \frac{b_0 + b_1/q}{1000} \cdot g\\
+W_1 &= \frac{b_2/q}{1000} \cdot g \cdot kmh\\
+W_2 &= \frac{b_3/q}{1000} \cdot g \cdot kmh^2\\
+W_3 &= 700 \cdot g / 1000
+\end{aligned}
+\]
+
+where $q = M_i / (1000 \cdot num\_axis)$ (tonnes per axle) and the default
+coefficients are $b_0=0.7$, $b_1=8.0$, $b_2=0.08$, $b_3=0.002$.
+
+\subsection{Wheel-Rail Adhesion Coefficient}
+
+\textbf{Source:} \texttt{vehicle.cpp:804--810}
+
+\[
+\psi(V) = a + \frac{b}{c + d \cdot V} + e \cdot V
+\]
+
+where $V = |v| \cdot kmh$ is the speed in km/h.
+
+Default coefficients: $a=0$, $b=30$, $c=100$, $d=1$, $e=0$, giving
+$\psi(0) = 0.30$ (standard adhesion at low speed).
+
+\subsection{Adhesion Reduction due to Slip}
+
+\textbf{Source:} \texttt{vehicle.cpp:820--824}
+
+\[
+\psi_{red}(|s|) = \frac{\psi}{1 + \tanh(|s|)}
+\]
+
+This reduces the available adhesion as wheelslip increases:
+\begin{itemize}
+    \item $s = 0$: $\psi_{red} = \psi$ (full adhesion)
+    \item $s \to +\infty$: $\psi_{red} \to 0$ (complete wheelslip)
+    \item $\tanh$ provides a smooth transition
+\end{itemize}
+
+\subsection{Configurable Vehicle Parameters}
+
+The following are set in the vehicle configuration XML:
+
+\[
+\begin{array}{lll}
+empty\_mass = 25000\ \text{kg} & payload\_mass = 65000\ \text{kg} & length = 13.92\ \text{m}\\
+num\_axis = 4 & wheel\_diameter = 0.95\ \text{m} & J_{axis} = 100\ \text{kg$\cdot$m$^2$}\\
+b_0 = 0.7 & b_1 = 8.0 & b_2 = 0.08\\
+b_3 = 0.002 & a = 0 & b = 30\\
+c = 100 & d = 1 & e = 0
+\end{array}
+\]
+
+% ==============================================================================
+\section{Coupler Model (Joint)}
+% ==============================================================================
+
+\subsection{Base JointCoupling}
+
+\textbf{Source:} \texttt{simulator/joint-coupling/src/joint-coupling.cpp}
+
+\subsubsection{Default Parameters}
+
+\[
+\begin{array}{lll}
+\delta = 0.011\ \text{m} & \text{(coupler slack / dead zone)}\\
+c = 2.0\times 10^7\ \text{N/m} & \text{(draft gear stiffness)}\\
+\lambda = 0.09\ \text{m} & \text{(draft gear maximum travel)}\\
+f = 0.6 & \text{(draft gear friction coefficient)}\\
+ck = 5.0\times 10^8\ \text{N/m} & \text{(structural stiffness after draft gear)}\\
+fk = 0.5 & \text{(structural plastic loss coefficient)}
+\end{array}
+\]
+
+\subsubsection{Force Calculation}
+
+Given the relative displacement $ds = x_{fwd} - x_{bwd}$ and relative
+velocity $dv = v_{fwd} - v_{bwd}$:
+
+\[
+\begin{aligned}
+x &= \text{dead\_zone}(ds,\, -\delta/2,\, \delta/2)\\
+x_c &= \text{clamp}(x,\, -2\lambda,\, 2\lambda)\\
+F_c &= c \cdot x_c \quad \text{(draft gear elastic force)}\\
+F_f &= \text{fricForce}(|x_c|\cdot c \cdot f,\ dv) \quad \text{(draft gear friction)}\\
+x_{ck} &= \text{dead\_zone}(x_c,\, -2\lambda,\, 2\lambda)\\
+F_{ck} &= ck \cdot x_{ck} \quad \text{(structural elastic force)}\\
+F_{fk} &= \text{fricForce}(|x|\cdot ck \cdot fk,\ dv) \quad \text{(structural plastic losses)}\\
+F_{coupling} &= F_c + F_f + F_{ck} + F_{fk}
+\end{aligned}
+\]
+
+This is a series-connected four-component model:
+\begin{enumerate}
+    \item Slack zone ($\delta$): no force within the coupler slack
+    \item Draft gear ($c$, $\lambda$, $f$): spring + dry friction
+    \item Structural stop ($ck$, $fk$): rigid limit with plastic deformation
+\end{enumerate}
+
+\subsection{JointCouplingSA3 (SA-3 Automatic Coupler)}
+
+\textbf{Source:} \texttt{simulator/joint-coupling-sa3/src/joint-coupling-sa3.cpp}
+
+\subsubsection{Additional Parameters}
+
+\[
+T_0 = 5000\ \text{N} \quad \text{(pre-tension force before draft gear engagement)}
+\]
+
+\subsubsection{SA-3 Force Calculation}
+
+\[
+\begin{aligned}
+x_1 &= \text{dead\_zone}(ds,\, -\delta,\, 0) \quad \text{(asymmetric slack)}\\
+dx_{t0} &= T_0 / ck\\
+x_{t0} &= \text{clamp}(x_1,\, -dx_{t0},\, dx_{t0})\\
+F_{t0} &= ck \cdot x_{t0} \quad \text{(pre-tension)}\\
+x_2 &= \text{dead\_zone}(x_1,\, -dx_{t0},\, dx_{t0})\\
+x_c &= \text{clamp}(x_2,\, -2\lambda,\, 2\lambda)\\
+F_c &= c \cdot x_c \quad \text{(draft gear)}\\
+F_f &= \text{fricForce}(|x_c|\cdot c \cdot f,\ dv)\\
+x_3 &= \text{dead\_zone}(x_2,\, -2\lambda,\, 2\lambda)\\
+F_{ck} &= ck \cdot x_3 \quad \text{(structural)}\\
+F_{fk} &= \text{fricForce}(|x_3|\cdot ck \cdot fk,\ dv)\\
+F_{SA3} &= F_{t0} + F_c + F_f + F_{ck} + F_{fk}
+\end{aligned}
+\]
+
+\subsubsection{Key Differences from the Base Coupler}
+
+\begin{itemize}
+    \item \textbf{Asymmetric slack:} SA-3 has slack only inward from the axis,
+          $[-\delta,\ 0]$ instead of $[-\delta/2,\ \delta/2]$.
+    \item \textbf{Pre-tension:} The SA-3 has an initial tension $T_0$ that must
+          be overcome before the draft gear begins to compress.
+    \item \textbf{Auto-coupling:} The SA-3 locks automatically when $ds < 0$,
+          without an explicit coupling command.
+\end{itemize}
+
+\subsection{Coupling Device}
+
+\textbf{Source:} \texttt{simulator/device/src/coupling.cpp}
+
+The \texttt{Coupling} class is a \texttt{Device} (belongs to a \texttt{Vehicle})
+that mediates between the vehicle body and the \texttt{Joint}:
+
+\textbf{Output signals (to Joint):}
+\begin{itemize}
+    \item \texttt{COUPL\_OUTPUT\_COORD}: longitudinal coordinate of the coupler axis
+    \item \texttt{COUPL\_OUTPUT\_VELOCITY}: velocity of the coupler axis
+    \item \texttt{COUPL\_OUTPUT\_ROOT\_COORD\_\{X,Y,Z\}}: 3D attachment point
+    \item \texttt{COUPL\_OUTPUT\_REF\_STATE}: coupling command ($+1$ = couple,
+          $-1$ = uncouple)
+\end{itemize}
+
+\textbf{Input signals (from Joint):}
+\begin{itemize}
+    \item \texttt{COUPL\_INPUT\_IS\_CONNECTED}: connection state
+    \item \texttt{COUPL\_INPUT\_FORCE}: drawbar force (N)
+    \item \texttt{COUPL\_INPUT\_DELTA}: current slack (m)
+    \item \texttt{COUPL\_INPUT\_SHIFT}: coupler displacement (m)
+\end{itemize}
+
+\subsection{SA-3 Coupling Device}
+
+\textbf{Source:} \texttt{simulator/sa3/src/sa3.cpp}
+
+Extends the base \texttt{Coupling} with:
+\begin{itemize}
+    \item \textbf{Lock keeper mechanism:} The SA-3 lock keeper holds the
+          uncoupled state until the couplers separate.
+    \item \textbf{Auto-coupling on approach:} When the gap $< 0.2$~m and the
+          lock keeper is released, the couplers engage automatically.
+    \item \textbf{Uncouple-only control:} The SA-3 only accepts negative
+          (uncouple) commands; coupling is always automatic.
+\end{itemize}
+
+% ==============================================================================
+\section{Inter-Vehicle Connection Loading}
+% ==============================================================================
+
+\subsection{Train::loadTrainJoints}
+
+\textbf{Source:} \texttt{train.cpp:1162--1176}
+
+For each adjacent pair of vehicles, the method:
+\begin{enumerate}
+    \item Collects the \texttt{forward\_connectors} of the leading vehicle and
+          \texttt{backward\_connectors} of the trailing vehicle.
+    \item Pairs connectors with matching names (e.g., "coupling" with "coupling",
+          "hose-BP" with "hose-BP").
+    \item Pairs any remaining unmatched connectors.
+    \item For each pair, loads the corresponding \texttt{Joint} module.
+\end{enumerate}
+
+\subsection{Joint Module Discovery}
+
+\textbf{Source:} \texttt{train.cpp:1286--1358}
+
+The configuration file is expected at:
+\[
+\texttt{joint-}\langle name\_fwd\rangle\texttt{-}\langle name\_bwd\rangle\texttt{.xml}
+\]
+
+Search order:
+\begin{enumerate}
+    \item Forward vehicle's custom device directory
+    \item Rear vehicle's custom device directory
+    \item Global \texttt{devices/} directory
+\end{enumerate}
+
+% ==============================================================================
+\section{Numerical Solvers}
+% ==============================================================================
+
+\subsection{Available Solvers}
+
+\textbf{Source:} \texttt{simulator/solver/}, \texttt{euler/}, \texttt{rk4/}, \texttt{rkf5/}
+
+\subsubsection{Euler (1st order)}
+
+\[
+Y^{n+1} = Y^n + f(t, Y^n) \cdot h
+\]
+
+Simple, fast, no error control. Ignored \texttt{local\_err} and \texttt{max\_step}.
+
+\subsubsection{RK4 (4th order)}
+
+\[
+\begin{aligned}
+k_1 &= f(t, Y)\\
+k_2 &= f(t + \tfrac{h}{2},\ Y + k_1 \cdot \tfrac{h}{2})\\
+k_3 &= f(t + \tfrac{h}{2},\ Y + k_2 \cdot \tfrac{h}{2})\\
+k_4 &= f(t + h,\ Y + k_3 \cdot h)\\
+Y^{n+1} &= Y + \frac{k_1 + 2k_2 + 2k_3 + k_4}{6} \cdot h
+\end{aligned}
+\]
+
+\subsubsection{RKF5 (Fehlberg 5(4) with adaptive step)}
+
+Uses 6 function evaluations per step and computes both a 5th order and a
+4th order estimate. The difference provides the local error estimate:
+
+\[
+\delta = \max_i |Y_{5,i} - Y_{4,i}|
+\]
+
+Step adaptation:
+\[
+\begin{aligned}
+\delta &\ge local\_err: \quad h = h / 2 \quad \text{(reject step)}\\
+\delta &\le local\_err / 32: \quad h = \min(2h,\ max\_step)  \quad \text{(increase)}\\
+\text{otherwise}: & \quad \text{accept step with current } h
+\end{aligned}
+\]
+
+Maximum 100 iterations per step.
+
+\subsection{Choosing a Solver}
+
+The solver is loaded at runtime from a shared library. The recommended solver
+for longitudinal dynamics is \textbf{RKF5}, as its adaptive step handles both
+the fast dynamics of the wheel-rail contact and the slower train body motion.
+
+% ==============================================================================
+\section{Model Topology (Model Class)}
+% ==============================================================================
+
+\textbf{Source:} \texttt{simulator/model/include/model.h}
+
+The \texttt{Model} class manages all trains in the simulation:
+\begin{itemize}
+    \item \texttt{std::vector<Train*> trains} --- all active trains
+    \item \texttt{Topology* topology} --- track profile (grade, curvature)
+    \item Each train runs in its own thread
+\end{itemize}
+
+\textbf{Key methods:}
+\begin{itemize}
+    \item \texttt{process()} --- dispatches \texttt{slotStep} to all trains
+    \item \texttt{findNearestVehicles()} --- detects trains close enough to couple
+    \item \texttt{findFarthestVehicles()} --- detects vehicles that have drifted apart
+    \item \texttt{controlStep()} --- processes coupling/uncoupling commands
+\end{itemize}
+
+% ==============================================================================
+\section{Complete File Reference}
+% ==============================================================================
+
+\subsection{Core Train and Vehicle}
+
+\begin{tabularx}{\textwidth}{|M{6cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+simulator/train/include/train.h, src/train.cpp & Train ODE system, state vector, slotStep, couple/uncouple \\
+\hline
+simulator/vehicle/include/vehicle.h, src/vehicle.cpp & Vehicle dynamics, getAcceleration, mainResist, wheelrailFriction \\
+\hline
+simulator/model/include/model.h & Multi-train management, topology \\
+\hline
+\end{tabularx}
+
+\subsection{Couplers and Joints}
+
+\begin{tabularx}{\textwidth}{|M{6cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+simulator/device/include/coupling.h, src/coupling.cpp & Base coupling device \\
+\hline
+simulator/device/include/coupling-data.h & Coupler signal index definitions \\
+\hline
+simulator/device/include/coupling-operating-rod.h, src/coupling-operating-rod.cpp & Uncoupling rod mechanism \\
+\hline
+simulator/device/include/device-joint.h & Base Joint abstract class \\
+\hline
+simulator/joint-coupling/include/joint-coupling.h, src/joint-coupling.cpp & Basic coupler connection (4-component force model) \\
+\hline
+simulator/joint-coupling-sa3/include/joint-coupling-sa3.h, src/joint-coupling-sa3.cpp & SA-3 coupler connection (with pre-tension) \\
+\hline
+simulator/sa3/include/sa3.h, src/sa3.cpp & SA-3 automatic coupling device \\
+\hline
+simulator/device/src/coupling.cpp & Coupling device implementation \\
+\hline
+\end{tabularx}
+
+\subsection{Physics and Maths}
+
+\begin{tabularx}{\textwidth}{|M{6cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+simulator/physics/include/physics.h & Physical constants and fricForce \\
+\hline
+simulator/physics/include/math-funcs.h & Auxiliary functions (dead\_zone, hs\_p/n, pf/nf) \\
+\hline
+simulator/physics/include/vec3.h & 3D vector type for coupler animation \\
+\hline
+\end{tabularx}
+
+\subsection{Solvers}
+
+\begin{tabularx}{\textwidth}{|M{6cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+simulator/solver/include/solver.h & Abstract ODE solver \\
+\hline
+simulator/solver/include/ode-system.h & Abstract ODE system \\
+\hline
+simulator/solver/include/solver-types.h & state\_vector\_t type \\
+\hline
+simulator/euler/ & Explicit Euler (1st order) \\
+\hline
+simulator/rk4/ & Runge-Kutta 4th order \\
+\hline
+simulator/rkf5/ & Runge-Kutta-Fehlberg 5(4) adaptive \\
+\hline
+\end{tabularx}
+
+\subsection{Common Headers}
+
+\begin{tabularx}{\textwidth}{|M{6cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+common-headers/global-const.h & DISTANCE\_TO\_COUPLE\_TRAINS, etc. \\
+\hline
+\end{tabularx}
+
+\subsection{Configuration File Examples}
+
+\begin{tabularx}{\textwidth}{|M{6cm}|X|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+cfg/devices/joint-coupling.xml & JointCoupling configuration template \\
+\hline
+cfg/devices/joint-coupling-sa3.xml & JointCouplingSA3 configuration template \\
+\hline
+cfg/vehicles/vl60pk/ & VL60pk configuration including MainResist and WheelRailFriction \\
+\hline
+\end{tabularx}
+
+% ==============================================================================
+\section{Key Features and Limitations}
+% ==============================================================================
+
+\subsection{Features}
+
+\begin{itemize}
+    \item \textbf{Independent vehicle dynamics:} Each vehicle has its own state
+          variables; there is no reference to a ``leading'' or ``trailing'' car.
+          Forces are computed pairwise through Joint objects.
+    \item \textbf{Four-component coupler model:} Slack zone + draft gear (spring +
+          dry friction) + structural stop (elastic + plastic dissipation).
+    \item \textbf{SA-3 automatic coupler:} Accurate asymmetric slack geometry,
+          lock keeper mechanism, pre-tension force, auto-coupling.
+    \item \textbf{Smooth dry friction:} The \texttt{fricForce} function uses
+          $\tanh$ for numerical stability.
+    \item \textbf{Adhesion model:} Speed-dependent adhesion coefficient with
+          slip-dependent degradation.
+    \item \textbf{Capped reactive forces:} Wheelset reactive torques are capped
+          to prevent over-rotation, handling zero-speed and stiction correctly.
+    \item \textbf{Running resistance:} MPS empirical formulas with curvature
+          correction, configurable coefficients per vehicle type.
+    \item \textbf{Multi-train simulation:} Trains can couple and uncouple
+          dynamically, state vectors are reallocated.
+    \item \textbf{Adaptive ODE solver:} RKF5 with automatic step size control.
+\end{itemize}
+
+\subsection{Limitations}
+
+\begin{itemize}
+    \item \textbf{One-dimensional only:} Only longitudinal dynamics are modelled.
+          Lateral, vertical and rotational (hunting, tilting) DOF are absent.
+    \item \textbf{No flexible body dynamics:} Each vehicle is a rigid body.
+    \item \textbf{Lumped wheelset:} All wheelsets on a vehicle are modelled
+          independently but the vehicle body is a single point mass.
+    \item \textbf{No wheel-rail profile:} The adhesion model uses a simplified
+          speed-dependent formula without detailed contact mechanics.
+    \item \textbf{Limit of tangential forces:} The adhesive limit is enforced
+          only through the friction torque cap; there is no explicit creep curve.
+\end{itemize}
+
+% ==============================================================================
+\subsection*{Version History}
+\addcontentsline{toc}{section}{Version History}
+% ==============================================================================
+
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Date} & \textbf{Version} & \textbf{Notes} \\
+\hline
+December 2026 & 1.0 & Initial release \\
+\hline
+\end{tabular}
+
+\end{document}
