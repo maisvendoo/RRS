@@ -24,10 +24,10 @@
 \newcommand{\tbreak}[1]{\seqsplit{#1}}
 \newcommand{\sep}{\textnormal{, }}
 
-% Monospace column for file paths (use \fb{...} for entries needing line breaks)
 \newcolumntype{M}[1]{>{\small\raggedright\arraybackslash\hspace{0pt}}p{#1}}
-\newcommand{\mf}[2]{{\ttfamily #1}\normalfont , {\ttfamily #2}}
-\newcommand{\fb}[1]{\texttt{\seqsplit{#1}}}
+
+% Indicator notation: [[I]], [[II]], etc.
+\newcommand{\ind}[1]{[\![#1]\!]}
 
 \geometry{margin=2cm}
 
@@ -1297,6 +1297,280 @@ December 2026 & 1.1 & Complete revision: nomenclature, dimension commentary, \\
 & & Boolean indicator notation, validation section, \\
 & & all missing sections completed \\
 \hline
+December 2026 & 1.2 & Added Appendix A: explicit ODE system of first order \\
+& & for direct use with RK4 solvers \\
+\hline
 \end{tabular}
+
+\newpage
+
+% ==============================================================================
+\appendix
+\section{Explicit First-Order ODE System for RK4 Implementation}
+% ==============================================================================
+
+This appendix collects \textbf{all} equations of the brake subsystem into a single,
+canonical first-order form:
+\[
+\frac{d\mathbf{y}}{dt} = \mathbf{f}(t, \mathbf{y})
+\]
+ready for implementation in any standard RK4 solver.
+
+All algebraic intermediates (flows, valve positions, piston displacements)
+are computed \textbf{before} the derivative array --- exactly as in the RRS code's
+\texttt{preStep()} / \texttt{step()} sequence. The evaluation order below
+must be preserved.
+
+\subsection{State Vector for a Single Vehicle}
+
+For a vehicle equipped with a three-chamber air distributor (VR-483):
+
+\[
+\mathbf{y}_{vehicle} = \left[P_{BC},\ P_{SR},\ P_{RK},\ P_{ZK},\ P_{KDR}\right]^T
+\]
+
+For a vehicle with a single-chamber distributor (VR-242 or VR-292), reduce accordingly by omitting unused chambers.
+
+\subsection{State Vector for the Leading Locomotive}
+
+Add the equalising reservoir:
+\[
+\mathbf{y}_{loco} = \left[P_{BC},\ P_{SR},\ P_{RK},\ P_{ZK},\ P_{KDR},\ P_{ER}\right]^T
+\]
+
+\subsection{Full Train State Vector}
+
+For a train of $N$ vehicles with the leading locomotive:
+\[
+\mathbf{y} = \left[\mathbf{y}_{loco},\ \mathbf{y}_{veh,2},\ \dots,\ \mathbf{y}_{veh,N},\
+P_{BP,1},\ P_{BP,2},\ \dots,\ P_{BP,N}\right]^T
+\]
+
+Total dimension: $6 + 5(N-1) + N = 6N$ variables.
+
+\subsection{Pseudo-Code Evaluation Order for $\mathbf{f}(t, \mathbf{y})$}
+
+The following pseudo-code defines the right-hand side function.
+Indices $i$ run over all vehicles $1\dots N$.
+
+\subsubsection{0. Unpack state}
+
+\[
+\begin{aligned}
+P_{BC,i} &= y[5i-5] \quad \text{(0-indexed)}\\
+P_{SR,i} &= y[5i-4]\\
+P_{RK,i} &= y[5i-3]\\
+P_{ZK,i} &= y[5i-2]\\
+P_{KDR,i} &= y[5i-1]\\
+P_{ER} &= y[5N] \quad \text{(locomotive only)}\\
+P_{BP,i} &= y[5N + i] \quad \text{(for } i = 1\dots N\text{)}
+\end{aligned}
+\]
+
+\subsubsection{1. Driver's Brake Valve (vehicle 1 only)}
+
+Compute handle-position indicators $\ind{I},\ind{II},\dots,\ind{VI}$ from the
+current handle position.
+
+Equalising piston:
+\[
+P_{add} = hs_p(P_{FL} - P_0) \cdot \ind{II} \cdot \text{pf}(P_0 - P_{ER}) \cdot K_{pulse,II}
+\]
+\[
+s_1 = A \cdot (\max(P_{ER},\, p_{pulse,II}\cdot\ind{II}) - P_{BP,1}) \quad \text{(KRM-130)}
+\]
+
+Flows into ER:
+\[
+\begin{aligned}
+Q_{leak,ER} &= -k_{leak} \cdot P_{ER}\\
+Q_{charge,ER} &= \ind{I} \cdot k_{charge} \cdot (P_{FL} - P_{ER})\\
+Q_{train,ER} &= \ind{II} \cdot \text{clamp}(P_0 - P_{ER},\, 0,\, k_{charge}) \cdot (P_{FL} - P_{ER})\\
+Q_{stab,ER} &= -\ind{II} \cdot \text{clamp}(P_{ER},\, 0,\, k_{stab})\\
+Q_{brake,ER} &= -(\ind{Va} \cdot k_{Va} + \ind{V} \cdot k_V + \ind{VI} \cdot k_{VI}) \cdot P_{ER}\\
+Q_{ER}^{total} &= Q_{leak,ER} + Q_{charge,ER} + Q_{train,ER} + Q_{stab,ER} + Q_{brake,ER}
+\end{aligned}
+\]
+
+Flows into BP (first vehicle only):
+\[
+\begin{aligned}
+Q_{charge,BP,1} &= \ind{I} \cdot K_{charge} \cdot (P_{FL} - P_{BP,1})\\
+Q_{feed,BP,1} &= (\ind{II}+\ind{IV}+\ind{Va}+\ind{V}) \cdot \text{clamp}(s_1,\, 0,\, K_{feed}) \cdot (P_{FL} - P_{BP,1})\\
+Q_{brake,BP,1} &= (\ind{II}+\ind{IV}+\ind{Va}+\ind{V}) \cdot \text{clamp}(s_1,\, -K_{atm},\, 0) \cdot P_{BP,1}\\
+Q_{emerg,BP,1} &= -K_{VI} \cdot P_{BP,1} \cdot \ind{VI}
+\end{aligned}
+\]
+
+\subsubsection{2. Inter-Vehicle BP Flows (Joints)}
+
+For each adjacent pair $(i, i+1)$:
+\[
+K_{flow,i} = \min(K_{hose,i,\ fwd},\, K_{hose,i+1,\ bwd})
+\]
+\[
+Q_{joint,i\to i+1} = K_{flow,i} \cdot (P_{BP,i} - P_{BP,i+1})
+\]
+
+For disconnected ends (tail of last vehicle, head of first vehicle if no KRM):
+\[
+Q_{tail} = -K_{hose,N,\ bwd} \cdot P_{BP,N}
+\]
+
+\subsubsection{3. Air Distributor VR-483 (vehicle $i$)}
+
+\subsubsection*{Control pressure differences}
+\[
+z_{d,i} = P_{BP,i} - P_{ZK,i}, \qquad
+z_{gp,i} = P_{RK,i} - P_{ZK,i}
+\]
+
+\subsubsection*{Equalising piston}
+\[
+z_{up,i} = \text{clamp}\left(\frac{z_{gp,i} - p_{BC,begin}}{p_{BC,max} - p_{BC,begin}},\, 0,\, 1\right)
+\]
+\[
+z_{up,g,i} = \text{pf}\left(z_{up,i} - (1 - m_{pay}/2)\right)
+\]
+\[
+P_{UP,i} = p_{sp}^{begin} + z_{up,i} \cdot (p_{sp}^{max} - p_{sp}^{begin})
+\]
+\[
+P_{UP,g,i} = p_{sp,load}^{begin} + z_{up,g,i} \cdot (p_{sp,load}^{max} - p_{sp,load}^{begin})
+\]
+\[
+\Delta P_{BC,i} = P_{UP,i} + P_{UP,g,i} - P_{BC,i}
+\]
+\[
+k_{fill,i} = \text{clamp}(A_{BC,fill} \cdot \Delta P_{BC,i},\, 0,\, 1), \qquad
+k_{empty,i} = \text{clamp}(-A_{BC,empty} \cdot \Delta P_{BC,i},\, 0,\, 1)
+\]
+
+\subsubsection*{All 18 internal flows (computed from $P_{BP,i}, P_{SR,i}, P_{BC,i}, P_{RK,i}, P_{ZK,i}, P_{KDR,i}$)}
+
+Let $\ind{flat} = switchProfile \cdot hs_p(P_{RK,i} - p_{RK,profile})$.
+
+\[
+\begin{aligned}
+Q_{BP\to SR,i} &= \text{clamp}(A_{SR,refill} \cdot (P_{BP,i} - P_{SR,i}),\, 0,\, 1) \cdot k_{SR,refill}\\
+Q_{MC\to SC,pl,i} &= hs_p(z_{d,i} - p_{pl}) \cdot \text{clamp}(A_{pl} \cdot (P_{BP,i} - P_{ZK,i}),\, -1,\, 1) \cdot (k_{pl} + k_{MK,pl})\\
+Q_{MC\to SC,soft,i} &= hs_p(P_{ZK,i} - P_{KDR,i} - p_{soft}) \cdot \text{clamp}(A_{soft} \cdot (P_{BP,i} - P_{ZK,i}),\, -1,\, 1) \cdot k_{soft}\\
+Q_{SC\leftrightarrow WC,gp,i} &= hs_n(z_{gp,i} - p_{off}) \cdot (P_{ZK,i} - P_{RK,i}) \cdot k_{side}\\
+Q_{SC\to WC,flat,i} &= \ind{flat} \cdot hs_p(z_{d,i} - p_{pl,zk}) \cdot \text{clamp}(A_{pl} \cdot (P_{ZK,i} - P_{RK,i}),\, -1,\, 1) \cdot k_{RK,prof}\\
+Q_{MC\to WC,flat,i} &= \ind{flat} \cdot hs_p(z_{d,i} - p_{pl,mk}) \cdot \text{clamp}(A_{pl} \cdot (P_{BP,i} - P_{RK,i}),\, -1,\, 1) \cdot (k_{RK,prof} + k_{MK,pl})\\
+Q_{SC\to ADC,pl,i} &= \text{clamp}(A_{ZK,dis} \cdot (p_{ZK,dis} - z_{d,i}),\, 0,\, 1) \cdot (P_{ZK,i} - P_{BP,i}) \cdot k_{pl}\\
+Q_{MC\to ADC,add,i} &= hs_p(p_{MK,dis} - z_{d,i}) \cdot \text{clamp}(A_{MK,dis} \cdot (P_{BP,i} - P_{KDR,i} - p_{extra}),\, 0,\, 1)\\
+&\qquad \cdot (P_{BP,i} - P_{KDR,i}) \cdot k_{MK,dis}\\
+Q_{SC\to ADC,add,i} &= \text{clamp}(A_{ZK,extra} \cdot (p_{ZK,extra} - z_{d,i}),\, 0,\, 1) \cdot (P_{ZK,i} - P_{KDR,i}) \cdot k_{ZK,extra}\\
+Q_{ADC\to BC,i} &= hs_p(p_{BC,fill} - z_{gp,i}) \cdot (P_{KDR,i} - P_{BC,i}) \cdot k_{BC,prefill}\\
+Q_{ADC\to atm,i} &= hs_p(p_{BC,fill} - z_{gp,i}) \cdot P_{KDR,i} \cdot k_{BC,dis}\\
+Q_{ADC\to atm,add,i} &= \min(A_{KDR,dis} \cdot (\text{pf}(p_{KDR,dis} - z_{d,i}) + \text{pf}(P_{KDR,i} - p_{KDR,extra})),\, 1)\\
+&\qquad \cdot P_{KDR,i} \cdot k_{KDR,extra}\\
+Q_{BC\to atm,i} &= \max(k_{empty,i},\, hs_n(z_{gp,i} - p_{BC,fill})) \cdot P_{BC,i} \cdot k_{BC,dis}\\
+Q_{SR\to BC,fast,i} &= k_{fill,i} \cdot hs_p(z_{gp,i} - p_{BC,fill}) \cdot hs_n(z_{gp,i} - p_{BC,slow}) \cdot (P_{SR,i} - P_{BC,i}) \cdot k_{BC,fast}\\
+Q_{SR\to BC,slow,i} &= k_{fill,i} \cdot hs_p(z_{gp,i} - p_{BC,slow}) \cdot (P_{SR,i} - P_{BC,i}) \cdot k_{BC,slow}
+\end{aligned}
+\]
+
+\subsubsection{4. Compute Net Flows for Each Chamber}
+
+\[
+\begin{aligned}
+Q_{RK,i} &= Q_{SC\leftrightarrow WC,gp,i} + Q_{SC\to WC,flat,i} + Q_{MC\to WC,flat,i}\\
+Q_{ZK,i} &= Q_{MC\to SC,pl,i} + Q_{MC\to SC,soft,i} - Q_{SC\leftrightarrow WC,gp,i}
+           - Q_{SC\to WC,flat,i} - Q_{SC\to ADC,pl,i} - Q_{SC\to ADC,add,i}\\
+Q_{KDR,i} &= Q_{SC\to ADC,pl,i} + Q_{MC\to ADC,add,i} + Q_{SC\to ADC,add,i}
+            - Q_{ADC\to atm,i} - Q_{ADC\to atm,add,i} - Q_{ADC\to BC,i}\\
+Q_{BC,i}^{net} &= Q_{ADC\to BC,i} + Q_{SR\to BC,fast,i} + Q_{SR\to BC,slow,i} - Q_{BC\to atm,i}\\
+Q_{SR,i}^{net} &= Q_{BP\to SR,i} - Q_{SR\to BC,fast,i} - Q_{SR\to BC,slow,i}\\
+Q_{BP,i}^{VR} &= -Q_{BP\to SR,i} - Q_{MC\to SC,pl,i} - Q_{MC\to SC,soft,i}
+                - Q_{MC\to WC,flat,i} - Q_{MC\to ADC,add,i}
+\end{aligned}
+\]
+
+\subsubsection{5. Assemble BP Right-Hand Sides}
+
+For the first vehicle (connected to KRM plus adjacent vehicle):
+\[
+\frac{dP_{BP,1}}{dt} = \frac{Q_{charge,BP,1} + Q_{feed,BP,1} + Q_{brake,BP,1} + Q_{emerg,BP,1}
+                      + Q_{BP,1}^{VR} - Q_{joint,1\to2}}{V_{BP,1}}
+\]
+
+For intermediate vehicles $i = 2\dots N-1$:
+\[
+\frac{dP_{BP,i}}{dt} = \frac{Q_{BP,i}^{VR} + Q_{joint,i-1\to i} - Q_{joint,i\to i+1}}{V_{BP,i}}
+\]
+
+For the last vehicle $N$:
+\[
+\frac{dP_{BP,N}}{dt} = \frac{Q_{BP,N}^{VR} + Q_{joint,N-1\to N} + Q_{tail}}{V_{BP,N}}
+\]
+
+\subsubsection{6. Assemble All Right-Hand Sides}
+
+\renewcommand{\arraystretch}{1.5}
+\[
+\begin{array}{rcl}
+\dot{P}_{BC,i} &=& \displaystyle\frac{Q_{BC,i}^{net} - k_{leak}^{BC} \cdot P_{BC,i}}{V(P_{BC,i})}\\[4mm]
+\dot{P}_{SR,i} &=& \displaystyle\frac{Q_{SR,i}^{net} - k_{leak}^{SR} \cdot P_{SR,i}}{V_{SR}}\\[4mm]
+\dot{P}_{RK,i} &=& \displaystyle\frac{Q_{RK,i}}{V_{RK}}\\[4mm]
+\dot{P}_{ZK,i} &=& \displaystyle\frac{Q_{ZK,i}}{V_{ZK}}\\[4mm]
+\dot{P}_{KDR,i} &=& \displaystyle\frac{Q_{KDR,i}}{V_{KDR}}\\[4mm]
+\dot{P}_{ER}   &=& \displaystyle\frac{Q_{ER}^{total}}{V_{ER}} \quad (i=1\ \text{only})\\[4mm]
+\dot{P}_{BP,i} &=& \text{as per step 5 above}
+\end{array}
+\]
+
+where the BC volume is:
+\[
+V(P_{BC,i}) = V_0 + \frac{\pi d_{cyl}^2}{4} \cdot L_{max} \cdot \text{clamp}\!\left(\frac{P_{BC,i} - p_{begin}}{p_{end} - p_{begin}},\, 0,\, 1\right) \cdot n_{cyl}
+\]
+
+\subsubsection{7. Brake Force Output (Post-Integration)}
+
+After each RK4 substep, compute the actual brake force per shoe:
+\[
+\begin{aligned}
+k_{K,i} &= \text{clamp}\!\left(\frac{P_{BC,i} - p_{end}}{p_{max} - p_{end}},\, 0,\, 1\right)\\
+K_i &= k_{K,i} \cdot K_{max}\\
+\varphi(K_i, V) &= \text{(from shoe-type formula, \S 4.6.4)}\\
+B_{shoe,i} &= K_i \cdot \varphi(K_i, V) \cdot g \cdot 1000 \quad \text{(N)}\\
+M_{torque,i} &= n_{shoes} \cdot B_{shoe,i} \cdot R_{eff} \quad \text{(Nm per axle)}
+\end{aligned}
+\]
+
+\subsection{Variants for VR-242 and VR-292}
+
+\subsubsection{VR-242} instead of the three VR-483 chamber variables, there is a
+single additional state $P_{UK}$. The six flows $Q_{BP\to SR}^{242},\ Q_{BP\to UK},\
+Q_{SR\to BC}^{242},\ Q_{BC\to atm}^{242},\ Q_{BP\to BC}^{242},\ Q_{BP\to atm}^{242}$
+are computed per \S 4.7.2 and the net chamber rates become:
+\[
+\frac{dP_{UK}}{dt} = \frac{Q_{BP\to UK}}{V_{UK}}, \qquad
+Q_{BC}^{net,242} = Q_{BP\to BC} + Q_{SR\to BC} - Q_{BC\to atm}
+\]
+
+\subsubsection{VR-292} uses one additional state $P_{KDR}$ with spool-valve logic (\S 4.7.3).
+The three operating zones (release, braking, emergency) determine which of the
+$K$ coefficients are active.
+
+\subsection{Calibration Note for Implementers}
+
+All conductance coefficients $k$, $K$ and $A$ are not physical orifice areas but
+\textbf{calibrated parameters} that absorb the $RT/V$ factor from the ideal gas law.
+To adapt the model for a different air distributor design:
+
+\begin{enumerate}
+    \item Measure the chamber volumes $V$ (from the manufacturer's drawings).
+    \item Measure the steady-state pressure under constant feed conditions.
+          The ratio $k = Q / \Delta P$ at steady state fixes the conductance.
+    \item Measure the filling/emptying time from 10\% to 90\% of final pressure.
+          This time constant $\tau \approx V/k$ validates the dynamic response.
+    \item Scale the $k$ coefficients linearly: $k_{new} = k_{ref} \cdot (A_{new}/A_{ref})$
+          where $A$ is the equivalent orifice area.
+\end{enumerate}
+
+For a typical implementation, start with the default values in \S 4.3.5 and tune
+the charge/discharge coefficients to match the target brake valve documentation.
 
 \end{document}
