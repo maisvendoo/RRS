@@ -98,14 +98,17 @@ void CameraFreeManipulator::mouseWheelEvent(vsg::vec3 delta)
 //------------------------------------------------------------------------------
 void CameraFreeManipulator::mouseMoveEvent(vsg::ButtonMask button_mask, vsg::dvec2 delta)
 {
-    if (button_mask & moveButtonMask)
+    if (_keyboard->pressed(vsg::KEY_Alt_L) || _keyboard->pressed(vsg::KEY_Alt_R))
     {
-        vsg::dvec3 move_delta(delta.x, delta.y, 0.0);
+        if (button_mask & moveButtonMask)
+        {
+            const vsg::dvec3 move_delta(delta.x, delta.y, 0.0);
 
-        if (move_delta)
-            move(move_delta * _cameraMoveCoeff * _settings.free_cam_speed_mouse);
+            if (move_delta)
+                move(move_delta * _cameraMoveCoeff * _settings.free_cam_speed_mouse);
 
-        return;
+            return;
+        }
     }
 
     if (button_mask & rotateButtonMask)

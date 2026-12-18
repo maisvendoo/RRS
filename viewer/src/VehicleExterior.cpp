@@ -103,7 +103,7 @@ bool VehicleExterior::loadVehicle(const std::string& cfg_dir, const std::string&
     }
 
     transform->setValue("name", cfg_file);
-    return (transform->children.size() > 0);
+    return true;
 }
 
 //------------------------------------------------------------------------------

@@ -89,6 +89,10 @@ void Device::link()
 void Device::unlink()
 {
     is_linked = false;
+    for (double& value : input_signals)
+    {
+        value = 0.0;
+    }
 }
 
 //------------------------------------------------------------------------------
@@ -264,19 +268,9 @@ QString Device::getDebugMsg() const
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Device::setControl(std::set<uint16_t>* keys,
-                        control_signals_t* control_signals)
+void Device::setControl(std::set<uint16_t>* keys)
 {
     this->pressed_keys = keys;
-    this->control_signals = control_signals;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Device::setFeedbackPointer(feedback_signals_t* feedback_ptr)
-{
-    feedback = feedback_ptr;
 }
 
 //------------------------------------------------------------------------------

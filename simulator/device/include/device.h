@@ -24,9 +24,6 @@
 #include    <sound-signal.h>
 #include    <CfgReader.h>
 
-#include    <control-signals.h>
-#include    <feedback-signals.h>
-
 #include    <devices-headers.h>
 
 /*!
@@ -84,11 +81,7 @@ public:
     virtual QString getDebugMsg() const;
 
     ///
-    virtual void setControl(std::set<uint16_t>* keys = nullptr,
-                            control_signals_t* control_signals = nullptr);
-
-    ///
-    void setFeedbackPointer(feedback_signals_t* feedback_ptr);
+    virtual void setControl(std::set<uint16_t>* keys = nullptr);
 
     /// Device's sound state
     virtual sound_state_t getSoundState(size_t idx = 0) const;
@@ -124,9 +117,6 @@ protected:
     QString custom_cfg_dir = "";
 
     std::set<std::uint16_t>*  pressed_keys = nullptr;
-    control_signals_t*   control_signals = nullptr;
-
-    feedback_signals_t*  feedback = nullptr;
 
     /// Device model ODE system
     virtual void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t) = 0;

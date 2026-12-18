@@ -268,11 +268,23 @@ void TcpServer::process_client_request(client_data_t &client_data)
         emit sigShuntingRouteCommand(client_data.received_data.data);
         break;
     }
-    case STYPE_COMMAND_VEHICLE_CONTROL:
+    case STYPE_COMMAND_CONTROLLED_CHANGE:
     {
-        /*Journal::instance()->info(QString("Received vehicle control command from #%1")
-                                      .arg(client_data.id));*/
-        emit sigVehicleControl(client_data.received_data.data, client_data.id);
+        QDataStream stream(&client_data.received_data.data, QIODevice::ReadOnly);
+
+        uint16_t controlled_vehicle = 0;
+        stream >> controlled_vehicle;
+
+        uint16_t current_vehicle = 0;
+        stream >> current_vehicle;
+
+        uint16_t cabine_idx = 0;
+        stream >> cabine_idx;
+
+        quint8 need_debug_raw = 0;
+        stream >> need_debug_raw;
+
+        emit sigControlledChange(controlled_vehicle, current_vehicle, cabine_idx, need_debug_raw != 0, client_data.id);
         break;
     }
     case STYPE_COMMAND_RENAME_TRAIN:
@@ -591,8 +603,6 @@ void TcpServer::remove_client(QTcpSocket* socket)
     clients_for_vehicle_controlled_updates.remove(socket);
     clients_for_trains_updates.remove(socket);
     clients_for_train_profile_updates.remove(socket);
-
-    emit sigResetVehicleControl(client_id);
 
     Journal::instance()->info(QString("Removed client #%1")
                                   .arg(client_id));

@@ -28,8 +28,7 @@ public:
     /// Задать клавишу-модификатор для закрытия крана
     void setKeyModifierClose(std::uint16_t key_modifier);
 
-    void setControl(std::set<uint16_t>* keys = nullptr,
-                    control_signals_t* control_signals = nullptr) override;
+    void setControl(std::set<uint16_t>* keys = nullptr) override;
 
     /// Закрыть разобщительный кран
     void close();

@@ -48,7 +48,7 @@ public:
 
     void sendShuntingRouteCommand(QByteArray route_command);
 
-    void sendVehicleControl(QByteArray vehicle_control_by_keyboard);
+    void sendControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg);
 
     void sendNewTrainName(int train_idx, const QString &new_name);
 

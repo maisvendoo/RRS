@@ -114,8 +114,6 @@ bool Model::init(const simulator_command_line_t &command_line)
         }
     }
 
-    initControlPanel("control-panel");
-
     //initTraffic(init_data);
 
     start_time = init_data.solver_config.start_time;
@@ -215,32 +213,6 @@ bool Model::isStarted() const
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-std::vector<std::size_t> Model::getControlledVehiclesInTrain(size_t train_idx)
-{
-    std::vector<std::size_t> veh_indexes;
-
-    // Просматриваем управление от всех клиентов
-    for (const auto& cc : controlled_clients)
-    {
-        // Управляемая данным клиентом ПЕ
-        std::size_t veh_idx = cc.vehicle_control_by_keyboard.controlled_vehicle;
-        if (veh_idx < vehicles.size())
-        {
-            Vehicle* veh = vehicles[veh_idx];
-
-            // Если ПЕ находится в данном поезде, сохраняем её
-            if (veh->getTrainIndex() == train_idx)
-            {
-                veh_indexes.push_back(veh_idx);
-            }
-        }
-    }
-    return veh_indexes;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 void Model::outMessage(QString msg)
 {
     fputs(qPrintable(msg + "\n"), stdout);
@@ -257,27 +229,6 @@ void Model::deleteFinishedThread()
 
     Journal::instance()->info(QString("Delete finished thread at address: %1")
                                   .arg(reinterpret_cast<quint64>(thread), 0, 16));
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Model::controlProcess()
-{
-    if (vehicle_controlled_by_panel && control_panel)
-    {
-        emit sendSignalsToControlPanel(vehicle_controlled_by_panel->getFeedBackSignals());
-        control_panel->process();
-    }
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Model::receiveSignalsFromControlPanel(const control_signals_t &control_signals)
-{
-    if (vehicle_controlled_by_panel)
-        vehicle_controlled_by_panel->setControlSignals(control_signals);
 }
 
 //------------------------------------------------------------------------------
@@ -878,74 +829,6 @@ void Model::configSolver(solver_config_t &solver_config)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Model::initControlPanel(QString cfg_path)
-{
-    CfgReader cfg;
-    FileSystem &fs = FileSystem::getInstance();
-    QString full_path = QString(fs.getConfigDir().c_str()) + fs.separator() + cfg_path + ".xml";
-
-    if (cfg.load(full_path))
-    {
-        QString secName = "ControlPanel";
-
-        bool is_allow = true;
-        cfg.getBool(secName, "Allow", is_allow);
-        if (!is_allow)
-        {
-            return;
-        }
-
-        int v_idx = 0;
-        cfg.getInt(secName, "Vehicle", v_idx);
-        if ((v_idx < 0) || v_idx >= vehicles.size())
-        {
-            return;
-        }
-
-        QString module_name = "";
-        if (!cfg.getString(secName, "Plugin", module_name))
-        {
-            return;
-        }
-
-        control_panel = nullptr;
-        QString module_path = QString(fs.getPluginsDir().c_str()) + fs.separator() + module_name;
-        control_panel = LOAD_MODULE(VirtualInterfaceDevice, module_path);
-        if (control_panel == nullptr)
-        {
-            return;
-        }
-
-        QString config_dir = "";
-        cfg.getString(secName, "ConfigDir", config_dir);
-        config_dir = QString(fs.toNativeSeparators(config_dir.toStdString()).c_str());
-        config_dir = QString(fs.getConfigDir().c_str()) + fs.separator() + config_dir;
-        if (!control_panel->init(config_dir))
-        {
-            return;
-        }
-
-        int request_interval = 0;
-        if (!cfg.getInt(secName, "RequestInterval", request_interval))
-            request_interval = 100;
-
-        controlTimer.setInterval(request_interval);
-        connect(&controlTimer, &QTimer::timeout, this, &Model::controlProcess);
-        controlTimer.start();
-
-        connect(this, &Model::sendSignalsToControlPanel,
-                control_panel, &VirtualInterfaceDevice::receiveFeedback);
-
-        connect(control_panel, &VirtualInterfaceDevice::sendControlSignals,
-                this, &Model::receiveSignalsFromControlPanel);
-
-        vehicle_controlled_by_panel = vehicles[v_idx];
-    }
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 Train *Model::addTrain(const init_data_t &init_data)
 {
     Journal::instance()->info("==== Train initialization ====");
@@ -1116,15 +999,13 @@ void Model::initTcpServer()
 
     connect(tcp_server, &TcpServer::sigShuntingRouteCommand, topology, &Topology::slotShuntingRouteCommand);
 
-    connect(tcp_server, &TcpServer::sigVehicleControl, this, &Model::slotGetVehicleControlByKeyboard);
-
-    connect(tcp_server, &TcpServer::sigResetVehicleControl, this, &Model::slotResetVehicleControlByKeyboard);
-
     connect(tcp_server, &TcpServer::sigReverseTrain, this, &Model::slotReverseTrain);
 
     connect(tcp_server, &TcpServer::sigSetSimSpeed, this, &Model::slotSetSimSpeed);
 
     connect(tcp_server, &TcpServer::sigSetVehicleControlCommand, this, &Model::slotSetVehicleControlCommand);
+
+    connect(tcp_server, &TcpServer::sigControlledChange, this, &Model::slotSetControlledChange);
 
     connect(tcp_server, &TcpServer::sigSetVehicleControlPriority, this, &Model::slotSetVehicleControlPriority);
 
@@ -1215,24 +1096,26 @@ void Model::prepareFeedBack(bool need_trains_feedback)
     {
         update_players.clients_id.push_back(*с_id);
 
-        int id = controlled_clients[*с_id].vehicle_control_by_keyboard.current_vehicle;
+        controlled_client_t& cc = controlled_clients[*с_id];
+
+        int id = cc.current_vehicle;
         update_players.current_vehicles.push_back(id);
 
-        controlled_clients[*с_id].vehicle_controlled.current_vehicle = id;
+        cc.vehicle_controlled.current_vehicle = id;
 
-        if (controlled_clients[*с_id].vehicle_control_by_keyboard.need_debug_msg)
+        if (cc.need_debug_msg)
         {
-            controlled_clients[*с_id].vehicle_controlled.currentDebugMsg = vehicles[id]->getDebugMsg();
+            cc.vehicle_controlled.currentDebugMsg = vehicles[id]->getDebugMsg();
         }
 
-        id = controlled_clients[*с_id].vehicle_control_by_keyboard.controlled_vehicle;
+        id = cc.controlled_vehicle;
         update_players.controlled_vehicles.push_back(id);
 
-        controlled_clients[*с_id].vehicle_controlled.controlled_vehicle = id;
+        cc.vehicle_controlled.controlled_vehicle = id;
 
-        if (controlled_clients[*с_id].vehicle_control_by_keyboard.need_debug_msg)
+        if (cc.need_debug_msg)
         {
-            controlled_clients[*с_id].vehicle_controlled.controlledDebugMsg = vehicles[id]->getDebugMsg();
+            cc.vehicle_controlled.controlledDebugMsg = vehicles[id]->getDebugMsg();
         }
     }
 }
@@ -1393,47 +1276,24 @@ void Model::tcpFeedBack(bool need_trains_feedback)
 //------------------------------------------------------------------------------
 void Model::controlStep()
 {
-    // Сбрасываем предыдущее управление и требования выводить дебаг-строку
-    for (const auto& c : controlled_clients)
+    // Установка флагов отладки по запросу клиентов
+    for (auto с_id = controlled_clients.keyBegin(); с_id != controlled_clients.keyEnd(); ++с_id)
     {
-        int id = c.prev_vehicle_controlled;
-        if ((id >= 0) && (id < vehicles.size()))
-        {
-            int cab_id = c.prev_cab_controlled;
-            if (cab_id >= 0)
-            {
-                vehicles[id]->resetKeyboardControl(cab_id);
-            }
+        controlled_client_t& cc = controlled_clients[*с_id];
 
-            vehicles[id]->setNeedDebugMsg(false);
+        if (!cc.need_debug_msg)
+        {
+            continue;
         }
 
-        id = c.prev_vehicle_current;
-        if ((id >= 0) && (id < vehicles.size()))
+        if (cc.controlled_vehicle >= 0 && cc.controlled_vehicle < vehicles.size())
         {
-            vehicles[id]->setNeedDebugMsg(false);
+            vehicles[cc.controlled_vehicle]->setNeedDebugMsg(true);
         }
-    }
 
-    // Задаём новое управление и требования выводить дебаг-строку
-    for (const auto& c : controlled_clients)
-    {
-        std::uint16_t id = c.vehicle_control_by_keyboard.controlled_vehicle;
-        if (id < vehicles.size())
+        if (cc.current_vehicle >= 0 && cc.current_vehicle < vehicles.size())
         {
-            std::uint16_t cab_id = c.vehicle_control_by_keyboard.controlled_cabine_idx;
-            vehicles[id]->setKeyboardControl(cab_id, c.vehicle_control_by_keyboard.pressed_keys);
-
-            if (c.vehicle_control_by_keyboard.need_debug_msg)
-            {
-                vehicles[id]->setNeedDebugMsg(true);
-
-                id = c.vehicle_control_by_keyboard.current_vehicle;
-                if (id < vehicles.size())
-                {
-                    vehicles[id]->setNeedDebugMsg(true);
-                }
-            }
+            vehicles[cc.current_vehicle]->setNeedDebugMsg(true);
         }
     }
 }
@@ -1568,61 +1428,16 @@ void Model::slotGetSignalsData(QByteArray &signals_data)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Model::slotGetVehicleControlByKeyboard(QByteArray &control_data, int client_id)
+void Model::slotSetControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg, int client_id)
 {
     controlled_client_t c = controlled_client_t();
-    c.vehicle_control_by_keyboard.deserialize(control_data);
-    if (controlled_clients.contains(client_id))
-    {
-        c.prev_vehicle_controlled = controlled_clients[client_id].vehicle_control_by_keyboard.controlled_vehicle;
-        c.prev_cab_controlled = controlled_clients[client_id].vehicle_control_by_keyboard.controlled_cabine_idx;
-    }
+
+    c.controlled_vehicle = controlled_vehicle;
+    c.current_vehicle = current_vehicle;
+    c.controlled_cabine_idx = cabine_idx;
+    c.need_debug_msg = need_debug_msg;
+
     controlled_clients.insert(client_id, c);
-/*
-    QString msg = "Get keyboard: controlled ";
-    msg += QString::number(c.vehicle_control_by_keyboard.controlled_vehicle);
-    msg += " | current ";
-    msg += QString::number(c.vehicle_control_by_keyboard.current_vehicle);
-    msg += " | cabine ";
-    msg += QString::number(c.vehicle_control_by_keyboard.controlled_cabine_idx);
-    msg += " | keys: ";
-    msg += QString::number(c.vehicle_control_by_keyboard.pressed_keys.size());
-    for (auto key_id : c.vehicle_control_by_keyboard.pressed_keys)
-    {
-        msg += " | ";
-        msg += QString::number(key_id);
-    }
-    Journal::instance()->info(msg);
-*/
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Model::slotResetVehicleControlByKeyboard(int client_id)
-{
-    if (controlled_clients.contains(client_id))
-    {
-        int id = controlled_clients[client_id].prev_vehicle_controlled;
-        if ((id >= 0) && (id < vehicles.size()))
-        {
-            int cab_id = controlled_clients[client_id].prev_cab_controlled;
-            if (cab_id >= 0)
-                vehicles[id]->resetKeyboardControl(cab_id);
-
-            if (controlled_clients[client_id].vehicle_control_by_keyboard.need_debug_msg)
-                vehicles[id]->setNeedDebugMsg(false);
-        }
-
-        id = controlled_clients[client_id].prev_vehicle_current;
-        if ((id >= 0) && (id < vehicles.size()))
-        {
-            if (controlled_clients[client_id].vehicle_control_by_keyboard.need_debug_msg)
-                vehicles[id]->setNeedDebugMsg(false);
-        }
-
-        controlled_clients.remove(client_id);
-    }
 }
 
 //------------------------------------------------------------------------------

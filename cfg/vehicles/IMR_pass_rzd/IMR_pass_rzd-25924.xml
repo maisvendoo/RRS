@@ -60,6 +60,30 @@
 	</Model>
 
 	<Model>
+		<ModelName>default-objects/SA-3_passcar_fwd.gltf</ModelName>
+		<ModelShift>0.0 12.5 1.05</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/SA-3_passcar_bwd.gltf</ModelName>
+		<ModelShift>0.0 -12.5 1.05</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/Hose369a_passcar_BP_R_fwd.gltf</ModelName>
+		<ModelShift>-0.225 12.18 0.72</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
+		<ModelName>default-objects/Hose369a_passcar_BP_R_bwd.gltf</ModelName>
+		<ModelShift>0.225 -12.18 0.72</ModelShift>
+		<AnimationsConfigDir>freight</AnimationsConfigDir>
+	</Model>
+
+	<Model>
 		<ModelName>default-objects/rail_skid.gltf</ModelName>
 		<ModelShift>0.8 -9.705 0.0</ModelShift>
 		<AnimationsConfigDir>freight</AnimationsConfigDir>

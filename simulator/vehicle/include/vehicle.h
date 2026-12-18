@@ -22,8 +22,6 @@
 #include    <set>
 
 #include    "datetime.h"
-#include    "control-signals.h"
-#include    "feedback-signals.h"
 
 #include    "profile-point.h"
 #include    "device-list.h"
@@ -186,14 +184,6 @@ public:
 
     void setCurrentKind(int value);
 
-    void setKeyboardControl(const uint8_t& cab_num, const std::vector<uint16_t>& pressed_keys);
-
-    void resetKeyboardControl(const uint8_t& cab_num);
-
-    void setControlSignals(const control_signals_t& control_signals);
-
-    feedback_signals_t& getFeedBackSignals();
-
     void setBrakeShoesState(bool state);
 
     const std::vector<Autopilot *>& getAutopilot() const
@@ -331,11 +321,6 @@ protected:
     /// Reactive common forces
     state_vector_t  Q_r = {0.0, 0.0, 0.0, 0.0, 0.0};
 
-    /// Keyboard state
-    std::set<uint16_t> pressed_keys = {KEY_Undefined};
-    std::vector<std::set<uint16_t>> pressed_keys_by_cabine = {{KEY_Undefined}};
-    std::mutex keyboard_mutex;
-
     /// Analog signals for output
     std::vector<float>  analogSignal;
 
@@ -345,10 +330,6 @@ protected:
     device_list_t backward_connectors;
     /// List of devices - railway connectors
     device_coord_list_t railway_connectors;
-
-    control_signals_t   control_signals;
-
-    feedback_signals_t  feedback_signals;
 
     /// Automation control module
     std::vector<Autopilot *> autopilot;
@@ -392,13 +373,7 @@ protected:
 
     /* Modkeys extended functions */
 
-    bool isShift(int cab_num = -1) const;
 
-    bool isControl(int cab_num = -1) const;
-
-    bool isAlt(int cab_num = -1) const;
-
-    bool getKeyState(uint16_t key, int cab_num = -1) const;
 
 public:
 

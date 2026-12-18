@@ -463,13 +463,22 @@ bool VehiclesHandler::load(
 
         if (vehicle_exterior.loadVehicle(cfg_dir, cfg_file, sound_manager, options))
         {
-            LOG_INFO("Added vehicle %u / %u with model from %s / %s.xml",
-                     i + 1, vehicle_count, cfg_dir.c_str(), cfg_file.c_str());
+            size_t animations_total = 0;
+            for (const auto& animated_node : vehicle_exterior.animated_nodes)
+            {
+                animations_total += animated_node->animations_map->animations.size();
+            }
+            LOG_INFO("Added vehicle %u / %u with %u sounds, %u models (%u animations) from %s / %s.xml",
+                     i + 1, vehicle_count,
+                     vehicle_exterior.sounds_id.size(),
+                     vehicle_exterior.transform->children.size(), animations_total,
+                     cfg_dir.c_str(), cfg_file.c_str());
         }
         else
         {
-            LOG_WARN("Added vehicle %u / %u. Fail to load model from %s / %s.xml",
-                     i + 1, vehicle_count, cfg_dir.c_str(), cfg_file.c_str());
+            LOG_WARN("Added vehicle %u / %u. Fail to load congiguration file %s / %s.xml",
+                     i + 1, vehicle_count,
+                     cfg_dir.c_str(), cfg_file.c_str());
         }
 
         vehicle_exterior.cullnode->bound = vsg::dsphere(0.0, 0.0, 0.0, veh_len);

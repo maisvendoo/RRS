@@ -18,7 +18,6 @@ class Sun;
 class VehiclesHandler;
 class UpdateViewerHandler;
 class UpdateStatisticsHandler;
-class UpdateControlToServerHandler;
 class TcpClient;
 class TrafficLightsHandler;
 class StationsHandler;
@@ -37,7 +36,6 @@ struct GUIParams final : public vsg::Inherit<vsg::Object, GUIParams>
     VehiclesHandler *vehicles_handler = nullptr;
     UpdateViewerHandler *viewer_handler = nullptr;
     UpdateStatisticsHandler *statistics_handler = nullptr;
-    UpdateControlToServerHandler *controls_handler = nullptr;
     TrafficLightsHandler *traffic_lights_handler = nullptr;
     StationsHandler *stations_handler = nullptr;
     TrainLabelsHandler *train_labels_handler = nullptr;

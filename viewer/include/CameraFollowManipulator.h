@@ -28,15 +28,15 @@ public:
 
     /// Key that moves the center right
     vsg::KeySymbol moveRightKey = vsg::KEY_Right;
-    /*
+/*
     /// Key that moves the view upward
     vsg::KeySymbol moveUpKey = vsg::KEY_Up;
 
     /// Key that moves the view downward
     vsg::KeySymbol moveDownKey = vsg::KEY_Down;
 */
-    /// Button mask value used to enable rotating the view, defaults to right mouse button
-    vsg::ButtonMask rotateButtonMask = vsg::BUTTON_MASK_3;
+    /// Button mask value used to enable rotating the view, defaults to middle mouse button
+    vsg::ButtonMask rotateButtonMask = vsg::BUTTON_MASK_2;
 
     /// Button mask value used to moving camera horizontally, defaults to middle mouse button
     vsg::ButtonMask moveButtonMask = vsg::BUTTON_MASK_2;
@@ -50,11 +50,12 @@ private:
 
     void currentVehicleChanged() override;
 
+    bool _is_right = true;
+
     bool _prevCtrl = false;
     bool _prevShift = false;
     double _centerMoveCoeff = 1.0;
 
-    bool _is_right = true;
     int _prev_train_id = -1;
 };
 

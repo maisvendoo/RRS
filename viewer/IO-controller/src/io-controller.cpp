@@ -409,10 +409,24 @@ bool IOController::findControlHandler(const std::string &node_name, ControlHandl
                 continue;
             }
 
-            if ((node == key2) || node.endsWith(key2))
+            // Имена объекта могут быть заданы через запятую (несколько
+            // 3D-нод для одного контрола). Разделяем и проверяем каждое.
+            const QStringList names = key2.split(',');
+
+            for (const auto &name : names)
             {
-                handler = value;
-                return true;
+                const QString trimmed = name.trimmed();
+
+                if (trimmed.isEmpty())
+                {
+                    continue;
+                }
+
+                if ((node == trimmed) || node.endsWith(trimmed))
+                {
+                    handler = value;
+                    return true;
+                }
             }
         }
     }

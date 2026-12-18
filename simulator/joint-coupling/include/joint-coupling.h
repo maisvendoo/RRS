@@ -4,6 +4,7 @@
 #include    "device-joint.h"
 
 #include    "coupling-data.h"
+#include    "vec3.h"
 
 enum
 {
@@ -26,36 +27,39 @@ public:
     ~JointCoupling();
 
     /// Шаг симуляции
-    virtual void step(double t, double dt);
+    void step(double t, double dt) override;
 
 private:
 
     /// Состояние сцепок
-    bool is_connected;
+    bool is_connected = false;
 
     /// Зазор в сцепном устройстве
-    double delta;
+    double delta = 0.011;
 
     /// Коэффициент трения поглощающего аппарата
-    double f;
+    double f = 0.6;
 
     /// Упругость поглощающих аппаратов
-    double c;
+    double c = 2.0e7;
 
     /// Максимальное сжатие поглощающих аппаратов
-    double lambda;
+    double lambda = 0.09;
 
     /// Коэффициент потерь энергии на пластические деформации конструкций
-    double fk;
+    double fk = 0.5;
 
     /// Упругость конструкций после сжатия поглощающих аппаратов
-    double  ck;
+    double ck = 5.0e8;
+
+    /// Точка сцепления, куда стремятся повернуться сцепки
+    dvec3 ref_coord = {0.0, 0.0, 0.0};
 
     /// Расчёт усилия в сцепке
-    virtual double calc_force(double ds, double dv);
+    double calc_force(double ds, double dv);
 
     /// Загрузка параметров из конфига
-    virtual void load_config(CfgReader &cfg);
+    void load_config(CfgReader& cfg) override;
 /*
     QString msg;
     Registrator *reg;

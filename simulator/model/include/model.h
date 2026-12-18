@@ -32,9 +32,6 @@
 #include    <datetime.h>
 #include    <simulator-info-struct.h>
 #include    <simulator-update-struct.h>
-#include    <controlled-struct.h>
-
-#include    <virtual-interface-device.h>
 
 #include    <topology.h>
 
@@ -71,8 +68,7 @@ public:
     /// Check is simulation started
     bool isStarted() const;
 
-    /// Индексы ПЕ, управляемых какими-либо клиентами в данном поезде
-    std::vector<size_t> getControlledVehiclesInTrain(std::size_t train_idx);
+
 
 public slots:
 
@@ -81,16 +77,9 @@ public slots:
 
     void deleteFinishedThread();
 
-    ///
-    void controlProcess();
-
-    void receiveSignalsFromControlPanel(const control_signals_t& control_signals);
-
     void slotSetSimSpeed(int speed_factor);
 
 signals:
-
-    void sendSignalsToControlPanel(feedback_signals_t feedback_signals);
 
     void sendDataToServer(QByteArray data);
 
@@ -140,10 +129,10 @@ private:
     /// Vehicle control and feedback with debug message
     struct controlled_client_t
     {
-        int prev_vehicle_current = -1;
-        int prev_vehicle_controlled = -1;
-        int prev_cab_controlled = -1;
-        controlled_t vehicle_control_by_keyboard = controlled_t();
+        int current_vehicle = -1;
+        int controlled_vehicle = -1;
+        int controlled_cabine_idx = -1;
+        bool need_debug_msg = false;
         simulator_vehicle_controlled_update_t vehicle_controlled = simulator_vehicle_controlled_update_t();
     };
     QMap<int, controlled_client_t> controlled_clients;
@@ -157,18 +146,11 @@ private:
     /// Train threads
     std::vector<QThread *> train_threads;
 
-    /// Виртуальное устройство для сопряжения с внешним пультом
-    VirtualInterfaceDevice  *control_panel = nullptr;
-
-    Vehicle* vehicle_controlled_by_panel = nullptr;
-
     /// Топология
     Topology *topology = new Topology();
 
     /// Simulation thread
     QThread     model_thread;
-
-    QTimer          controlTimer;
 
     ElapsedTimer    simTimer;
 
@@ -204,8 +186,6 @@ private:
 
     /// Solver configuration loading
     void configSolver(solver_config_t &solver_config);
-
-    void initControlPanel(QString cfg_path);
 
     /// Инициализация поезда
     Train *addTrain(const init_data_t &init_data);
@@ -245,9 +225,9 @@ private slots:
 
     void slotGetSignalsData(QByteArray &signals_data);
 
-    void slotGetVehicleControlByKeyboard(QByteArray &control_data, int client_id);
 
-    void slotResetVehicleControlByKeyboard(int client_id);
+
+    void slotSetControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg, int client_id);
 
     void slotRenameTrainInModel(int train_idx, QString new_name);
 

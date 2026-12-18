@@ -36,15 +36,6 @@ add_subdirectory (trajectory-speedmap)
 add_subdirectory (connector-ALSN)
 add_subdirectory (trajectory-ALSN)
 
-if (CLIENT_BUILD)
-    # Подключаем только в релиз, чтобы не собирать отладочные библиотеки движка SFML
-    if(CMAKE_BUILD_TYPE STREQUAL "Release")
-        add_subdirectory (freejoy)
-    endif()
-
-    add_subdirectory (modbus)
-endif()
-
 install(FILES ../common-headers/sound-signal.h DESTINATION sdk/include)
 install(FILES ../common-headers/key-symbols.h DESTINATION sdk/include)
 install(FILES ../common-headers/datetime.h DESTINATION sdk/include)

@@ -3,11 +3,11 @@
 # Сборка RRS под GNU/Linux без Docker.
 #
 # Что делает скрипт:
-#   1. проверяет системные зависимости (Qt6, Vulkan, OpenAL, SFML, Lua и т.д.);
+#   1. проверяет системные зависимости (Qt6, Vulkan, OpenAL, Lua и т.д.);
 #   2. собирает из исходников зависимости, которых нет в репозиториях дистрибутива
 #      (VulkanSceneGraph, vsgXchange, vsgImGui, KTX) в локальный префикс;
-#      sol2 и SFML берутся пакетами дистрибутива, а из исходников собираются
-#      только если системных CMake-конфигураций не нашлось;
+#      sol2 берётся пакетами дистрибутива, а из исходников собирается
+#      только если системного CMake-конфигура не нашлось;
 #   3. конфигурирует и собирает RRS (CMake + Ninja);
 #   4. при необходимости устанавливает результат: cmake --install (SDK, lua)
 #      плюс копирование артефактов сборки (bin, lib, modules, plugins, cfg,
@@ -107,9 +107,6 @@ ROUTES="${RRS_ROUTES:-all}"
 # # ktxBasisParams::codec и ::etc1sCompressionLevel — их нет ни в одном релизе
 # # 4.x (в 4.4.2 они переименованы), поэтому берём конкретный коммит master.
 # KTX_VERSION="${KTX_VERSION:-983695c105618462b8e96458b378222e99faec98}"
-# # SFML: в Убунту 26.04 есть пакет libsfml-dev 3.0, он и используется;
-# # из исходников SFML собирается только если системного конфига нет.
-# SFML_VERSION="${SFML_VERSION:-3.1.0}"
 
 DO_DEPS=1
 DEPS_ONLY=0
@@ -347,22 +344,6 @@ check_environment() {
         missing=1
     fi
 
-    # SFML 3.x: в Убунту 26.04 есть пакет libsfml-dev 3.0; если конфигурации
-    # нет, скрипт собирает SFML из исходников.
-    if have_cmake_config "SFML/SFMLConfig.cmake"; then
-        if [[ -f "${DEPS_PREFIX}/lib/cmake/SFML/SFMLConfig.cmake" ]]; then
-            if dep_up_to_date "${DEPS_SRC_DIR}/SFML" "$SFML_VERSION" "$SFML_REPO"; then
-                echo "  [  OK  ] SFML (${SFML_VERSION})"
-            else
-                echo "  [ВЕРСИЯ] SFML (будет обновлён до ${SFML_VERSION})"
-            fi
-        else
-            echo "  [  OK  ] SFML >= 3 (системный)"
-        fi
-    else
-        echo "  [НЕТ   ] SFML >= 3 (будет собран из исходников: ${SFML_VERSION})"
-    fi
-
     local cfg
     for spec in "vsg/vsgConfig.cmake|VulkanSceneGraph|${DEPS_SRC_DIR}/vsg|${VSG_VERSION}|${VSG_REPO}" \
                 "vsgXchange/vsgXchangeConfig.cmake|vsgXchange|${DEPS_SRC_DIR}/vsgXchange|${VSGXCHANGE_VERSION}|${VSGXCHANGE_REPO}" \
@@ -396,7 +377,7 @@ check_environment() {
       libassimp-dev libfreetype-dev zlib1g-dev libpng-dev \
       libx11-dev libxcb1-dev libxkbcommon-x11-dev libwayland-dev \
       libxrandr-dev libxcursor-dev libxi-dev libudev-dev \
-      libsfml-dev sol2-dev
+      sol2-dev
 VulkanSceneGraph, vsgXchange, vsgImGui и KTX в репозиториях Убунту нет —
 скрипт собирает их из исходников (см. --deps-only).
 HINT
@@ -583,36 +564,6 @@ build_sol2() {
     cmake --install "$src/build"
 }
 
-build_sfml() {
-    if have_cmake_config "SFML/SFMLConfig.cmake"; then
-        log "SFML >= 3 есть в системе — сборка из исходников не нужна"
-        return 0
-    fi
-    local src="${DEPS_SRC_DIR}/SFML"
-    if dep_ready "${DEPS_PREFIX}/lib/cmake/SFML/SFMLConfig.cmake" "$src" "$SFML_VERSION" "$SFML_REPO"; then
-        log "SFML уже установлен — пропуск"
-        return 0
-    fi
-    dep_clone "$src" "$SFML_REPO" \
-        --depth 1 --branch "${SFML_VERSION}"
-    log "Сборка SFML (${SFML_VERSION}, модули System и Window)"
-    cmake -S "$src" -B "$src/build" -G "${GENERATOR_EFFECTIVE}" \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
-        -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" \
-        -DBUILD_SHARED_LIBS=ON \
-        -DSFML_BUILD_SYSTEM=ON \
-        -DSFML_BUILD_WINDOW=ON \
-        -DSFML_BUILD_GRAPHICS=OFF \
-        -DSFML_BUILD_AUDIO=OFF \
-        -DSFML_BUILD_NETWORK=OFF \
-        -DSFML_BUILD_EXAMPLES=OFF \
-        -DSFML_BUILD_TEST_SUITE=OFF \
-      -DSFML_BUILD_DOC=OFF
-    cmake --build "$src/build" -j "$JOBS"
-    cmake --install "$src/build"
-}
-
 build_ktx() {
     # KTX ставит конфиг в lib/cmake/ktx/KtxConfig.cmake (именно такое
     # написание, поэтому проверку делаем по фактическому пути)
@@ -646,7 +597,6 @@ build_dependencies() {
     build_vsgxchange
     build_vsgimgui
     build_sol2
-    build_sfml
     build_ktx
     log "Зависимости установлены в ${DEPS_PREFIX}"
 }

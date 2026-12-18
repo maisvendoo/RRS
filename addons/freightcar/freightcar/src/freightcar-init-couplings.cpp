@@ -18,11 +18,13 @@ void FreightCar::initCouplings(const QString& modules_dir, const QString& custom
     coupling_fwd = LOAD_MODULE(Coupling,
         modules_dir + QDir::separator() + coupling_module_name);
     coupling_fwd->read_config(coupling_config_name);
+    coupling_fwd->setCouplingAxisPosition({0.0, length / 2.0, 1.05});
     forward_connectors.push_back(coupling_fwd);
 
     coupling_bwd = LOAD_MODULE(Coupling,
         modules_dir + QDir::separator() + coupling_module_name);
     coupling_bwd->read_config(coupling_config_name);
+    coupling_bwd->setCouplingAxisPosition({0.0, length / 2.0, 1.05});
     backward_connectors.push_back(coupling_bwd);
 
     // Расцепные рычаги

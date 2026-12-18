@@ -11,9 +11,9 @@ Shield_225::Shield_225(QObject* parent) : Device(parent)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Shield_225::setControl(std::set<std::uint16_t> *keys, control_signals_t *control_signals)
+void Shield_225::setControl(std::set<std::uint16_t> *keys)
 {
-    Device::setControl(keys, control_signals);
+    Device::setControl(keys);
     for (auto& tumbler : tumblers)
     {
         tumbler.setControl(pressed_keys);

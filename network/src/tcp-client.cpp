@@ -167,13 +167,18 @@ void TcpClient::sendShuntingRouteCommand(QByteArray route_command)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void TcpClient::sendVehicleControl(QByteArray vehicle_control_by_keyboard)
+void TcpClient::sendControlledChange(uint16_t controlled_vehicle, uint16_t current_vehicle, uint16_t cabine_idx, bool need_debug_msg)
 {
     if (!canSend()) return;
 
     network_data_t request;
-    request.stype = STYPE_COMMAND_VEHICLE_CONTROL;
-    request.data = vehicle_control_by_keyboard;
+    request.stype = STYPE_COMMAND_CONTROLLED_CHANGE;
+
+    QDataStream stream(&request.data, QIODevice::WriteOnly);
+    stream << controlled_vehicle;
+    stream << current_vehicle;
+    stream << cabine_idx;
+    stream << static_cast<quint8>(need_debug_msg ? 1 : 0);
 
     socket->write(request.serialize());
     socket->flush();
