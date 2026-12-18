@@ -25,11 +25,11 @@
 }
 
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
-\newcolumntype{M}[1]{>{\small\ttfamily\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+\newcolumntype{M}[1]{>{\footnotesize\ttfamily\raggedright\arraybackslash\hspace{0pt}}p{#1}}
 \newcommand{\ind}[1]{[\![#1]\!]}
 
 \lstset{
-    basicstyle=\ttfamily\small,
+    basicstyle=\ttfamily\footnotesize,
     breaklines=true,
     frame=single,
     numbers=left,
@@ -38,1346 +38,1064 @@
     tabsize=4,
     backgroundcolor=\color{gray!5},
     xleftmargin=2mm,
-    framexleftmargin=2mm
+    framexleftmargin=2mm,
+    aboveskip=3mm,
+    belowskip=3mm,
+    morekeywords={public, private, override, virtual, static, class, float,
+                  bool, int, void, string, var, out, ref, List, Math, foreach}
 }
 
-\title{Adapting the RRS Brake and Longitudinal Dynamics Model\\ to Open Rails\\
-       \large A Detailed Implementation Guide}
-\author{RRS Development Team}
-\date{December 2026}
+\newcommand{\MPa}{MPa}
+\newcommand{\PSI}{PSI}
 
 \begin{document}
+
+\title{Adapting the RRS Brake and Longitudinal Dynamics Model to Open Rails\\
+       \large A Complete Implementation Guide}
+\author{RRS Development Team}
+\date{December 2026}
 
 \maketitle
 \tableofcontents
 \newpage
 
 % ==============================================================================
+\section*{Glossary}
+\addcontentsline{toc}{section}{Glossary}
+% ==============================================================================
+
+\[
+\begin{array}{ll}
+\text{RRS}   & \text{Russian Railway Simulator} \\
+\text{OR}    & \text{Open Rails} \\
+\hline
+\text{BP}    & \text{Brake Pipe (Тормозная магистраль)} \\
+\text{BC}    & \text{Brake Cylinder (Тормозной цилиндр)} \\
+\text{SR}    & \text{Auxiliary Reservoir (Запасный резервуар)} \\
+\text{ER}    & \text{Equalising Reservoir (Уравнительный резервуар)} \\
+\text{MR}    & \text{Main Reservoir (Главный резервуар)} \\
+\text{FL}    & \text{Feed Line (Питательная магистраль)} \\
+\text{IL}    & \text{Impulse Line (Импульсная магистраль)} \\
+\text{RK}    & \text{Working Chamber (Рабочая камера ВР)} \\
+\text{ZK}    & \text{Spool Chamber (Золотниковая камера ВР)} \\
+\text{KDR}   & \text{Additional Discharge Channel (Канал доп. разрядки)} \\
+\text{UK}    & \text{Accelerating Chamber (Ускорительная камера ВР)} \\
+\text{VR}    & \text{Air Distributor (Воздухораспределитель)} \\
+\text{KRM}   & \text{Driver's Brake Valve (Кран машиниста)} \\
+\text{KVT}   & \text{Auxiliary Locomotive Brake Valve (Кран вспом. тормоза)} \\
+\hline
+\text{ODE}   & \text{Ordinary Differential Equation} \\
+\text{SLAE}  & \text{System of Linear Algebraic Equations} \\
+\text{DOF}   & \text{Degree of Freedom} \\
+\text{SA-3}  & \text{Soviet Automatic Coupler Type SA-3} \\
+\text{MPS}   & \text{Ministry of Railways of the Russian Federation} \\
+\text{WSP}   & \text{Wheel Slide Protection} \\
+\text{tf}    & \text{Ton-force (1000 kgf = 9806.65 N)} \\
+\end{array}
+\]
+
+\subsection*{Unit Convention}
+
+All pressures in this document are in \textbf{MPa} unless explicitly noted.
+The RRS model internally uses MPa throughout; OR uses PSI.
+The conversion is:
+
+\[
+P_{\MPa} = \frac{P_{\PSI}}{145.0377}, \qquad
+P_{\PSI} = P_{\MPa} \times 145.0377
+\]
+
+All conductance coefficients $k$ have units of $\text{m}^3/(\text{s}\cdot\MPa)$
+when paired with MPa pressures, or $\text{m}^3/(\text{s}\cdot\PSI)$ when
+paired with PSI. In the pseudo-code listings, the units are stated in comments
+at each coefficient declaration.
+
+\newpage
+
+% ==============================================================================
 \section{Introduction}
 % ==============================================================================
 
-This document provides a comprehensive, file-by-file and class-by-class guide
-for adapting the brake subsystem and longitudinal dynamics model from the
-Russian Railway Simulator (RRS) into Open Rails (OR).
+This document provides a complete, file-by-file guide for adapting the brake
+subsystem and longitudinal dynamics model from the Russian Railway Simulator
+(RRS) into Open Rails (OR).
 
 \subsection{Scope}
 
-The document covers:
 \begin{itemize}
     \item \textbf{Brake subsystem}: replacement of OR's \texttt{AirSinglePipe}
-          with RRS's VR-483/242/292 air distributor models, KRM-395/130 driver's
-          brake valves, KVT-254/224 auxiliary brake valves, and the full
-          pneumatic network with inter-vehicle BP propagation.
+          with the full RRS air distributor models (VR-483/242/292),
+          KRM-395/130 driver's brake valves, KVT-254/224 auxiliary brake
+          valves, and the RRS pneumatic network with inter-vehicle BP
+          propagation via joint hoses.
     \item \textbf{Longitudinal dynamics}: replacement of OR's coupler model
           (3-diagonal SLAE) with RRS's four-component JointCoupling/SA-3
-          model, and adoption of RRS's vehicle dynamics (per-vehicle ODE,
-          wheel-rail adhesion with slip degradation, running resistance).
+          model; adoption of per-vehicle ODE dynamics, wheel-rail adhesion
+          with slip degradation, and MPS empirical running resistance.
 \end{itemize}
 
-\subsection{Key Architectural Differences Between RRS and OR}
+\subsection{Key Architectural Differences}
 
 \begin{small}
-\begin{tabularx}{\textwidth}{|L{2.8cm}|L{5cm}|X|}
+\begin{tabularx}{\textwidth}{|L{2.5cm}|L{4.5cm}|X|}
 \hline
-\textbf{Aspect} & \textbf{OR (current)} & \textbf{RRS (target)} \\
+\textbf{Aspect} & \textbf{OR} & \textbf{RRS} \\
 \hline
 Numerics & Explicit Euler (1st order) & Euler, RK4, or RKF5 adaptive \\
 \hline
-State vector & Implicit (per-car fields) & Explicit single vector \\
+State vector & Implicit (per-car fields) & Explicit array of doubles \\
 \hline
-Vehicles DOF & 1 (speed only) & $1 + num\_wheelsets$ \\
+Vehicle DOF & 1 (speed $v$) & $1 + num\_wheelsets$ \\
 \hline
-Coupler model & 3-diagonal SLAE solution & Direct $F = f(ds, dv)$ \\
+Couplers & 3-diagonal SLAE (Thomas) & Direct $F = f(ds, dv)$ \\
 \hline
-BP propagation & Lumped volumes, Euler flow & Lumped volumes, same \\
+BP propagation & Lumped volumes, Euler & Lumped volumes, conductance \\
 \hline
-BP wave speed & \texttt{brakePipeTimeFactorS} & Conductance-limited diffusive \\
+Air distributor & Triple-valve state machine & VR-483 ODE (3 chambers) \\
 \hline
-Air distributor & Triple valve state machine & VR-483 ODE chambers \\
-\hline
-Driver's brake valve & Scripted controller (EQ) & KRM-395/130 ODE \\
+Driver's valve & Scripted controller (EQ) & KRM-395/130 ODE \\
 \hline
 Brake cylinder & Interpolated travel table & ODE $dP/dt$ + $\varphi(K,V)$ \\
 \hline
-Wheel-rail adhesion & Polach / Curtius-Kniffler & Speed-dep. + slip reduction \\
+Adhesion & Polach / Curtius-Kniffler & Speed-dep. + slip reduction \\
 \hline
-Running resistance & Davis equations & MPS empirical formulas \\
+Resistance & Davis equations & MPS empirical formulas \\
 \hline
 \end{tabularx}
 \end{small}
 
-\subsection{Implementation Strategy}
+\subsection{Incremental Implementation Strategy}
 
-The recommended strategy is \textbf{incremental replacement}:
+The recommended order minimises risk:
 
 \begin{enumerate}
-    \item Replace the brake pipe propagation with RRS's conductance-based model
-          (lowest risk, same lumped-volume approach).
-    \item Replace the triple-valve logic with the full VR-483 ODE model
-          (highest impact, requires the $\frac{dP}{dt}$ integrator loop).
-    \item Replace the brake cylinder with RRS's \texttt{BrakeMech} ODE.
-    \item Replace the coupler model with RRS's \texttt{JointCoupling}/\texttt{SA3}.
-    \item Add per-vehicle wheelset ODE (requires wheelset-slaving to existing
-          OR axle dynamics or a parallel system).
+    \item \textbf{BP propagation} (lowest risk, same lumped-volume approach)
+    \item \textbf{Air distributor ODE} (highest impact --- replaces triple-valve)
+    \item \textbf{Brake cylinder ODE + shoe force} (independent of distributor)
+    \item \textbf{Driver's brake valve} (replaces the EQ controller)
+    \item \textbf{Auxiliary brake valve} (adds missing locomotive control)
+    \item \textbf{Coupler model} (replaces the SLAE)
+    \item \textbf{Running resistance} (MPS instead of Davis)
+    \item \textbf{Adhesion} (speed-dep. + slip instead of Polach)
 \end{enumerate}
 
-The RKF5 solver is recommended for all ODE parts, but OR's existing Euler or
-RK4 can be used with sufficiently small time steps ($\Delta t \le 0.001$~s
-for the pneumatic subsystem).
+Steps 1--5 can be tested in isolation. Steps 6--8 are interdependent with
+longitudinal dynamics.
 
 % ==============================================================================
 \section{Brake Subsystem Adaptation}
 % ==============================================================================
 
+\subsection{Units and Conversions}
+
+The RRS model stores all pressures in \MPa. When adapting to OR, convert at
+the interface boundary:
+
+\begin{lstlisting}[language=C++, caption=Unit conversion helpers]
+// Add to a utility class
+public static float PSItoMPa(float psi)  { return psi / 145.0377f; }
+public static float MPatoPSI(float mpa)  { return mpa * 145.0377f; }
+public static float BarToMPa(float bar)  { return bar * 0.1f; }
+// OR already has Bar.FromPSI() and Bar.ToPSI()
+\end{lstlisting}
+
+All VR-483/KRM/KVT state variables are stored in \MPa internally. The
+existing OR fields (\texttt{BrakeLine1PressurePSI}, etc.) remain in PSI.
+Conversion happens at the entry/exit of the new RRS brake update.
+
 \subsection{Mapping RRS Components to OR Classes}
 
 \begin{small}
-\begin{tabularx}{\textwidth}{|L{4cm}|L{4.5cm}|X|}
+\begin{tabularx}{\textwidth}{|L{3.8cm}|L{4.2cm}|X|}
 \hline
-\textbf{RRS Component} & \textbf{OR Component} & \textbf{Status} \\
+\textbf{RRS} & \textbf{OR} & \textbf{Action} \\
 \hline
-\texttt{Device/BrakeDevice} & \texttt{BrakeSystem} (base) & Structural equivalent \\
+\texttt{BrakeCrane395/130} & \texttt{MSTSBrakeController} + EQ & Replace controller logic \\
 \hline
-\texttt{BrakeCrane395/130} & \texttt{MSTSBrakeController}+EQ & Replace controller \\
+\texttt{LocoCrane254/224} & EngineBrakeCtrl + BrakeLine3 & Add ODE to loco \\
 \hline
-\texttt{LocoCrane254/224} & EngineBrakeController + BrakeLine3 & Add to loco \\
-\hline
-\texttt{AirDist483/242/292} & \texttt{AirSinglePipe} triple-valve & Replace entirely \\
+\texttt{AirDist483/242/292} & \texttt{AirSinglePipe} triple-valve & Replace entire class \\
 \hline
 \texttt{BrakeMech} & \texttt{AirSinglePipe} cyl. calc. & Replace cylinder model \\
 \hline
 \texttt{Reservoir} & OR implicit (pressure fields) & Add explicit $dP/dt$ \\
 \hline
-\texttt{JointPneumoHose} & \texttt{PropagateBrakeLinePressures()} & Replace flow calc \\
+\texttt{JointPneumoHose} & \texttt{PropagateBrakeLinePressures} & Replace flow calc \\
 \hline
-\texttt{PneumoRelay/Reducer} & Not present in OR & Add where needed \\
+\texttt{Device/Joint framework} & Not present in OR & Add base classes \\
 \hline
-\texttt{Physics.h} constants & \texttt{ORTS.Common} constants & Compatible \\
-\hline
-\texttt{math-funcs.h} & Not present & Add as static helpers \\
+\texttt{MathFuncs} (dead\_zone, etc.) & Not present & Add static helpers \\
 \hline
 \end{tabularx}
 \end{small}
 
-\subsection{Step 1: Replacing the Brake Pipe Propagation}
+\subsection{Step 1: Brake Pipe Propagation}
 
-\subsubsection{OR Current Implementation}
+\subsubsection{OR Current (PropagateBrakeLinePressures)}
 
-In \texttt{AirSinglePipe.PropagateBrakeLinePressures()} (lines 2084--2352):
-\begin{itemize}
-    \item Each vehicle has a lumped BP volume $V_{BP}$.
-    \item Flow between cars $i$ and $i+1$:
-    \[
-    Q_{i\to i+1} = \Delta P \cdot \min\left(\frac{t_{step}}{t_{pipe}}, 1\right)
-    \]
-    with $t_{pipe} = \texttt{brakePipeTimeFactorS} \approx 0.0015$~s.
-    \item No explicit conductance --- the time factor is an empirical parameter.
-\end{itemize}
+Each vehicle has a lumped BP volume $V_{BP}$ (default $1.4\times10^{-2}$~m$^3$).
+Flow between cars uses an empirical time constant:
 
-\subsubsection{RRS Conductance Model (Target)}
-
-From RRS's \texttt{JointPneumoHose} and \texttt{PneumoAngleCock}:
 \[
-Q_{i\to i+1} = \min(K_{hose,i},\, K_{hose,i+1}) \cdot (P_{BP,i} - P_{BP,i+1})
+Q_{i\to i+1} = \Delta P \cdot \min\left(\frac{t_{step}}{t_{pipe}}, 1\right),
+\qquad t_{pipe} \approx 0.0015\ \text{s}
 \]
 
-where $K_{hose}$ is the product of the angle cock opening $pos$ and
-$K_{max} = \min(k_{pipe},\, 0.5 V_{pipe} / \Delta t)$ (Courant-limited).
+This is dimensionally inconsistent (flow $\neq$ pressure $\times$ scalar).
+The factor $1/t_{pipe}$ implicitly carries a conductance, but it's not
+physically calibrated.
 
-\subsubsection{Implementation in OR}
+\subsubsection{RRS Conductance Model}
 
-In \texttt{PropagateBrakeLinePressures()}, replace:
-\begin{lstlisting}[language=C++, caption=Current OR flow calculation]
-float pressureDiffPSI = car.BP - prevCar.BP;
-float flow = pressureDiffPSI * Math.Min(
-    trainPipeTimeVariationS / brakePipeTimeFactorS, 1);
-if (anglecock < 1) flow *= (float)Math.Pow(
-    AngleCockAOpenAmount * AngleCockBOpenAmount, 2);
-car.BP -= flow * prevCar.BrakePipeVolume /
-    (prevCar.BrakePipeVolume + car.BrakePipeVolume);
-prevCar.BP += flow * car.BrakePipeVolume /
-    (prevCar.BrakePipeVolume + car.BrakePipeVolume);
-\end{lstlisting}
+From \texttt{JointPneumoHose}:
 
-With:
-\begin{lstlisting}[language=C++, caption=Replacement: RRS conductance flow]
-float K = Math.Min(CarList[i].HoseConductance,
-                   CarList[i+1].HoseConductance);
-float deltaP = CarList[i].BP - CarList[i+1].BP;
-float Q = K * deltaP;
-// Q is volumetric flow at chamber conditions (m^3/s).
-// Pressure change: dP = Q / V * dt
-float dP1 = Q / CarList[i].BrakePipeVolumeM3 * elapsedClockSeconds;
-float dP2 = Q / CarList[i+1].BrakePipeVolumeM3 * elapsedClockSeconds;
-CarList[i].BP -= dP1;
-CarList[i+1].BP += dP2;
-\end{lstlisting}
+\[
+K_{flow} = \min(K_{hose,i},\, K_{hose,i+1}), \qquad
+Q = K_{flow} \cdot \Delta P
+\]
 
-The \texttt{HoseConductance} field must be added to \texttt{TrainCar}:
-\begin{lstlisting}[language=C++]
-// New fields in TrainCar:
-public float HoseConductance { get; set; } // m^3/(s*PSI)
-public float BrakePipeVolumeM3 { get; set; } // m^3
-\end{lstlisting}
+The hose conductance $K_{hose}$ is:
 
-The conductance is set from the angle cock opening:
-\begin{lstlisting}[language=C++]
-float K_pipe = 1.0e-5f;  // pipe conductance, configurable
-float K_max = Math.Min(K_pipe,
-    0.5f * BrakePipeVolumeM3 / elapsedClockSeconds);
-HoseConductance = K_max * AngleCockAOpenAmount;  // 0..1
-\end{lstlisting}
+\[
+K_{hose} = \begin{cases}
+K_{max} \cdot pos, & \text{angle cock open}\\
+k_{atm}, & \text{angle cock closed, hose disconnected}
+\end{cases}
+\]
 
-\subsubsection{Handling Disconnected Ends}
+Stability limit (Courant condition):
 
-When a hose is disconnected and the angle cock open:
-\begin{lstlisting}[language=C++]
-// OR original:
-car.BP -= car.BP * trainPipeTimeVariationS / 0.002f;
+\[
+K_{max} = \min\left(k_{pipe},\ \frac{0.5 \cdot V_{BP}}{\Delta t}\right)
+\]
 
-// RRS replacement:
-float K_atm = 1.0e-4f;  // atmospheric discharge conductance
-car.BP -= K_atm * car.BP * elapsedClockSeconds / car.BrakePipeVolumeM3;
-\end{lstlisting}
+\subsubsection{New Fields in TrainCar}
 
-\subsection{Step 2: Replacing the Triple-Valve Logic with VR-483 ODE}
+\begin{lstlisting}[language=C++, caption=Fields to add to TrainCar]
+// RRS BP propagation conductance (m^3 / (s * MPa))
+public float HoseConductanceMPa;
 
-This is the most substantial change. The current OR \texttt{AirSinglePipe.Update()}
-(\textasciitilde2500 lines) uses a state machine (\texttt{TripleValveState}:
-Lap/Apply/Release/Emergency) with rate-limited pressure changes. The RRS
-model replaces this with a continuous ODE for the three chamber pressures.
+// Original OR fields remain in PSI:
+// public float BrakeLine1PressurePSI;   // BP in PSI
+// public float BrakePipeVolumeM3;        // m^3
 
-\subsubsection{New Fields in TrainCar or a New BrakeComponent}
+// RRS state variables in MPa (new):
+public float P_BC_MPa;   // brake cylinder
+public float P_SR_MPa;   // auxiliary reservoir
+public float P_RK_MPa;   // VR-483 working chamber
+public float P_ZK_MPa;   // VR-483 spool chamber
+public float P_KDR_MPa;  // VR-483 additional discharge
+public float P_ER_MPa;   // equalising reservoir (loco only)
 
-Add the following fields to track the VR-483 state:
-\begin{lstlisting}[language=C++]
-// VR-483 state variables (MPa)
-public float P_RK;   // Working chamber pressure
-public float P_ZK;   // Spool chamber pressure
-public float P_KDR;  // Additional discharge channel pressure
-public float P_SR;   // Auxiliary reservoir pressure
-public float P_BC;   // Brake cylinder pressure
-
-// Configuration (loaded from .eng/.wag file)
-public float V_RK = 0.006f;      // m^3
-public float V_ZK = 0.0045f;     // m^3
-public float V_KDR = 0.0005f;    // m^3
-public float V_SR;               // m^3, from wagon config
-public float CylDiameterM;       // m
-public float CylStrokeM;         // m
-public int CylCount;             // number of cylinders
+// KVT-254 state (loco only)
+public float P_P1_MPa;
+public float P_P3_MPa;
 
 // VR-483 mode switches
-public int SwitchProfile;         // 0=mountain, 1=flat
-public int SwitchPayload;         // 0=empty, 1=medium, 2=loaded
+public int SwitchProfile;   // 0=mountain, 1=flat
+public int SwitchPayload;   // 0=empty, 1=medium, 2=loaded
+
+// Handle position indices
+public int KRMHandlePos;    // 0=I, 1=II, ..., 6=VI
 \end{lstlisting}
 
-\subsubsection{The Core ODE Step}
+\subsubsection{Replacement Code}
 
-Replace OR's \texttt{UpdateTripleValveState()} + pressure ramps with a
-single function that computes all 18 VR-483 flows and advances the ODE:
-
-\begin{lstlisting}[language=C++, caption=VR-483 ODE step pseudo-code]
-void UpdateVR483(float dt, float P_BP)
+\begin{lstlisting}[language=C++, caption=New BP propagation with conductance model]
+void PropagateRRSBrakePressure(float elapsedClockSeconds)
 {
-    // 1. Control pressure differences
-    float zd = P_BP - P_ZK;
-    float zgp = P_RK - P_ZK;
+    int N = Cars.Count;
+    float dt = elapsedClockSeconds;
+    float tFactor = 0.0015f;  // Courant reference
+    int nSubSteps = (int)Math.Ceiling(dt / tFactor);
+    float dtSub = dt / nSubSteps;
 
-    // 2. Equalising piston
+    for (int s = 0; s < nSubSteps; s++)
+    {
+        // 1. KRM contribution at lead locomotive
+        var leadBS = Cars[0].BrakeSystem as RRSBrakeSystem;
+        if (leadBS != null)
+        {
+            // KRM BP flow (computed in UpdateKRM395, stored in MPa*m^3/s)
+            float Qbp = leadBS.GetKrmBPFlow();
+            float dP_MPa = Qbp / Cars[0].BrakePipeVolumeM3 * dtSub;
+            float dP_PSI = dP_MPa * 145.0377f;
+            Cars[0].BrakeLine1PressurePSI += dP_PSI;
+        }
+
+        // 2. Inter-vehicle flow
+        for (int i = 0; i < N - 1; i++)
+        {
+            var c1 = Cars[i];
+            var c2 = Cars[i+1];
+
+            // Convert PSI to MPa for the conductance calculation
+            float P1_MPa = c1.BrakeLine1PressurePSI / 145.0377f;
+            float P2_MPa = c2.BrakeLine1PressurePSI / 145.0377f;
+
+            float K = Math.Min(c1.HoseConductanceMPa,
+                               c2.HoseConductanceMPa);
+            float Q = K * (P1_MPa - P2_MPa);  // m^3/s
+
+            float dP1 = Q / c1.BrakePipeVolumeM3 * dtSub;  // MPa
+            float dP2 = Q / c2.BrakePipeVolumeM3 * dtSub;
+
+            float dP_PSI_1 = dP1 * 145.0377f;
+            float dP_PSI_2 = dP2 * 145.0377f;
+
+            c1.BrakeLine1PressurePSI -= dP_PSI_1;
+            c2.BrakeLine1PressurePSI += dP_PSI_2;
+        }
+
+        // 3. Disconnected ends (atmospheric discharge)
+        var last = Cars[N-1];
+        if (!last.RearBrakeHoseConnected && last.AngleCockBOpen)
+        {
+            float Patm = last.BrakeLine1PressurePSI;
+            float Qatm = 1.0e-4f;  // m^3/(s*MPa) discharge conductance
+            float dP = Qatm * (Patm / 145.0377f)
+                       / last.BrakePipeVolumeM3 * dtSub;
+            last.BrakeLine1PressurePSI -= dP * 145.0377f;
+        }
+
+        // 4. VR contribution (air distributor draw from BP)
+        for (int i = 0; i < N; i++)
+        {
+            var bs = Cars[i].BrakeSystem as RRSBrakeSystem;
+            if (bs != null)
+            {
+                float Qvr = bs.GetVrBPFlow();  // m^3/s
+                float dPvr = Qvr / Cars[i].BrakePipeVolumeM3 * dtSub;
+                Cars[i].BrakeLine1PressurePSI += dPvr * 145.0377f;
+            }
+        }
+    }
+}
+\end{lstlisting}
+
+\subsection{Step 2: Air Distributor ODE (VR-483)}
+
+This is the central component. The VR-483 replaces OR's entire triple-valve
+state machine ($\sim$1500 lines) with three ODEs for chamber pressures.
+
+\subsubsection{State Variables}
+
+\[
+\begin{aligned}
+\frac{dP_{RK}}{dt} &= \frac{Q_{RK}}{V_{RK}}, & V_{RK} &= 0.006\ \text{m}^3\\
+\frac{dP_{ZK}}{dt} &= \frac{Q_{ZK}}{V_{ZK}}, & V_{ZK} &= 0.0045\ \text{m}^3\\
+\frac{dP_{KDR}}{dt} &= \frac{Q_{KDR}}{V_{KDR}}, & V_{KDR} &= 0.0005\ \text{m}^3
+\end{aligned}
+\]
+
+\subsubsection{18 Internal Flows}
+
+All intermediate flows are functions of the current pressures. They are
+computed \emph{every} sub-step, before the ODE integration.
+
+Let $z_d = P_{BP} - P_{ZK}$ (diaphragm), $z_{gp} = P_{RK} - P_{ZK}$ (main piston).
+
+\bigskip
+
+\begin{tabularx}{\textwidth}{|c|L{3.5cm}|X|}
+\hline
+\textbf{\#} & \textbf{Flow} & \textbf{Formula} \\
+\hline
+1 & $Q_{BP\to SR}$ & $\text{clamp}(A_{SR,refill}\cdot(P_{BP}-P_{SR}),0,1)\cdot k_{SR,refill}$ \\
+2 & $Q_{MC\to SC,pl}$ & $hs_p(z_d-p_{pl})\cdot\text{clamp}(A_{pl}\cdot(P_{BP}-P_{ZK}),-1,1)\cdot(k_{pl}+k_{MK,pl})$ \\
+3 & $Q_{MC\to SC,soft}$ & $hs_p(P_{ZK}-P_{KDR}-p_{soft})\cdot\ldots\cdot k_{soft}$ \\
+4 & $Q_{SC\leftrightarrow WC,gp}$ & $hs_n(z_{gp}-p_{off})\cdot(P_{ZK}-P_{RK})\cdot k_{side}$ \\
+5 & $Q_{SC\to WC,flat}$ & $\ind{flat}\cdot hs_p(z_d-p_{pl,zk})\cdot\ldots\cdot k_{RK,prof}$ \\
+6 & $Q_{MC\to WC,flat}$ & $\ind{flat}\cdot hs_p(z_d-p_{pl,mk})\cdot\ldots\cdot(k_{RK,prof}+k_{MK,pl})$ \\
+7 & $Q_{SC\to ADC,pl}$ & $\text{clamp}(A_{ZK,dis}\cdot(p_{ZK,dis}-z_d),0,1)\cdot(P_{ZK}-P_{BP})\cdot k_{pl}$ \\
+8 & $Q_{MC\to ADC,add}$ & $hs_p(p_{MK,dis}-z_d)\cdot\ldots\cdot k_{MK,dis}$ \\
+9 & $Q_{SC\to ADC,add}$ & $\text{clamp}(A_{ZK,extra}\cdot(p_{ZK,extra}-z_d),0,1)\cdot(P_{ZK}-P_{KDR})\cdot k_{ZK,extra}$ \\
+10 & $Q_{ADC\to BC}$ & $hs_p(p_{BC,fill}-z_{gp})\cdot(P_{KDR}-P_{BC})\cdot k_{BC,prefill}$ \\
+11 & $Q_{ADC\to atm}$ & $hs_p(p_{BC,fill}-z_{gp})\cdot P_{KDR}\cdot k_{BC,dis}$ \\
+12 & $Q_{ADC\to atm,add}$ & $\min(A_{KDR,dis}\cdot(\text{pf}(p_{KDR,dis}-z_d)+\text{pf}(P_{KDR}-p_{KDR,extra})),1)\cdot P_{KDR}\cdot k_{KDR,extra}$ \\
+13 & $Q_{BC\to atm}$ & $\max(k_{empty},\, hs_n(z_{gp}-p_{BC,fill}))\cdot P_{BC}\cdot k_{BC,dis}$ \\
+14 & $Q_{SR\to BC,fast}$ & $k_{fill}\cdot hs_p(z_{gp}-p_{BC,fill})\cdot hs_n(z_{gp}-p_{BC,slow})\cdot(P_{SR}-P_{BC})\cdot k_{BC,fast}$ \\
+15 & $Q_{SR\to BC,slow}$ & $k_{fill}\cdot hs_p(z_{gp}-p_{BC,slow})\cdot(P_{SR}-P_{BC})\cdot k_{BC,slow}$ \\
+\hline
+\end{tabularx}
+
+Where $\ind{flat} = SwitchProfile \cdot hs_p(P_{RK} - p_{RK,profile})$.
+
+\bigskip
+
+The equalising piston position:
+
+\[
+\begin{aligned}
+z_{up} &= \text{clamp}\!\left(\frac{z_{gp} - p_{BC,begin}}{p_{BC,max} - p_{BC,begin}},\, 0,\, 1\right)\\
+z_{up,g} &= \text{pf}(z_{up} - (1 - m_{pay}/2))\\
+P_{UP} &= p_{sp}^{begin} + z_{up} \cdot (p_{sp}^{max} - p_{sp}^{begin})\\
+P_{UP,g} &= p_{sp,load}^{begin} + z_{up,g} \cdot (p_{sp,load}^{max} - p_{sp,load}^{begin})\\
+\Delta P_{BC} &= P_{UP} + P_{UP,g} - P_{BC}\\
+k_{fill} &= \text{clamp}(A_{BC,fill} \cdot \Delta P_{BC},\, 0,\, 1)\\
+k_{empty} &= \text{clamp}(-A_{BC,empty} \cdot \Delta P_{BC},\, 0,\, 1)
+\end{aligned}
+\]
+
+Net flows:
+
+\[
+\begin{aligned}
+Q_{RK} &= Q_{SC\leftrightarrow WC,gp} + Q_{SC\to WC,flat} + Q_{MC\to WC,flat}\\
+Q_{ZK} &= Q_{MC\to SC,pl} + Q_{MC\to SC,soft} - Q_{SC\leftrightarrow WC,gp}
+         - Q_{SC\to WC,flat} - Q_{SC\to ADC,pl} - Q_{SC\to ADC,add}\\
+Q_{KDR} &= Q_{SC\to ADC,pl} + Q_{MC\to ADC,add} + Q_{SC\to ADC,add}
+          - Q_{ADC\to atm} - Q_{ADC\to atm,add} - Q_{ADC\to BC}\\
+Q_{BC}^{net} &= Q_{ADC\to BC} + Q_{SR\to BC,fast} + Q_{SR\to BC,slow} - Q_{BC\to atm}\\
+Q_{SR}^{net} &= Q_{BP\to SR} - Q_{SR\to BC,fast} - Q_{SR\to BC,slow}\\
+Q_{BP}^{VR} &= -Q_{BP\to SR} - Q_{MC\to SC,pl} - Q_{MC\to SC,soft}
+              - Q_{MC\to WC,flat} - Q_{MC\to ADC,add}
+\end{aligned}
+\]
+
+\subsubsection{Complete Update Function}
+
+\begin{lstlisting}[language=C++, caption=VR-483 complete ODE update]
+/// <summary>
+/// Perform one VR-483 ODE sub-step.
+/// All pressures are in MPa. All k coefficients in m^3/(s*MPa).
+/// Chambers volumes are set from configuration.
+/// </summary>
+void UpdateVR483(float dt, float P_BP_MPa)
+{
+    float zd = P_BP_MPa - P_ZK_MPa;
+    float zgp = P_RK_MPa - P_ZK_MPa;
+
+    // --- Equalising piston ---
     float zup = Clamp((zgp - pBC_begin) / (pBC_max - pBC_begin), 0, 1);
+    // m_pay: 0=empty, 1=medium, 2=loaded
     float zup_g = PF(zup - (1 - SwitchPayload / 2.0f));
     float P_UP = pSP_begin + zup * (pSP_max - pSP_begin);
-    float P_UP_g = pSP_load_begin + zup_g * (pSP_load_max - pSP_load_begin);
-    float dP_BC = P_UP + P_UP_g - P_BC;
+    float P_UPg = pSP_load_begin + zup_g * (pSP_load_max - pSP_load_begin);
+    float dP_BC = P_UP + P_UPg - P_BC_MPa;
     float k_fill = Clamp(A_BC_fill * dP_BC, 0, 1);
     float k_empty = Clamp(-A_BC_empty * dP_BC, 0, 1);
+    float isFlat = (SwitchProfile == 1 && P_RK_MPa > p_RK_profile) ? 1 : 0;
 
-    // 3. Compute all 18 flows (see RRS Brake Subsystem doc Appendix A)
-    // Q_BP_SR, Q_MC_SC_pl, Q_MC_SC_soft, ..., Q_SR_BC_slow
-    // ... (18 equations from the RRS document)
+    // --- 18 flows (abbreviated names for space; full formulas above) ---
+    float q01 = Clamp(A_SR_refill * (P_BP_MPa - P_SR_MPa), 0, 1) * k_SR_refill;
+    float q02 = HS_p(zd - p_pl) * Clamp(A_pl * (P_BP_MPa - P_ZK_MPa), -1, 1)
+                * (k_pl + k_MK_pl);
+    float q03 = HS_p(P_ZK_MPa - P_KDR_MPa - p_soft)
+                * Clamp(A_soft * (P_BP_MPa - P_ZK_MPa), -1, 1) * k_soft;
+    float q04 = HS_n(zgp - p_off) * (P_ZK_MPa - P_RK_MPa) * k_side;
+    float q05 = (isFlat>0?1:0) * HS_p(zd - p_pl_zk)
+                * Clamp(A_pl * (P_ZK_MPa - P_RK_MPa), -1, 1) * k_RK_prof;
+    float q06 = (isFlat>0?1:0) * HS_p(zd - p_pl_mk)
+                * Clamp(A_pl * (P_BP_MPa - P_RK_MPa), -1, 1)
+                * (k_RK_prof + k_MK_pl);
+    float q07 = Clamp(A_ZK_dis * (p_ZK_dis - zd), 0, 1)
+                * (P_ZK_MPa - P_BP_MPa) * k_pl;
+    float q08 = HS_p(p_MK_dis - zd)
+                * Clamp(A_MK_dis * (P_BP_MPa - P_KDR_MPa - p_extra), 0, 1)
+                * (P_BP_MPa - P_KDR_MPa) * k_MK_dis;
+    float q09 = Clamp(A_ZK_extra * (p_ZK_extra - zd), 0, 1)
+                * (P_ZK_MPa - P_KDR_MPa) * k_ZK_extra;
+    float q10 = HS_p(p_BC_fill - zgp) * (P_KDR_MPa - P_BC_MPa) * k_BC_prefill;
+    float q11 = HS_p(p_BC_fill - zgp) * P_KDR_MPa * k_BC_dis;
+    float q12 = Math.Min(A_KDR_dis * (PF(p_KDR_dis - zd)
+                         + PF(P_KDR_MPa - p_KDR_extra)), 1)
+                * P_KDR_MPa * k_KDR_extra;
+    float q13 = Math.Max(k_empty, (HS_n(zgp - p_BC_fill)?1:0))
+                * P_BC_MPa * k_BC_dis;
+    float q14 = k_fill * (HS_p(zgp - p_BC_fill)?1:0)
+                * (HS_n(zgp - p_BC_slow)?1:0)
+                * (P_SR_MPa - P_BC_MPa) * k_BC_fast;
+    float q15 = k_fill * (HS_p(zgp - p_BC_slow)?1:0)
+                * (P_SR_MPa - P_BC_MPa) * k_BC_slow;
 
-    // 4. Net chamber flows
-    float Q_RK = ...;
-    float Q_ZK = ...;
-    float Q_KDR = ...;
-    float Q_BC_net = ...;
-    float Q_SR_net = ...;
-    float Q_BP_VR = ...;
+    // --- Net chamber rates ---
+    float Q_RK = q04 + q05 + q06;
+    float Q_ZK = q02 + q03 - q04 - q05 - q07 - q09;
+    float Q_KDR = q07 + q08 + q09 - q11 - q12 - q10;
+    float Q_BC_net = q10 + q14 + q15 - q13;
+    float Q_SR_net = q01 - q14 - q15;
+    float Q_BP_VR = -q01 - q02 - q03 - q06 - q08;
 
-    // 5. Euler or RK4 step
-    float dt_eff = Math.Min(dt, 0.001f); // sub-step for stability
-    P_RK += Q_RK / V_RK * dt_eff;
-    P_ZK += Q_ZK / V_ZK * dt_eff;
-    P_KDR += Q_KDR / V_KDR * dt_eff;
-    P_BC += (Q_BC_net - k_leak_BC * P_BC) / CylVolume(P_BC) * dt_eff;
-    P_SR += (Q_SR_net - k_leak_SR * P_SR) / V_SR * dt_eff;
+    // --- Integrate (Euler, dt already sub-stepped <= 1 ms) ---
+    P_RK_MPa  += Q_RK  / V_RK  * dt;
+    P_ZK_MPa  += Q_ZK  / V_ZK  * dt;
+    P_KDR_MPa += Q_KDR / V_KDR * dt;
+    P_BC_MPa  += (Q_BC_net - k_leak_BC * P_BC_MPa) / CylVolM3() * dt;
+    P_SR_MPa  += (Q_SR_net - k_leak_SR * P_SR_MPa) / V_SR * dt;
+
+    // --- Store BP draw for the propagation function ---
+    _vrBPFlow_MPa_m3ps = Q_BP_VR;
 }
 \end{lstlisting}
 
-\subsubsection{Brake Cylinder Volume Function}
+\subsection{Step 3: Brake Cylinder and Shoe Force}
 
-Replace OR's \texttt{AdvancedBrakeCylinderPressure()}:
-\begin{lstlisting}[language=C++]
-float CylVolume(float P_BC)
+\subsubsection{Cylinder Volume}
+
+\[
+S = \frac{\pi d_{cyl}^2}{4}, \qquad
+V_{BC} = \left( V_0 + S \cdot L_{max} \cdot k_{rod} \right) \cdot n_{cyl}
+\]
+
+where $k_{rod} = \text{clamp}\!\left(\frac{P_{BC} - p_{begin}}{p_{end} - p_{begin}},\,0,\,1\right)$,
+$p_{begin}=0.02$~MPa, $p_{end}=0.04$~MPa.
+
+\begin{lstlisting}[language=C++, caption=Brake cylinder volume]
+float CylVolM3()
 {
-    float S = (float)Math.PI * CylDiameterM * CylDiameterM / 4.0f;
-    float krod = Clamp((P_BC - p_begin) / (p_end - p_begin), 0, 1);
-    float V0 = 1.0e-3f;  // dead volume
-    return (V0 + S * CylStrokeM * krod) * CylCount;
+    float S = (float)Math.PI * CylDiamM * CylDiamM / 4.0f;
+    float krod = Clamp((P_BC_MPa - 0.02f) / (0.04f - 0.02f), 0, 1);
+    return (1.0e-3f + S * 0.085f * krod) * CylCount;
 }
 \end{lstlisting}
 
-\subsubsection{Brake Shoe Force}
+\subsubsection{Shoe Friction Coefficient $\varphi(K, V)$}
 
-After the ODE step, compute the mechanical brake force (replaces OR's
-line 1832):
-\begin{lstlisting}[language=C++]
-void ComputeBrakeShoeForce(float speedMpS)
+From the MPS Brake Rules (1995). $K$ in tf, $V$ in km/h:
+
+\[
+\varphi_{comp} = 0.44 \cdot \frac{(K + 20)(V \cdot k + 150)}{(4K + 20)(2V \cdot k + 150)},
+\qquad k = \frac{R_{eff}}{R_{wheel}}
+\]
+
+\[
+\varphi_{iron} = 0.6 \cdot \frac{(16K + 100)(V + 100)}{(80K + 100)(5V + 100)}
+\]
+
+\begin{lstlisting}[language=C++, caption=Brake shoe force computation]
+/// <returns>Total brake retarding force in N for the vehicle</returns>
+float ComputeBrakeForceN(float speedMpS)
 {
-    float kK = Clamp((P_BC - p_end) / (p_max - p_end), 0, 1);
-    float K = kK * K_max;  // tf per shoe
-    float V = speedMpS * 3.6f;  // km/h
+    float K_tf = Clamp((P_BC_MPa - 0.04f) / (0.4f - 0.04f), 0, 1) * K_max_tf;
+    float V = Math.Abs(speedMpS) * 3.6f;
+
     float phi;
-    if (shoeType == "iron")
-        phi = 0.6f * (16*K + 100) * (V + 100)
-              / (80*K + 100) / (5*V + 100);
-    else if (shoeType == "composite")
-        phi = 0.44f * (K + 20) * (V*k + 150)
-              / (4*K + 20) / (2*V*k + 150);
-    // ...
-    float B_shoe = K * phi * 9.81f * 1000f;  // N
-    BrakeRetardForceN = shoesPerAxle * B_shoe * effRadius;
-}
-\end{lstlisting}
-
-\subsection{Step 3: The Driver's Brake Valve (KRM-395/130)}
-
-\subsubsection{OR Current Implementation}
-
-In \texttt{MSTSBrakeController.UpdatePressure()}, the EQ reservoir pressure
-is ramped toward a target at a fixed rate (ReleaseRate, ApplyRate, etc.):
-\begin{lstlisting}[language=C++]
-static void IncreasePressure(ref float pressure, float target,
-    float rate, float elapsed)
-{
-    if (pressure < target) {
-        float dp = rate * elapsed;
-        if (target - pressure < 0.5)
-            dp *= Math.Min((target - pressure) / 0.5 + 0.1, 1.0);
-        pressure += dp;
+    if (ShoeType == "composite")
+    {
+        float kRatio = 0.6f;  // effRadius / wheelRadius, from wagon config
+        phi = 0.44f * (K_tf + 20) * (V * kRatio + 150)
+              / (4*K_tf + 20) / (2*V*kRatio + 150);
     }
+    else  // cast iron
+    {
+        phi = 0.6f * (16*K_tf + 100) * (V + 100)
+              / (80*K_tf + 100) / (5*V + 100);
+    }
+
+    // B_shoe = K[tf] * phi * g * 1000 => N per shoe
+    // n_shoes = 2 per axle (typical), effRadius from config
+    float B_shoe_N = K_tf * phi * 9.81f * 1000f;
+    return B_shoe_N * 2 * EffRadiusM * NumAxles;  // Nm equivalent
 }
 \end{lstlisting}
 
-\subsubsection{RRS Target: KRM-395 ODE with Equalising Piston}
+Configuration parameters (to be added to \texttt{.eng}/\texttt{.wag} files):
+\begin{lstlisting}[language=XML]
+ORTSBrakeShoe (
+    Type ( "composite" )          // "iron" | "composite" | "iron-ph"
+    MaxForceKN ( 29.4 )           // K_max, in kN
+    ShoeCountPerAxle ( 2 )
+    EffectiveFrictionRadiusM ( 0.3 )
+)
+\end{lstlisting}
 
-Replace with the full KRM-395 model (see \S4.3 of the RRS Brake Subsystem doc).
-The EQ pressure becomes a state variable in an ODE:
+\subsection{Step 4: Driver's Brake Valve (KRM-395)}
 
-\begin{lstlisting}[language=C++, caption=KRM-395 ODE step]
-void UpdateKRM395(float dt, float P_FL, float P_BP, float P0)
+The KRM-395 replaces OR's \texttt{MSTSBrakeController.UpdatePressure()}
+with an ODE model. The EQ reservoir is a state variable:
+
+\[
+\frac{dP_{ER}}{dt} = \frac{Q_{ER}^{total}}{V_{ER}}
+\]
+
+\begin{lstlisting}[language=C++, caption=KRM-395 ODE update]
+/// <summary>
+/// Compute KRM-395 one sub-step.
+/// P_ER_MPa is the equalising reservoir state (MPa).
+/// Returns the BP flow (m^3/s) for the propagation function.
+/// </summary>
+float UpdateKRM395(float dt, float P_FL_MPa)
 {
-    // Handle position indicators
-    bool pos_I = (handle == 0);
-    bool pos_II = (handle == 1);
-    // ...
+    float p0 = 0.5f;  // charging pressure (MPa)
+    float P_BP_MPa = BrakeLine1PressurePSI / 145.0377f;
 
-    // Flows into ER
-    float Q_ER = 0;
-    float add_p = 0;
+    // Handle position indicators
+    bool pI = (KRMHandlePos == 0);
+    bool pII = (KRMHandlePos == 1);
+    bool pVa = (KRMHandlePos == 4);
+    bool pV  = (KRMHandlePos == 5);
+    bool pVI = (KRMHandlePos == 6);
+    bool pII_IV_Va_V = pII || (KRMHandlePos == 3) || pVa || pV;
 
     // Overcharge pulse
-    if (P_FL > P0 && pos_II && P0 > P_ER)
-        add_p = (P0 - P_ER) * K_pulse_II;
+    float add_p = (P_FL_MPa > p0 && pII && p0 > P_ER_MPa)
+        ? (p0 - P_ER_MPa) * 2.0f : 0;
 
-    // Equalising piston displacement
-    float s1 = A * (P_ER + add_p - P_BP);
+    // Equalising piston
+    float s1 = 0.8f * (P_ER_MPa + add_p - P_BP_MPa);
 
-    // ER flows per KRM-395 equations
-    if (pos_I) Q_ER += k_charge * (P_FL - P_ER);
-    if (pos_II) {
-        Q_ER += Clamp(P0 - P_ER, 0, k_charge) * (P_FL - P_ER);
-        Q_ER -= Clamp(P_ER, 0, k_stab);
+    // ER flows
+    float Qer = 0;
+    if (pI)  Qer += 1.0e-3f * (P_FL_MPa - P_ER_MPa);
+    if (pII) {
+        Qer += Clamp(p0 - P_ER_MPa, 0, 1.0e-3f) * (P_FL_MPa - P_ER_MPa);
+        Qer -= Clamp(P_ER_MPa, 0, 4.0e-6f);
     }
-    if (pos_Va) Q_ER -= k_Va * P_ER;
-    if (pos_V)  Q_ER -= k_V * P_ER;
-    if (pos_VI) Q_ER -= k_VI * P_ER;
-    Q_ER -= k_leak * P_ER;
+    if (pVa) Qer -= 1.0e-4f * P_ER_MPa;
+    if (pV)  Qer -= 1.0e-3f * P_ER_MPa;
+    if (pVI) Qer -= 1.5e-3f * P_ER_MPa;
+    Qer -= 1.0e-6f * P_ER_MPa;  // leak
 
-    // Integrate ER pressure
-    P_ER += Q_ER / V_ER * dt;
+    P_ER_MPa += Qer / 0.012f * dt;  // V_ER = 0.012 m^3
 
-    // Flows into BP (returned to the propagation function)
-    ComputeKRMBPFlows(pos_I, pos_II, pos_Va, pos_V, pos_VI,
-                      s1, P_FL, P_BP, out Q_BP_charge, out Q_BP_feed,
-                      out Q_BP_brake, out Q_BP_emerg);
+    // BP flows (returned to propagation)
+    float Qbp = 0;
+    if (pI) Qbp += 0.1f * (P_FL_MPa - P_BP_MPa);
+    if (pII_IV_Va_V) {
+        Qbp += Clamp(s1, 0, 4.0e-2f) * (P_FL_MPa - P_BP_MPa);
+        Qbp += Clamp(s1, -1.5e-2f, 0) * P_BP_MPa;
+    }
+    if (pVI) Qbp -= 8.0e-2f * P_BP_MPa;
+
+    return Qbp;  // m^3/s
 }
 \end{lstlisting}
 
-For KRM-130, the single change is:
+For KRM-130 (remote control), the single change is:
 \begin{lstlisting}[language=C++]
-// Replace:
-float add_p = ...;
-float s1 = A * (P_ER + add_p - P_BP);
-// With:
-float s1 = A * (Math.Max(P_ER, 0.45f * (pos_II ? 1 : 0)) - P_BP);
+// KRM-395:
+float s1 = 0.8f * (P_ER_MPa + add_p - P_BP_MPa);
+// KRM-130:
+float s1 = 0.8f * (Math.Max(P_ER_MPa, 0.45f * (pII ? 1 : 0)) - P_BP_MPa);
 \end{lstlisting}
+and the overcharge pulse $add\_p$ is always zero.
 
-\subsubsection{Integration into OR's Controller}
+\subsection{Step 5: Auxiliary Brake Valve (KVT-254)}
 
-The RRS KRM-395/130 model replaces the OR controller's EQ ramping logic.
-The \texttt{MSTSBrakeController} should still determine the handle position
-(from the train brake lever), but instead of ramping EQ pressure, it calls
-\texttt{UpdateKRM395()} which computes both the EQ and BP contributions.
-
-\subsection{Step 4: Auxiliary Locomotive Brake Valve (KVT-254/224)}
-
-\subsubsection{OR Current Implementation}
-
-Not explicitly modelled as an independent system. The engine brake
-(\texttt{EngineBrakeController}) applies a direct effect on
-\texttt{BrakeLine3PressurePSI}.
-
-\subsubsection{RRS Target: KVT-254 ODE}
-
-Add a new ODE to the locomotive's brake component:
-\begin{lstlisting}[language=C++, caption=KVT-254 ODE step]
-void UpdateKVT254(float dt, float P_FL, float P_IL, float pos)
+\begin{lstlisting}[language=C++, caption=KVT-254 ODE update]
+void UpdateKVT254(float dt, float P_FL_MPa, float P_IL_MPa, float locoPos)
 {
-    float P_handle = k1 * PF(pos);
-    float P_ur = Math.Max(P_handle, P_P3);
-    float dP_ur = k2 * (P_ur - P_BC);
+    float k1 = 0.1f, k2 = 0.5f, K1 = 0.01f, K2 = 0.01f;
+    float K3 = 0.001f, K4 = 0.001f, K5 = 0.001f;
+    float p_sw = 0.05f;
+    float V1 = 0.001f, V3 = 0.0003f;
+
+    float P_handle = k1 * PF(locoPos);
+    float P_ur = Math.Max(P_handle, P_P3_MPa);
+    float dP = k2 * (P_ur - P_BC_MPa);
 
     // Direct control
-    float Q_FL_BC = K1 * Clamp(dP_ur, 0, 1) * PF(P_FL - P_BC);
-    float Q_BC_atm = K2 * Clamp(-dP_ur, 0, 1) * P_BC;
+    float Qfl = K1 * Clamp(dP, 0, 1) * PF(P_FL_MPa - P_BC_MPa);
+    float Qatm = K2 * Clamp(-dP, 0, 1) * P_BC_MPa;
 
     // Repeater circuit
-    float u_sw = HS_n(P_IL - P_P1 - p_sw) ? 1 : 0;
-    float u_rel = (pos > 0 ? 1 : 0) + (is_release ? 1 : 0);
-    float Q_IL_P1 = K3 * (P_IL - P_P1) * u_sw;
-    float Q_P1_atm = K4 * P_P1 * u_rel;
-    float Q_P1_P3 = K5 * (P_P1 - P_P3);
+    float u_sw = (P_IL_MPa - P_P1_MPa - p_sw > 0) ? 1 : 0;
+    float u_rel = (locoPos > 0 ? 1 : 0) + (is_release ? 1 : 0);
+    float Qil = K3 * (P_IL_MPa - P_P1_MPa) * u_sw;
+    float Qp1a = K4 * P_P1_MPa * u_rel;
+    float Qp13 = K5 * (P_P1_MPa - P_P3_MPa);
 
-    // Integrate
-    P_P1 += (Q_IL_P1 - Q_P1_P3 - Q_P1_atm) / V1 * dt;
-    P_P3 += Q_P1_P3 / V3 * dt;
-    P_BC += (Q_FL_BC - Q_BC_atm) / V_BC * dt;
+    P_P1_MPa += (Qil - Qp13 - Qp1a) / V1 * dt;
+    P_P3_MPa += Qp13 / V3 * dt;
+    P_BC_MPa += (Qfl - Qatm) / CylVolM3() * dt;
 }
 \end{lstlisting}
 
-New fields to add to the locomotive:
-\begin{lstlisting}[language=C++]
-public float P_P1, P_P3;       // Repeater chamber pressures
-public float is_release;       // Release flag
-\end{lstlisting}
+\subsection{Auxiliary Helpers (MathFuncs)}
 
-\subsection{Step 5: Adding Pneumatic Component Models}
+These functions are used throughout all RRS code and must be added to OR:
 
-The following RRS components have no OR equivalent and should be added
-as optional sub-models:
-
-\subsubsection{PneumoRelay (Relay Valve)}
-\begin{lstlisting}[language=C++]
-void UpdatePneumoRelay(float dt, float P_control, float P_FL, ref float P_pipe)
+\begin{lstlisting}[language=C++, caption=Static math helpers for OR]
+public static class RRSMath
 {
-    float s1 = A1 * dead_zone(P_control - P_pipe, -eps, eps);
-    float Q_FL_pipe = Clamp(s1, 0, K1) * (P_FL - P_pipe);
-    float Q_pipe_atm = Clamp(-s1, 0, K2) * P_pipe;
-    P_pipe += (Q_FL_pipe - Q_pipe_atm) / V0 * dt;
+    public static float HS_p(float x) => x > 0 ? 1 : 0;
+    public static float HS_n(float x) => x < 0 ? 1 : 0;
+    public static float PF(float x) => x > 0 ? x : 0;
+    public static float NF(float x) => x < 0 ? -x : 0;
+
+    public static float Clamp(float x, float lo, float hi)
+        => Math.Max(lo, Math.Min(x, hi));
+
+    public static float DeadZone(float x, float lo, float hi)
+    {
+        if (x > hi) return x - hi;
+        if (x < lo) return x - lo;
+        return 0;
+    }
+
+    /// <summary>
+    /// Smooth dry friction approximation.
+    /// Fmax in N, v in m/s. Returns force in N.
+    /// </summary>
+    public static float FricForce(float Fmax, float v)
+    {
+        if (Math.Abs(v) < 1e-10f) return 0;
+        return Fmax * (float)Math.Tanh(100.0f * v);
+    }
 }
 \end{lstlisting}
 
-\subsubsection{PneumoReducer (Pressure Reducing Valve)}
-\begin{lstlisting}[language=C++]
-void UpdatePneumoReducer(float dt, float P_REF, float P_IN, ref float P_out)
-{
-    float v = Clamp(kv * (P_REF - P_out), 0, K_flow);
-    float Q_IN = -v * (P_IN - P_out);
-    P_out += Q_IN / V0 * dt;
-}
-\end{lstlisting}
+\subsection{Sub-Stepping for Numerical Stability}
 
-\subsubsection{PneumoAngleCock}
-\begin{lstlisting}[language=C++]
-void UpdateAngleCock(float dt, float target_pos)
-{
-    float delta = target_pos - handle_pos;
-    if (Math.Abs(delta) > 0.05f)
-        handle_pos += Math.Sign(delta) / 0.2f * dt;
-    else
-        handle_pos += 20f * delta / 0.2f * dt;
-    handle_pos = Clamp(handle_pos, 0, 1);
-}
-\end{lstlisting}
-
-\subsection{Integration Points in OR's Update Loop}
-
-The brake component ODE should be called from \texttt{MSTSWagon.Update()}
-instead of the current \texttt{AirSinglePipe.Update()}. The call order is:
-
-\begin{enumerate}
-    \item \texttt{Train.PropagateBrakePressure()} -- propagates BP across the train.
-    \item \texttt{Train.physicsUpdate()} loop over cars:
-    \begin{enumerate}
-        \item \texttt{MSTSBrakeSystem.Update()} -- now contains:
-        \begin{itemize}
-            \item \texttt{UpdateKRM395()} or \texttt{UpdateKRM130()} (lead loco only)
-            \item \texttt{UpdateKVT254()} (loco only)
-            \item \texttt{UpdateVR483()} (each vehicle)
-            \item \texttt{UpdatePneumoRelay()}, \texttt{UpdatePneumoReducer()} (if fitted)
-            \item \texttt{ComputeBrakeShoeForce()}
-        \end{itemize}
-        \item \texttt{MSTSLocomotive.Update()} -- existing adhesion/traction code.
-    \end{enumerate}
-\end{enumerate}
-
-\subsubsection{Time Step Considerations}
-
-The VR-483 ODE is stiff due to the small chamber volumes ($V_{KDR} = 5\times10^{-4}$~m$^3$).
+The VR-483 ODE is stiff due to $V_{KDR} = 5\times10^{-4}$~m$^3$.
 Recommended sub-stepping:
-\begin{lstlisting}[language=C++]
-float maxDt = 0.001f;  // 1 ms max for pneumatic ODE
-int nSteps = (int)Math.Ceiling(elapsedClockSeconds / maxDt);
-float dt_sub = elapsedClockSeconds / nSteps;
-for (int i = 0; i < nSteps; i++)
+
+\begin{lstlisting}[language=C++, caption=Brake update with sub-stepping]
+public override void Update(float elapsedClockSeconds)
 {
-    UpdateVR483(dt_sub, P_BP);
-    UpdateKRM395(dt_sub, P_FL, P_BP, P0);
-    UpdateKVT254(dt_sub, P_FL, P_IL, handlePos);
-    // ...
+    float maxDtSec = 0.001f;  // 1 ms maximum per sub-step
+    int n = (int)Math.Ceiling(elapsedClockSeconds / maxDtSec);
+    float dt = elapsedClockSeconds / n;
+
+    for (int i = 0; i < n; i++)
+    {
+        float P_FL_MPa = P_FL / 145.0377f;
+        float P_BP_MPa = BrakeLine1PressurePSI / 145.0377f;
+
+        if (DistributorType == "vr483")
+            UpdateVR483(dt, P_BP_MPa);
+
+        if (BrakeValveType == "krm395")
+            _krmBPFlow_MPa_m3ps = UpdateKRM395(dt, P_FL_MPa);
+
+        if (LocoBrakeValveType == "kvt254")
+            UpdateKVT254(dt, P_FL_MPa, P_IL / 145.0377f, LocoBrakePos);
+    }
+
+    // Compute brake force once per full step (for OR's force feedback)
+    float BrakeForceN = ComputeBrakeForceN(Car.SpeedMpS);
+    Car.BrakeRetardForceN = BrakeForceN;
 }
 \end{lstlisting}
-
-With an RKF5 solver, larger steps ($\sim$0.01~s) can be used due to adaptive
-error control. Implementing RKF5 in OR is recommended (see \S5.3).
 
 % ==============================================================================
 \section{Longitudinal Dynamics Adaptation}
 % ==============================================================================
 
-\subsection{Overview of the Two Approaches}
+\subsection{OR Current Methodology}
 
-OR uses a \textbf{coupled acceleration approach}: forces in couplers are
-computed by solving a 3-diagonal SLAE where the accelerations of adjacent
-cars are equated. Each car has 1 DOF (speed).
+OR computes coupler forces by solving a 3-diagonal system of linear equations.
+For each adjacent pair $(i, i+1)$, equating accelerations gives:
 
-RRS uses a \textbf{direct force approach}: each coupler directly computes
-$F = f(ds, dv)$ from the displacement and velocity difference of the two
-coupler halves. Each vehicle has $1 + num\_wheelsets$ DOF.
+\[
+-\frac{1}{m_i}F_{i-1} + \left(\frac{1}{m_i} + \frac{1}{m_{i+1}}\right)F_i
+- \frac{1}{m_{i+1}}F_{i+1} = \frac{F_{total,i+1}}{m_{i+1}} - \frac{F_{total,i}}{m_i}
+\]
 
-\subsection{Mapping RRS Components to OR Classes}
+This is solved via the Thomas algorithm in \texttt{ComputeCouplerForces()}
+and \texttt{AddCouplerImpulseForces()}. Each car has a single DOF (speed).
+Position is derived from the last car backwards.
+
+\subsection{RRS Direct Force Approach}
+
+RRS replaces the SLAE with a direct computation per adjacent pair:
+
+\[
+F_i = f(ds_i,\, dv_i), \qquad
+ds_i = x_i - x_{i+1},\quad dv_i = v_i - v_{i+1}
+\]
+
+Each vehicle has $1 + num\_wheelsets$ DOFs. All vehicles are independent
+in the state vector; there is no ``last car reference''.
+
+\subsection{Numerical Stability of the Direct Coupler Model}
+
+The direct model with stiff springs ($c = 2\times10^7$~N/m) creates a
+high natural frequency:
+
+\[
+\omega_n = \sqrt{\frac{c}{\mu}},\qquad
+\mu = \frac{m_i m_{i+1}}{m_i + m_{i+1}}
+\]
+
+For two 50~t wagons: $\omega_n \approx \sqrt{2\times10^7 / 25000}
+\approx 28$~rad/s, period $\approx 0.22$~s. The explicit Euler step must
+resolve this: $\Delta t \le 0.02$~s for stable integration. RKF5 handles
+this automatically via adaptive step control.
+
+For the SA-3 pre-tension ($T_0 = 5000$~N, effective $c_{eff} = T_0 / dx$),
+the effective stiffness is lower; stability is not problematic.
+
+\subsection{Step 6: Replacing the Coupler Model}
+
+\begin{lstlisting}[language=C++, caption=Replace ComputeCouplerForces with JointCoupling]
+void ComputeRRSJointForces()
+{
+    int N = Cars.Count;
+    for (int i = 0; i < N - 1; i++)
+    {
+        float ds = Cars[i].CouplerSlackM;   // relative displacement
+        float dv = Cars[i].SpeedMpS - Cars[i+1].SpeedMpS;
+
+        // Parameters from JointCouplingSA3 configuration
+        float delta = 0.011f;  // m
+        float c = 2.0e7f;      // N/m (draft gear stiffness)
+        float lambda = 0.09f;  // m (draft gear travel)
+        float f = 0.6f;        // friction coefficient
+        float ck = 5.0e8f;     // N/m (structural stiffness)
+        float fk = 0.5f;       // plastic loss coefficient
+        float T0 = 5000f;      // N (SA-3 pre-tension)
+
+        // SA-3 force model (asymmetric slack [-delta, 0])
+        float x1 = RRSMath.DeadZone(ds, -delta, 0);
+        float dx_t0 = T0 / ck;
+        float x_t0 = RRSMath.Clamp(x1, -dx_t0, dx_t0);
+        float F_t0 = ck * x_t0;
+        float x2 = RRSMath.DeadZone(x1, -dx_t0, dx_t0);
+        float xc = RRSMath.Clamp(x2, -2*lambda, 2*lambda);
+        float Fc = c * xc;
+        float Ff = RRSMath.FricForce(Math.Abs(xc) * c * f, dv);
+        float x3 = RRSMath.DeadZone(x2, -2*lambda, 2*lambda);
+        float Fck = ck * x3;
+        float Ffk = RRSMath.FricForce(Math.Abs(x3) * ck * fk, dv);
+        float Fi = F_t0 + Fc + Ff + Fck + Ffk;
+
+        // Apply to both cars (Newton's 3rd law)
+        Cars[i].CouplerForceU = Fi;       // + on leading car
+        Cars[i+1].CouplerForceU = -Fi;    // - on trailing car
+    }
+
+    // Add coupler forces to TotalForceN
+    for (int i = 0; i < N; i++)
+    {
+        if (i > 0)     Cars[i].TotalForceN += Cars[i-1].CouplerForceU;
+        if (i < N - 1) Cars[i].TotalForceN -= Cars[i].CouplerForceU;
+    }
+}
+\end{lstlisting}
+
+\subsection{Step 7: Running Resistance (MPS Formulas)}
+
+OR uses the Davis equation $F = A + Bv + Cv^2$. Replace with MPS formulas:
+
+\[
+W = M \cdot \left[ \frac{b_0 + b_1/q}{1000}g
++ \frac{b_2/q}{1000}g\cdot kmh\cdot |v|
++ \frac{b_3/q}{1000}g\cdot kmh^2\cdot v^2
++ \frac{700\cdot g}{1000}\cdot |k| \right]
+\]
+
+where $q = M / (1000 \cdot num\_axes)$ is the axle load in tonnes.
+
+\begin{lstlisting}[language=C++, caption=MPS running resistance]
+float MPSResistance(float speedMpS, float massKg, int numAxles,
+    float curvatureRad, float b0, float b1, float b2, float b3)
+{
+    float q = massKg / (1000f * numAxles);
+    float g = 9.81f;
+    float kmh = 3.6f;
+    float V = Math.Abs(speedMpS);
+
+    float W0 = (b0 + b1 / q) / 1000f * g;
+    float W1 = (b2 / q) / 1000f * g * kmh;
+    float W2 = (b3 / q) / 1000f * g * kmh * kmh;
+    float W3 = 700f * g / 1000f;
+
+    return massKg * (W0 + W1 * V + W2 * speedMpS * speedMpS
+                     + W3 * Math.Abs(curvatureRad));
+}
+\end{lstlisting}
+
+Default coefficients: $b_0=0.7$, $b_1=8.0$, $b_2=0.08$, $b_3=0.002$.
+These should be configurable in the wagon file.
+
+\subsection{Step 8: Wheel-Rail Adhesion}
+
+\subsubsection{Adhesion Coefficient}
+
+\[
+\psi(V) = a + \frac{b}{c + d \cdot V} + e \cdot V
+\]
+
+Defaults: $a=0$, $b=30$, $c=100$, $d=1$, $e=0$, giving $\psi(0)=0.30$.
+
+\subsubsection{Slip Degradation}
+
+\[
+\psi_{red}(|s|) = \frac{\psi}{1 + \tanh(|s|)}
+\]
+
+\begin{lstlisting}[language=C++, caption=RRS adhesion model]
+float RRSAdhesion(float speedMpS)
+{
+    float Vkmh = Math.Abs(speedMpS) * 3.6f;
+    return 0f + 30f / (100f + 1f * Vkmh) + 0f * Vkmh;
+}
+
+float AdhesionReducedBySlip(float psi, float slipSpeed)
+{
+    return psi / (1f + (float)Math.Tanh(Math.Abs(slipSpeed)));
+}
+
+// In the force computation:
+float psi = RRSAdhesion(trainSpeedMpS);
+float slipSpeed = wheelSpeedMpS - trainSpeedMpS;
+float psiRed = AdhesionReducedBySlip(psi, slipSpeed);
+float maxAdhesiveForce = psiRed * axleLoadN;
+\end{lstlisting}
+
+\subsection{Eliminating the ``Last-Car Reference''}
+
+OR positions cars from the last car backward:
+
+\begin{lstlisting}[language=C++]
+// OR: travel from last car
+RearTDBTraveller.Move(LastCar.SpeedMpS * elapsedTime);
+for (int i = Cars.Count-1; i >= 0; i--)
+    Cars[i].WorldPosition = RearTDBTraveller - slack[i] - length[i];
+\end{lstlisting}
+
+With RRS, each car has its own coordinate from the ODE:
+
+\begin{lstlisting}[language=C++]
+// RRS: independent car positions
+float minX = float.MaxValue, maxX = float.MinValue;
+for (int i = 0; i < Cars.Count; i++)
+{
+    // X_i is integrated from the ODE
+    Cars[i].WorldPosition.X += Cars[i].SpeedMpS * elapsedTime;
+    minX = Math.Min(minX, Cars[i].WorldPosition.X);
+    maxX = Math.Max(maxX, Cars[i].WorldPosition.X);
+}
+FrontTDBTraveller.Move(maxX - _prevFrontX);
+RearTDBTraveller.Move(minX - _prevRearX);
+_prevFrontX = maxX;
+_prevRearX = minX;
+\end{lstlisting}
+
+\subsection{Start-of-Motion (Stiction)}
+
+RRS uses a simpler stiction model than OR's complex block-start logic:
+
+\begin{lstlisting}[language=C++]
+float ComputeStictionForce(float v, float forceActive, float resistance)
+{
+    if (Math.Abs(v) < 1e-10f)
+    {
+        if (forceActive > 0) return Math.Min(forceActive, resistance);
+        if (forceActive < 0) return Math.Max(forceActive, -resistance);
+        return 0;
+    }
+    return (v > 0) ? resistance : -resistance;
+}
+\end{lstlisting}
+
+% ==============================================================================
+\section{Validation Criteria}
+% ==============================================================================
+
+After implementing each step, the following tests should pass:
+
+\subsection{Brake Subsystem}
 
 \[
 \begin{array}{|l|l|l|}
 \hline
-\textbf{RRS Component} & \textbf{OR Component} & \textbf{Status} \\
+\textbf{Test} & \textbf{Condition} & \textbf{Tolerance} \\
 \hline
-\texttt{Train} & \texttt{Train} & Equivalent \\
-\hline
-\texttt{Vehicle} & \texttt{TrainCar} + \texttt{MSTSWagon} & Extend with DOF \\
-\hline
-\texttt{JointCoupling} / \texttt{JointCouplingSA3} & \texttt{ComputeCouplerForces()} & Replace SLAE \\
-\hline
-\texttt{Coupling} / \texttt{CouplingSA3} & Not present & Add as device \\
-\hline
-\texttt{Physics.fricForce()} & Not present & Add as static \\
-\hline
-\texttt{mainResist()} & Davis equations (MSTSWagon) & Replace formula \\
-\hline
-\texttt{wheelrailFriction()} & Curtius-Kniffler / Polach & Replace formula \\
-\hline
-\texttt{Solver} (RKF5) & Explicit Euler (implicit) & Add RKF5 \\
+BP full-service reduction & $\Delta P_{BP} = -0.12$~MPa in 6~s & $\pm 0.01$~MPa/s \\
+BC pressure rise & $P_{BC}$ reaches 0.35~MPa in 4--6~s (freight) & $\pm 1$~s \\
+Emergency reduction & $\Delta P_{BP} \ge -0.08$~MPa/s &  \\
+Release (BP recharge) & $P_{BP}$ 0.28 $\to$ 0.50~MPa in 8--12~s & $\pm 2$~s \\
+Propagation time & Last car sees BP drop within 3--6~s/100 axles &  \\
+SR charging & $P_{SR}$ reaches 0.50~MPa within 60~s of charging & $\pm 10$~s \\
 \hline
 \end{array}
 \]
 
-\subsection{Step 1: Replacing the Coupler Model}
-
-\subsubsection{OR Current: SLAE Solution}
-
-In \texttt{Train.ComputeCouplerForces()} and \texttt{AddCouplerImpulseForces()}:
-\[
-A_i F_{i-1} + B_i F_i + C_i F_{i+1} = R_i
-\]
-
-This system is solved by the Thomas algorithm. The forces ensure that
-adjacent cars have equal accelerations when the slack is taken up.
-
-\subsubsection{RRS Target: Direct Force Calculation}
-
-Replace the SLAE with the RRS joint model. In each physics step, before
-updating speeds:
-\begin{lstlisting}[language=C++, caption=JointCoupling force calculation]
-for (int i = 0; i < Cars.Count - 1; i++)
-{
-    // Relative position and velocity of the two coupler halves
-    float ds = Cars[i].CouplerCoordM - Cars[i+1].CouplerCoordM;
-    float dv = Cars[i].SpeedMpS - Cars[i+1].SpeedMpS;
-
-    // JointCoupling force (SA-3 variant)
-    float x = dead_zone(ds, -delta/2, delta/2);
-    float x_c = Clamp(x, -2*lambda, 2*lambda);
-    float F_c = c * x_c;
-    float F_f = fricForce(Math.Abs(x_c) * c * f, dv);
-    float x_ck = dead_zone(x_c, -2*lambda, 2*lambda);
-    float F_ck = ck * x_ck;
-    float F_fk = fricForce(Math.Abs(x) * ck * fk, dv);
-    float couplerForce = F_c + F_f + F_ck + F_fk;  // + F_t0 for SA-3
-
-    // Apply force to both cars (equal and opposite)
-    Cars[i].CouplerForceU = couplerForce;   // + on leading car
-    Cars[i+1].CouplerForceU = -couplerForce; // - on trailing car
-}
-\end{lstlisting}
-
-\subsubsection{The fricForce Function}
-
-Add to OR's utility class:
-\begin{lstlisting}[language=C++]
-public static float fricForce(float Fmax, float v)
-{
-    if (Math.Abs(v) < 1e-10f) return 0;
-    return Fmax * (float)Math.Tanh(100.0f * v);
-}
-\end{lstlisting}
-
-\subsubsection{Coupler Slack Update}
-
-Keep OR's existing \texttt{UpdateCouplerSlack()} but change to:
-\begin{lstlisting}[language=C++]
-float ds_dot = Cars[i].SpeedMpS - Cars[i+1].SpeedMpS;
-Cars[i].CouplerSlackM += ds_dot * elapsedClockSeconds;
-// Slack is computed from the joint model: dead_zone handles it
-// No need for OR's zone-based limiting
-\end{lstlisting}
-
-\subsubsection{Removing the SLAE}
-
-\texttt{ComputeCouplerForces()}, \texttt{AddCouplerImpulseForces()},
-\texttt{SetupCouplerForceEquations()}, \texttt{SolveCouplerForceEquations()},
-\texttt{FixCouplerForceEquations()} --- all are replaced by the single
-loop above.
-
-\subsection{Step 2: Vehicle Dynamics --- Body ODE}
-
-\subsubsection{OR Current}
-
-Each car has \texttt{SpeedMpS} integrated as:
-\[
-v_i^{n+1} = v_i^n + \frac{F_{total,i}}{m_i} \cdot \Delta t
-\]
-
-\subsubsection{RRS Target: Force Accounting}
-
-The RRS vehicle equation uses:
-\[
-M_i \dot{v}_i = F_{wheels,i} + F_{fwd,i} - F_{bwd,i} - F_{g,i} - W_i - F_{react,i}
-\]
-
-This replaces OR's \texttt{TotalForceN} computation. The new force order:
-\begin{lstlisting}[language=C++]
-void ComputeVehicleForces(int i)
-{
-    TrainCar car = Cars[i];
-
-    // 1. Wheelset forces (see Step 5)
-    float F_wheels = ComputeWheelsetForces(i);
-
-    // 2. Coupler forces (already computed above)
-    //    car.CouplerForceF = force from forward joint
-    //    car.CouplerForceR = force from rear joint
-
-    // 3. Grade force (OR's GravityForceN)
-    float F_g = car.MassKG * 9.81f * sin(gradeRad);
-
-    // 4. Main resistance (replace OR's Davis)
-    float W = MainResist(car.SpeedMpS, car.MassKG, car.NumAxles);
-
-    // 5. Reactive force (stiction when stopped)
-    float F_react = ComputeReactiveForce(car.SpeedMpS, F_wheels,
-                                         W, car.CouplerForceF, car.CouplerForceR);
-
-    // 6. Total force
-    car.TotalForceN = F_wheels + car.CouplerForceF - car.CouplerForceR
-                      - F_g - W - F_react;
-}
-\end{lstlisting}
-
-\subsection{Step 3: Running Resistance --- MPS Formulas}
-
-Replace OR's Davis equations with RRS's MPS empirical formulas:
-
-\begin{lstlisting}[language=C++, caption=MPS running resistance]
-float MainResist(float speedMpS, float massKg, int numAxles)
-{
-    float V = Math.Abs(speedMpS) * 3.6f;  // km/h
-    float q = massKg / (1000f * numAxles); // tonnes per axle
-
-    float b0 = 0.7f, b1 = 8.0f, b2 = 0.08f, b3 = 0.002f;
-
-    float W0 = (b0 + b1 / q) / 1000f * 9.81f;
-    float W1 = (b2 / q) / 1000f * 9.81f * 3.6f;
-    float W2 = (b3 / q) / 1000f * 9.81f * 3.6f * 3.6f;
-    float W3 = 700f * 9.81f / 1000f;
-
-    float W = W0 + W1 * Math.Abs(speedMpS)
-              + W2 * speedMpS * speedMpS
-              + W3 * Math.Abs(curvatureRad);
-
-    return massKg * W;
-}
-\end{lstlisting}
-
-The coefficients $b_0$, $b_1$, $b_2$, $b_3$ should be configurable per
-vehicle type (stored in the .eng/.wag file as a new \texttt{ORTSMainResist}
-section or extracted from the existing \texttt{WagonFriction} parameters).
-
-\subsection{Step 4: Wheel-Rail Adhesion}
-
-Replace OR's Curtius-Kniffler / Polach / Pacha in the locomotive with
-RRS's speed-dependent formula:
-
-\begin{lstlisting}[language=C++, caption=RRS adhesion coefficient]
-float WheelRailAdhesion(float speedMpS)
-{
-    float V = Math.Abs(speedMpS) * 3.6f;  // km/h
-    float a = 0f, b = 30f, c = 100f, d = 1f, e = 0f;
-    return a + b / (c + d * V) + e * V;
-}
-\end{lstlisting}
-
-With slip reduction (add to the adhesion calculation):
-\begin{lstlisting}[language=C++]
-float slipSpeed = axleSpeedMpS - trainSpeedMpS;
-float psi = WheelRailAdhesion(trainSpeedMpS);
-float psiReduced = psi / (1 + (float)Math.Tanh(slipSpeed));
-float adhesiveForce = psiReduced * axleLoadN;
-\end{lstlisting}
-
-This applies to both traction (locomotive) and braking (all vehicles).
-
-\subsection{Step 5: Wheelset Dynamics}
-
-\subsubsection{OR Current}
-
-The wheelset is modelled in \texttt{Axle.cs} with a separate RK4 integrator
-for the wheel angular velocity. The axle force is computed from the
-Polach/Pacha characteristic.
-
-\subsubsection{RRS Target: Slip-Based ODE}
-
-RRS adds an explicit slip velocity calculation and caps the friction torque
-based on the maximum possible change in slip over one time step. The wheelset
-angular acceleration equation is:
+\subsection{Longitudinal Dynamics}
 
 \[
-\dot{\omega}_j = \frac{\tau_{a,j} - \tau_{r,j} - \tau_{f,j}}{J_j}
-\]
-
-Implement as:
-\begin{lstlisting}[language=C++, caption=RRS wheelset ODE step]
-void UpdateWheelset(int carIdx, int axleIdx, float dt)
-{
-    TrainCar car = Cars[carIdx];
-    float v = car.SpeedMpS;
-    float w = car.WheelOmega[axleIdx];
-    float rk = car.WheelRadiusM;
-
-    float slip = w * rk - v;
-    float tau_a = car.WheelActiveTorque[axleIdx];  // traction/braking torque
-    float tau_f_pot = WheelRailAdhesion(v) * car.AxleLoadN[axleIdx] * rk;
-
-    // Cap friction torque by possible slip change
-    float dSlipMax = tau_f_pot / car.AxleInertia[axleIdx] * dt;
-    float tau_f = (Math.Abs(slip) >= dSlipMax)
-        ? tau_f_pot * Math.Sign(slip)
-        : (Math.Abs(slip) / dSlipMax) * tau_f_pot * Math.Sign(slip);
-
-    // Wheelset angular acceleration
-    float dw = (tau_a - tau_f) / car.AxleInertia[axleIdx];
-    car.WheelOmega[axleIdx] += dw * dt;
-
-    // Force from wheelset to vehicle body
-    car.WheelsetForceN += tau_f / rk;
-}
-\end{lstlisting}
-
-New fields required in \texttt{TrainCar}:
-\begin{lstlisting}[language=C++]
-public float[] WheelOmega;        // angular velocities
-public float[] WheelActiveTorque; // applied torque per axle
-public float[] AxleLoadN;         // vertical load per axle
-public float[] AxleInertia;       // moment of inertia per axle
-public float WheelRadiusM;        // wheel radius
-public float WheelsetForceN;      // sum of wheel forces on body
-\end{lstlisting}
-
-\subsection{Step 6: Start-of-Motion (Stiction) Logic}
-
-RRS handles zero-speed stiction differently from OR:
-
-\begin{lstlisting}[language=C++, caption=RRS stiction logic]
-float ComputeReactiveForce(float v, float force_a,
-    float resistance, float F_fwd, float F_bwd)
-{
-    float pfwd = resistance + F_r_fwd;  // forward reactive limit
-    float pbwd = resistance + F_r_bwd;  // backward reactive limit
-
-    if (Math.Abs(v) < 1e-10f)
-    {
-        if (force_a > 0) return Math.Min(force_a, pfwd);
-        if (force_a < 0) return Math.Max(force_a, -pbwd);
-        return 0;
-    }
-    return (v > 0) ? pfwd : -pbwd;
-}
-\end{lstlisting}
-
-This replaces OR's complex start-of-motion logic in
-\texttt{UpdateCarSpeeds()} (lines 5837--5941).
-
-\subsection{Eliminating OR's ``Last-Car Reference''}
-
-OR positions all cars by computing travel from the \textbf{last car}:
-\begin{lstlisting}[language=C++]
-// OR: travel from last car
-RearTDBTraveller.Move(LastCar.SpeedMpS * elapsedTime);
-for (int i = Cars.Count - 1; i >= 0; i--)
-    Cars[i].Position = RearTDBTraveller - slack - length;
-\end{lstlisting}
-
-With RRS's independent-vehicle dynamics, each car's position is computed
-from its own state variable. The train's front/rear travellers should be
-computed after the ODE step:
-\begin{lstlisting}[language=C++]
-// RRS: each car has its own coordinate X_i
-float minX = float.MaxValue, maxX = float.MinValue;
-for (int i = 0; i < Cars.Count; i++)
-{
-    Cars[i].PositionM += Cars[i].SpeedMpS * elapsedTime;
-    minX = Math.Min(minX, Cars[i].PositionM);
-    maxX = Math.Max(maxX, Cars[i].PositionM);
-}
-FrontTDBTraveller.Move(maxX - previousFrontX);
-RearTDBTraveller.Move(minX - previousRearX);
-\end{lstlisting}
-
-This aligns with RRS's ``no reference to head or tail'' principle.
-
-% ==============================================================================
-\section{Adding the RKF5 Solver to OR}
-% ==============================================================================
-
-\subsection{Why RKF5}
-
-The pneumatic subsystem (VR-483 with $V_{KDR} = 5\times10^{-4}$~m$^3$) is
-moderately stiff. RKF5 with adaptive step handles this efficiently. OR's
-existing explicit Euler would require $\Delta t \le 0.0005$~s for stability,
-which is 2000 steps per second.
-
-\subsection{Implementation}
-
-Add a new static utility class to OR:
-\begin{lstlisting}[language=C++, caption=RKF5 solver implementation]
-public static class RKF5Solver
-{
-    // Butcher tableau coefficients (Fehlberg 5(4))
-    const double b21 = 1.0/4.0;
-    const double b31 = 3.0/32.0, b32 = 9.0/32.0;
-    // ... all 30 coefficients from RRS rkf5.h
-
-    public static bool Step(
-        Func<double[], double[], double, double> deriv,
-        double[] y, double[] dydt, ref double t,
-        ref double dt, double maxStep, double localErr)
-    {
-        double[] k1 = dydt;
-        // ... compute k2..k6
-        // Adaptive step control
-        double delta = ComputeMaxError(k1, k2, k3, k4, k5, k6);
-        if (delta >= localErr)
-            dt /= 2;  // reject, reduce step
-        else if (delta <= localErr / 32)
-            dt = Math.Min(dt * 2, maxStep);  // increase step
-        return true;
-    }
-}
-\end{lstlisting}
-
-The \texttt{deriv} callback assembles and evaluates all system equations:
-\begin{lstlisting}[language=C++]
-void TrainSystemDerivative(double[] Y, double[] dYdt, double t)
-{
-    UnpackState(Y, out P_BC, out P_SR, out P_RK, /*...*/);
-    ComputeVR483Flows(/*...*/);
-    ComputeCouplerForces(/*...*/);
-    // dYdt[i] = ... for all state variables
-}
-\end{lstlisting}
-
-% ==============================================================================
-\section{Summary of Required Code Changes}
-% ==============================================================================
-
-\subsection{New Files to Add}
-
-\[
-\begin{array}{|l|l|}
+\begin{array}{|l|l|l|}
 \hline
-\textbf{File} & \textbf{Contents} \\
+\textbf{Test} & \textbf{Condition} & \textbf{Tolerance} \\
 \hline
-\texttt{Source/ORTS.Common/MathFuncs.cs} & $hs_p$, $hs_n$, $pf$, $nf$, $dead\_zone$, $fricForce$ \\
-\hline
-\texttt{Source/ORTS.Common/RKF5Solver.cs} & RKF5 adaptive solver \\
-\hline
-\texttt{Source/Simulation/Brakes/VR483.cs} & VR-483 ODE (3-chamber + 18 flows) \\
-\hline
-\texttt{Source/Simulation/Brakes/VR242.cs} & VR-242 ODE (accelerating chamber) \\
-\hline
-\texttt{Source/Simulation/Brakes/VR292.cs} & VR-292 ODE (spool valves) \\
-\hline
-\texttt{Source/Simulation/Brakes/KRM395.cs} & KRM-395 driver's brake valve \\
-\hline
-\texttt{Source/Simulation/Brakes/KRM130.cs} & KRM-130 driver's brake valve \\
-\hline
-\texttt{Source/Simulation/Brakes/KVT254.cs} & KVT-254 auxiliary brake valve \\
-\hline
-\texttt{Source/Simulation/Brakes/KVT224.cs} & KVT-224 auxiliary brake valve \\
-\hline
-\texttt{Source/Simulation/Brakes/BrakeMech.cs} & Brake cylinder + shoe force ($\varphi(K,V)$) \\
-\hline
-\texttt{Source/Simulation/Brakes/PneumoRelay.cs} & Relay valve \\
-\hline
-\texttt{Source/Simulation/Brakes/PneumoReducer.cs} & Pressure reducing valve \\
-\hline
-\texttt{Source/Simulation/Brakes/JointCoupling.cs} & Basic coupler model \\
-\hline
-\texttt{Source/Simulation/Brakes/JointCouplingSA3.cs} & SA-3 coupler model \\
+Constant speed on grade & $v = 60$~km/h, $i = 5$\permille, $W = $ Davis/MPS & $\pm 2$~km/h \\
+Coupler force at start & Max coupler force $< 1.5\times10^6$~N (SA-3 limit) &  \\
+Brake force vs.\ speed & $B(V)$ matches MPS shoe formula & $\pm 10\%$ \\
+Wheelslip recovery & After $s=0.5$, adhesion recovers within 2~s &  \\
+Natural period & Freight train oscillation period $\approx 0.2$--0.5~s &  \\
 \hline
 \end{array}
 \]
 
-\subsection{Existing Files to Modify}
+\subsection{Qualitative Behaviour}
 
-\[
-\begin{array}{|l|l|}
-\hline
-\textbf{File} & \textbf{Changes} \\
-\hline
-\texttt{Train.cs} & Replace \texttt{ComputeCouplerForces()}/\texttt{AddCouplerImpulseForces()}\\
-& with JointCoupling loop; update \texttt{UpdateCarSpeeds()};\\
-& update \texttt{CalculatePositionOfCars()} \\
-\hline
-\texttt{TrainCar.cs} & Add fields: \texttt{P\_RK}, \texttt{P\_ZK}, \texttt{P\_KDR}, \texttt{P\_SR},\\
-& \texttt{P\_BC}, \texttt{WheelOmega[]}, \texttt{AxleLoadN[]}, \texttt{WheelsetForceN} \\
-\hline
-\texttt{MSTSWagon.cs} & Replace \texttt{UpdateTrainBaseResistance()} with MPS formula;\\
-& replace \texttt{BrakeSystem.Update()} call with RRS ODE call \\
-\hline
-\texttt{MSTSLocomotive.cs} & Replace adhesion calculation (\texttt{UpdateAdhesion()}) \\
-\hline
-\texttt{AirSinglePipe.cs} & Replace entire class body with RRS component calls;\\
-& or create new \texttt{RRSBrakeSystem} and switch to it \\
-\hline
-\texttt{MSTSBrakeController.cs} & Replace EQ pressure ramping with KRM-395/130 ODE \\
-\hline
-\texttt{Axle.cs} & Optionally replace Polach/Pacha with RRS slip-based model \\
-\hline
-\end{array}
-\]
-
-\subsection{Configuration File Changes}
-
-New sections for \texttt{.eng} and \texttt{.wag} files:
-
-\begin{lstlisting}[language=XML, caption=New brake config section]
-ORTSBrakeSystem (
-    Type ( "rrs_air_single_pipe" )
-    AirDistributor ( "vr483" )
-    BrakeValve ( "krm395" )
-    LocoBrakeValve ( "kvt254" )
-    AuxResVolumeM3 ( 0.078 )
-    BrakeCylinder (
-        DiameterM ( 0.356 )
-        StrokeM ( 0.085 )
-        Count ( 1 )
-    )
-    ShoeType ( "composite" )
-    ShoeMaxForceKN ( 29.4 )
-)
-\end{lstlisting}
-
-\begin{lstlisting}[language=XML, caption=New resistance config section]
-ORTSMainResist (
-    b0 ( 0.7 )
-    b1 ( 8.0 )
-    b2 ( 0.08 )
-    b3 ( 0.002 )
-)
-\end{lstlisting}
-
-\subsection{Incremental Implementation Order}
-
-\begin{enumerate}
-    \item Add \texttt{MathFuncs.cs} (low risk, no side effects)
-    \item Add \texttt{BrakeMech.cs} with OR's existing brake cylinder data
-    \item Replace BP propagation in \texttt{PropagateBrakeLinePressures()}
-    \item Add \texttt{KRM395.cs}, replace \texttt{MSTSBrakeController.UpdatePressure()}
-    \item Add \texttt{VR483.cs}, replace \texttt{AirSinglePipe.Update()} triple-valve logic
-    \item Add \texttt{JointCoupling.cs}, replace \texttt{ComputeCouplerForces()}
-    \item Add MPS resistance, replace Davis in \texttt{MSTSWagon.UpdateTrainBaseResistance()}
-    \item Add RRS adhesion, replace Curtius-Kniffler/Polach
-    \item Add wheelset ODE (parallel to existing OR axle model)
-    \item Add RKF5 solver, gradually switch subsystems to adaptive stepping
-\end{enumerate}
-
-Steps 1--5 can be done independently and tested in isolation. Steps 6--8
-are interdependent with the longitudinal dynamics. Steps 9--10 are
-optimisations.
+\begin{itemize}
+    \item A 60-axle freight train should ``stretch'' on startup --- rear cars
+          begin moving with a perceptible delay.
+    \item An emergency brake application propagates from front to rear with
+          visible sequential deceleration.
+    \item Release after a service brake application shows SR recharging
+          through BP with the correct time constant.
+\end{itemize}
 
 % ==============================================================================
 \section{Calibration Notes}
 % ==============================================================================
 
-All conductance coefficients ($k$, $K$, $A$) in the RRS model are calibrated
-parameters that absorb the $RT/V$ factor from the ideal gas law. When adapting
-for OR:
+All conductance coefficients $k$ are calibrated parameters that absorb
+$RT/V$ from the ideal gas law. To adapt for a different valve:
 
 \begin{enumerate}
-    \item \textbf{Measure or estimate chamber volumes} from the target vehicle.
-          For Russian wagons: $V_{SR} \approx 0.078$~m$^3$ (type R-7-135, etc.),
-          $V_{BP} \approx 0.014$~m$^3$ per car.
-    \item \textbf{Tune the charge/discharge coefficients} to match the target
-          valve's timing. Start with RRS defaults and multiply by
-          $(A_{new}/A_{ref})^2$ where $A$ is the equivalent orifice diameter.
-    \item \textbf{BP propagation speed} is set by the hose conductance
-          $k_{pipe}$. For Russian equipment, $\sim$300~m/s propagation requires
-          $k_{pipe} \approx 10^{-5}$~m$^3$/(s$\cdot$Pa) per car.
-    \item \textbf{For non-Russian valves} (Westinghouse, Knorr): use the
-          VR-242 model as a starting point (single accelerating chamber),
-          tune the six $K$ coefficients to match the valve's characteristic
-          curves from the manufacturer's documentation.
+    \item \textbf{Chamber volumes}: from manufacturer drawings.
+          Russian defaults: $V_{SR}=0.078$, $V_{BC}=0.005$, $V_{BP}=0.014$~m$^3$.
+    \item \textbf{Charge/discharge rates}: measure the time from 10\% to 90\%
+          of final pressure. The time constant $\tau \approx V/k$.
+          Scale $k_{new} = k_{ref} \cdot A_{new}/A_{ref}$ where $A$ is the
+          equivalent orifice area.
+    \item \textbf{BP propagation}: set $k_{pipe}$ to match measured wave speed.
+          $c_{eff} \approx \sqrt{k_{pipe} L / V_{BP}}$; for $c=300$~m/s,
+          $k_{pipe} \approx 10^{-5}$~m$^3$/(s$\cdot$MPa) per car.
+    \item \textbf{For non-Russian valves (Westinghouse, Knorr)}: start with
+          the VR-242 model (single accelerating chamber), tune the six $K$
+          coefficients to the manufacturer's characteristic curves.
 \end{enumerate}
 
 % ==============================================================================
-\subsection*{Version History}
+\section{Summary of Required File Changes}
+% ==============================================================================
+
+\[
+\begin{array}{|l|l|l|}
+\hline
+\textbf{File} & \textbf{Change} & \textbf{Section} \\
+\hline
+\texttt{Train.cs} & Replace coupler SLAE with JointCoupling & 4.6 \\
+ & Replace \texttt{UpdateCarSpeeds()} stiction logic & 4.9 \\
+ & Replace \texttt{CalculatePositionOfCars()} & 4.8 \\
+\hline
+\texttt{TrainCar.cs} & Add fields: $P_{RK}, P_{ZK}, P_{KDR}, P_{SR}, P_{BC}, P_{ER}$ & 2.3 \\
+ & Add fields: $WheelOmega$, $AxleLoad$, $WheelsetForce$ & 4.5 \\
+\hline
+\texttt{MSTSWagon.cs} & Replace \texttt{UpdateTrainBaseResistance()} with MPS & 4.7 \\
+ & Replace \texttt{BrakeSystem.Update()} call & 2.6 \\
+\hline
+\texttt{MSTSLocomotive.cs} & Replace \texttt{UpdateAdhesion()} with RRS model & 4.8 \\
+\hline
+\texttt{AirSinglePipe.cs} & Replace entire class with \texttt{RRSBrakeSystem} & 2.2--2.5 \\
+\hline
+\texttt{MSTSBrakeController.cs} & Replace EQ ramping with KRM-395 ODE call & 2.4 \\
+\hline
+\texttt{New: RRSMath.cs} & Add $HS_p$, $HS_n$, $PF$, $DeadZone$, $FricForce$ & 2.5 \\
+\hline
+\end{array}
+\]
+
+% ==============================================================================
+\section*{Version History}
 \addcontentsline{toc}{section}{Version History}
 
 \begin{tabular}{|l|l|l|}
 \hline
 \textbf{Date} & \textbf{Version} & \textbf{Notes} \\
 \hline
-December 2026 & 1.0 & Initial release \\
+December 2026 & 2.0 & Complete rewrite: unified unit convention (MPa / PSI at boundary), \\
+ & & VR-483 flow table with 15 numbered equations, all coefficients \\
+ & & defined with default values, validation criteria table, \\
+ & & stability analysis for direct coupler model, glossary added \\
 \hline
 \end{tabular}
-
-% ==============================================================================
-\appendix
-\section{Complete Pseudo-Code for the RRSBrakeSystem Drop-In}
-% ==============================================================================
-
-This appendix provides the \textbf{complete skeleton} of the new
-\texttt{RRSBrakeSystem} class, which replaces \texttt{AirSinglePipe}
-and \texttt{MSTSBrakeSystem}. It implements the VR-483 air distributor
-together with the KRM-395/130 driver's valve and the RRS brake cylinder.
-
-\newpage
-\begin{lstlisting}[language=C++, caption=RRSBrakeSystem.cs -- complete skeleton]
-using System;
-using Orts.Common;
-using Orts.Simulation.RollingStocks;
-
-namespace Orts.Simulation.RollingStocks.SubSystems.Brakes
-{
-    public class RRSBrakeSystem : BrakeSystem
-    {
-        // -------- State variables (pressures in MPa) --------
-        public float P_BC, P_SR, P_RK, P_ZK, P_KDR, P_UK, P_ER;
-
-        // -------- Configuration (from .eng/.wag) --------
-        public string DistributorType = "vr483";
-        public string BrakeValveType = "krm395";
-        public string LocoBrakeValveType = "kvt254";
-
-        // Volumes (m3)
-        public float V_BC = 0.005f, V_SR = 0.078f, V_RK = 0.006f;
-        public float V_ZK = 0.0045f, V_KDR = 0.0005f, V_UK = 0.002f, V_ER = 0.012f;
-
-        // Brake cylinder
-        public float CylDiamM = 0.356f, CylStrokeM = 0.085f;
-        public int CylCount = 1;
-        public float p_begin = 0.02f, p_end = 0.04f, p_max = 0.4f;
-        public float K_max_tf = 3.0f;
-        public string ShoeType = "composite";
-
-        // VR-483 coefficients (15 each)
-        private float[] k = new float[15];
-        private float[] p_thr = new float[15];
-        private float[] A_c = new float[15];
-        public int SwitchProfile = 1, SwitchPayload = 2;
-
-        // KRM-395 coefficients
-        private float k_leak_ER = 1.0e-6f, k_charge = 1.0e-3f, k_stab = 4.0e-6f;
-        private float k_Va = 1.0e-4f, k_V = 1.0e-3f, k_VI = 1.5e-3f;
-        private float A_eq = 0.8f, K_charge = 1.0e-1f, K_pulse_II = 2.0f;
-        private float K_feed = 4.0e-2f, K_atm = 1.5e-2f, K_VI = 8.0e-2f;
-        private float P0 = 0.5f;
-
-        // KVT-254 state
-        private float P_P1, P_P3, is_release;
-        private float V1 = 0.001f, V3 = 0.0003f;
-        private float p_sw = 0.05f, p_pulse = 0.45f;
-        private float k1=0.1f, k2=0.5f, K1=0.01f, K2=0.01f, K3=0.001f, K4=0.001f, K5=0.001f;
-
-        // KRM output to propagation
-        public float KrmBPFlow { get; private set; }
-        // VR output to propagation
-        public float VrBPFlow { get; private set; }
-
-        // Handle (set by controller)
-        public int HandlePos { get; set; }
-        public float LocoBrakePos { get; set; }
-        public float P_FL { get; set; }
-
-        public override void Initialize(bool handbrakeOn, float maxPressurePSI,
-            float fullServPressurePSI, bool immediateRelease)
-        {
-            P_BC = P_RK = P_ZK = P_KDR = P_UK = 0;
-            P_ER = P_SR = P0;
-        }
-
-        public override void Update(float elapsedClockSeconds)
-        {
-            float maxDt = 0.001f;
-            int n = (int)Math.Ceiling(elapsedClockSeconds / maxDt);
-            float dt = elapsedClockSeconds / n;
-            for (int i = 0; i < n; i++)
-            {
-                if (BrakeValveType == "krm395") UpdateKRM395(dt);
-                if (LocoBrakeValveType == "kvt254") UpdateKVT254(dt);
-                if (DistributorType == "vr483") UpdateVR483(dt);
-            }
-            // Brake force
-            Car.BrakeRetardForceN = ComputeBrakeForceN(Car.SpeedMpS);
-        }
-
-        void UpdateKRM395(float dt)
-        {
-            bool pI=(HandlePos==0), pII=(HandlePos==1);
-            bool pVa=(HandlePos==4), pV=(HandlePos==5), pVI=(HandlePos==6);
-            float add_p = (P_FL > P0 && pII && P0 > P_ER)
-                ? (P0 - P_ER) * K_pulse_II : 0;
-            float s1 = A_eq * (P_ER + add_p - BrakeLine1PressurePSI);
-            float Qer = 0;
-            if (pI) Qer += k_charge * (P_FL - P_ER);
-            if (pII) { Qer += Clamp(P0-P_ER,0,k_charge)*(P_FL-P_ER); Qer -= Clamp(P_ER,0,k_stab); }
-            if (pVa) Qer -= k_Va * P_ER;
-            if (pV) Qer -= k_V * P_ER;
-            if (pVI) Qer -= k_VI * P_ER;
-            Qer -= k_leak_ER * P_ER;
-            P_ER += Qer / V_ER * dt;
-            float Qbp = 0;
-            if (pI) Qbp += K_charge * (P_FL - BrakeLine1PressurePSI);
-            if (pII || HandlePos==3 || pVa || pV)
-            {
-                Qbp += Clamp(s1,0,K_feed)*(P_FL-BrakeLine1PressurePSI);
-                Qbp += Clamp(s1,-K_atm,0)*BrakeLine1PressurePSI;
-            }
-            if (pVI) Qbp -= K_VI * BrakeLine1PressurePSI;
-            KrmBPFlow = Qbp;
-        }
-
-        void UpdateKVT254(float dt)
-        {
-            float P_handle = k1 * PF(LocoBrakePos);
-            float P_ur = Math.Max(P_handle, P_P3);
-            float dP = k2 * (P_ur - P_BC);
-            float Qfl = K1 * Clamp(dP,0,1) * PF(P_FL-P_BC);
-            float Qatm = K2 * Clamp(-dP,0,1) * P_BC;
-            float u_sw = (P_IL-P_P1-p_sw > 0) ? 1 : 0;
-            float u_rel = (LocoBrakePos>0?1:0)+is_release;
-            float Qil = K3 * (P_IL-P_P1) * u_sw;
-            float Qp1atm = K4 * P_P1 * u_rel;
-            float Qp1p3 = K5 * (P_P1-P_P3);
-            P_P1 += (Qil - Qp1p3 - Qp1atm) / V1 * dt;
-            P_P3 += Qp1p3 / V3 * dt;
-            P_BC += (Qfl - Qatm) / CylVol() * dt;
-        }
-
-        void UpdateVR483(float dt)
-        {
-            float P_BP = BrakeLine1PressurePSI;
-            float zd = P_BP - P_ZK, zgp = P_RK - P_ZK;
-            float zup = Clamp((zgp-p_thr[0])/(p_thr[1]-p_thr[0]),0,1);
-            float zup_g = PF(zup-(1-SwitchPayload/2f));
-            float P_UP = p_thr[2]+zup*(p_thr[3]-p_thr[2]);
-            float P_UPg = p_thr[4]+zup_g*(p_thr[5]-p_thr[4]);
-            float dPBC = P_UP+P_UPg-P_BC;
-            float kfill = Clamp(A_c[0]*dPBC,0,1);
-            float kempty = Clamp(-A_c[1]*dPBC,0,1);
-            bool flat = (SwitchProfile==1 && P_RK>p_thr[6]);
-            // 18 flows (abbreviated -- full set from RRS doc)
-            float QbpSr = Clamp(A_c[2]*(P_BP-P_SR),0,1)*k[0];
-            float QmcZk = (zd>p_thr[7]?1:0)*Clamp(A_c[3]*(P_BP-P_ZK),-1,1)*(k[1]+k[2]);
-            float QmcZkS = (P_ZK-P_KDR>p_thr[8]?1:0)*Clamp(A_c[4]*(P_BP-P_ZK),-1,1)*k[3];
-            float QzkRk = (zgp<p_thr[9]?1:0)*(P_ZK-P_RK)*k[4];
-            float QzkRkF = (flat?1:0)*(zd>p_thr[10]?1:0)*Clamp(A_c[3]*(P_ZK-P_RK),-1,1)*k[5];
-            float QmcRkF = (flat?1:0)*(zd>p_thr[7]?1:0)*Clamp(A_c[3]*(P_BP-P_RK),-1,1)*(k[5]+k[2]);
-            float QzkKdr = Clamp(A_c[5]*(p_thr[11]-zd),0,1)*(P_ZK-P_BP)*k[6];
-            float QmcKdr = (p_thr[12]>zd?1:0)*Clamp(A_c[6]*(P_BP-P_KDR-p_thr[13]),0,1)*(P_BP-P_KDR)*k[7];
-            float QzkKdrA = Clamp(A_c[7]*(p_thr[14]-zd),0,1)*(P_ZK-P_KDR)*k[8];
-            float QkdrBc = (zgp>p_thr[0]?1:0)*(P_KDR-P_BC)*k[9];
-            float QkdrAtm = (zgp>p_thr[0]?1:0)*P_KDR*k[10];
-            float QkdrAtmA = Math.Min(A_c[8]*(PF(p_thr[12]-zd)+PF(P_KDR-p_thr[15])),1)*P_KDR*k[11];
-            float QbcAtm = Math.Max(kempty,(zgp<p_thr[0]?1:0))*P_BC*k[10];
-            float QsrBcF = kfill * (zgp>p_thr[0]?1:0) * (zgp<p_thr[16]?1:0)*(P_SR-P_BC)*k[12];
-            float QsrBcS = kfill * (zgp>p_thr[16]?1:0)*(P_SR-P_BC)*k[13];
-            // Net rates
-            float QRk = QzkRk + QzkRkF + QmcRkF;
-            float QZk = QmcZk + QmcZkS - QzkRk - QzkRkF - QzkKdr - QzkKdrA;
-            float QKdr = QzkKdr + QmcKdr + QzkKdrA - QkdrAtm - QkdrAtmA - QkdrBc;
-            float QBCn = QkdrBc + QsrBcF + QsrBcS - QbcAtm;
-            float QSRn = QbpSr - QsrBcF - QsrBcS;
-            float QBPn = -QbpSr - QmcZk - QmcZkS - QmcRkF - QmcKdr;
-            // Integrate
-            P_RK += QRk/V_RK*dt; P_ZK += QZk/V_ZK*dt; P_KDR += QKdr/V_KDR*dt;
-            P_BC += (QBCn - 1e-6f*P_BC)/CylVol()*dt;
-            P_SR += (QSRn - 1e-6f*P_SR)/V_SR*dt;
-            VrBPFlow = QBPn;
-        }
-
-        float CylVol() {
-            float S = (float)Math.PI*CylDiamM*CylDiamM/4;
-            float kr = Clamp((P_BC-p_begin)/(p_end-p_begin),0,1);
-            return (1e-3f+S*CylStrokeM*kr)*CylCount;
-        }
-
-        float ComputeBrakeForceN(float v) {
-            float kK = Clamp((P_BC-p_end)/(p_max-p_end),0,1);
-            float Ktf = kK*K_max_tf, Vkmh = Math.Abs(v)*3.6f;
-            float phi = (ShoeType=="iron")
-                ? 0.6f*(16*Ktf+100)*(Vkmh+100)/(80*Ktf+100)/(5*Vkmh+100)
-                : 0.44f*(Ktf+20)*(Vkmh+150)/(4*Ktf+20)/(2*Vkmh+150);
-            return Ktf*phi*9.81f*1000f*2*0.6f;
-        }
-
-        static float Clamp(float x, float lo, float hi) => Math.Max(lo,Math.Min(x,hi));
-        static float PF(float x) => x>0?x:0;
-        static float dead_zone(float x, float lo, float hi) {
-            if(x>hi)return x-hi; if(x<lo)return x-lo; return 0; }
-    }
-}
-\end{lstlisting}
-
-\section{Complete Pseudo-Code for the Modified Propagation}
-
-\begin{lstlisting}[language=C++, caption=Modified BP propagation with RRS model]
-void PropagateRRSBrakeLinePressures(float elapsedClockSeconds)
-{
-    float tFactor = 0.0015f;
-    int nSteps = (int)(elapsedClockSeconds / tFactor) + 1;
-    float dt = elapsedClockSeconds / nSteps;
-
-    // 1. KRM contribution at lead
-    var lead = Cars[0].BrakeSystem as RRSBrakeSystem;
-    if (lead != null && lead.BrakeValveType.StartsWith("krm"))
-    {
-        float dP = lead.KrmBPFlow / Cars[0].BrakePipeVolumeM3 * elapsedClockSeconds;
-        Cars[0].BrakeLine1PressurePSI += dP;
-    }
-
-    // 2. Propagate
-    for (int j = 0; j < nSteps; j++)
-    {
-        for (int i = 0; i < Cars.Count - 1; i++)
-        {
-            var c1 = Cars[i]; var c2 = Cars[i+1];
-            float K = Math.Min(c1.HoseConductance, c2.HoseConductance);
-            float dP = c1.BrakeLine1PressurePSI - c2.BrakeLine1PressurePSI;
-            float Q = K * dP;
-            c1.BrakeLine1PressurePSI -= Q / c1.BrakePipeVolumeM3 * dt;
-            c2.BrakeLine1PressurePSI += Q / c2.BrakePipeVolumeM3 * dt;
-        }
-        // 3. Disconnected ends & VR contributions
-        int N = Cars.Count;
-        for (int i = 0; i < N; i++)
-        {
-            var c = Cars[i];
-            if (i == N-1 && !c.RearBrakeHoseConnected && c.AngleCockBOpen)
-                c.BrakeLine1PressurePSI *= (1 - dt/0.002f);
-            if (i > 0 && !c.FrontBrakeHoseConnected && c.AngleCockAOpen)
-                c.BrakeLine1PressurePSI *= (1 - dt/0.002f);
-            var bs = c.BrakeSystem as RRSBrakeSystem;
-            if (bs != null)
-                c.BrakeLine1PressurePSI += bs.VrBPFlow / c.BrakePipeVolumeM3 * dt;
-        }
-    }
-}
-\end{lstlisting}
-
-\section{Modified physicsUpdate for RRS Couplers}
-
-\begin{lstlisting}[language=C++, caption=Train.physicsUpdate with RRS coupler model]
-void PhysicsUpdateRRS(float elapsedClockSeconds)
-{
-    PropagateRRSBrakeLinePressures(elapsedClockSeconds);
-
-    // Car updates
-    foreach (var c in Cars)
-    {
-        c.MotiveForceN = 0;
-        c.Update(elapsedClockSeconds);
-        c.TotalForceN = c.MotiveForceN + c.GravityForceN;
-    }
-
-    // Coupler forces (RRS JointCouplingSA3)
-    for (int i = 0; i < Cars.Count - 1; i++)
-    {
-        float ds = Cars[i].CouplerSlackM;  // relative displacement
-        float dv = Cars[i].SpeedMpS - Cars[i+1].SpeedMpS;
-        float d = 0.011f, c = 2e7f, lam = 0.09f, fCoeff = 0.6f;
-        float ck = 5e8f, fk = 0.5f, T0 = 5000f;
-        float x1 = dead_zone(ds, -d, 0);
-        float xt0 = Clamp(x1, -T0/ck, T0/ck);
-        float Ft0 = ck * xt0;
-        float x2 = dead_zone(x1, -T0/ck, T0/ck);
-        float xc = Clamp(x2, -2*lam, 2*lam);
-        float F = c*xc + fricForce(Math.Abs(xc)*c*fCoeff, dv);
-        float x3 = dead_zone(x2, -2*lam, 2*lam);
-        F += ck*x3 + fricForce(Math.Abs(x3)*ck*fk, dv) + Ft0;
-        Cars[i].CouplerForceU = F;
-        Cars[i+1].CouplerForceU = -F;
-    }
-
-    // Apply coupler forces
-    for (int i = 0; i < Cars.Count; i++)
-    {
-        if (i > 0) Cars[i].TotalForceN += Cars[i-1].CouplerForceU;
-        if (i < Cars.Count-1) Cars[i].TotalForceN -= Cars[i].CouplerForceU;
-    }
-
-    // Integrate speeds
-    foreach (var c in Cars)
-        c.SpeedMpS += (c.TotalForceN / c.MassKG) * elapsedClockSeconds;
-
-    // Update slack
-    for (int i = 0; i < Cars.Count-1; i++)
-        Cars[i].CouplerSlackM += (Cars[i].SpeedMpS - Cars[i+1].SpeedMpS)
-                                 * elapsedClockSeconds;
-
-    // Update position (each car independent)
-    float mx = float.MinValue, mn = float.MaxValue;
-    for (int i = 0; i < Cars.Count; i++)
-    {
-        mx = Math.Max(mx, Cars[i].WorldPosition.X);
-        mn = Math.Min(mn, Cars[i].WorldPosition.X);
-    }
-    FrontTDBTraveller.Move(mx - prevFrontX);
-    RearTDBTraveller.Move(mn - prevRearX);
-    prevFrontX = mx; prevRearX = mn;
-}
-\end{lstlisting}
 
 \end{document}
