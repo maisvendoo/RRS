@@ -551,6 +551,16 @@ float ComputeBrakeForceN(float speedMpS)
 }
 \end{lstlisting}
 
+Конфигурация (добавляется в \texttt{.eng}/\texttt{.wag} файлы):
+\begin{lstlisting}[language=XML]
+ORTSBrakeShoe (
+    Type ( "composite" )          // "iron" | "composite" | "iron-ph"
+    MaxForceKN ( 29.4 )           // K_max, в кН
+    ShoeCountPerAxle ( 2 )
+    EffectiveFrictionRadiusM ( 0.3 )
+)
+\end{lstlisting}
+
 \subsection{Этап 4: Кран машиниста (КРМ-395)}
 
 КРМ-395 замещает OR-метод \texttt{MSTSBrakeController.UpdatePressure()}
@@ -831,6 +841,12 @@ float AdhesionReducedBySlip(float psi, float slipSpeed)
 {
     return psi / (1f + (float)Math.Tanh(Math.Abs(slipSpeed)));
 }
+
+// Пример использования в расчёте силы:
+float psi = RRSAdhesion(trainSpeedMpS);
+float slipSpeed = wheelSpeedMpS - trainSpeedMpS;
+float psiRed = AdhesionReducedBySlip(psi, slipSpeed);
+float maxAdhesiveForce = psiRed * axleLoadN;
 \end{lstlisting}
 
 \subsection{Устранение привязки к последнему вагону}
@@ -849,6 +865,30 @@ for (int i = 0; i < Cars.Count; i++)
 FrontTDBTraveller.Move(maxX - _prevFrontX);
 RearTDBTraveller.Move(minX - _prevRearX);
 _prevFrontX = maxX; _prevRearX = minX;
+\end{lstlisting}
+
+Для сравнения, текущий метод OR (позиционирование от последнего вагона назад):
+\begin{lstlisting}[language=C++]
+// OR: перемещение от последнего вагона
+RearTDBTraveller.Move(LastCar.SpeedMpS * elapsedTime);
+for (int i = Cars.Count-1; i >= 0; i--)
+    Cars[i].WorldPosition = RearTDBTraveller - slack[i] - length[i];
+\end{lstlisting}
+
+\subsection{Страгивание состава (Stiction)}
+
+RRS использует более простую модель страгивания, чем OR:
+\begin{lstlisting}[language=C++, caption=Функция страгивания]
+float ComputeStictionForce(float v, float forceActive, float resistance)
+{
+    if (Math.Abs(v) < 1e-10f)
+    {
+        if (forceActive > 0) return Math.Min(forceActive, resistance);
+        if (forceActive < 0) return Math.Max(forceActive, -resistance);
+        return 0;
+    }
+    return (v > 0) ? resistance : -resistance;
+}
 \end{lstlisting}
 
 % ==============================================================================
