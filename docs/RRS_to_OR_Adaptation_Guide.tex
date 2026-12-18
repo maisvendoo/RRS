@@ -76,35 +76,35 @@ The document covers:
 
 \subsection{Key Architectural Differences Between RRS and OR}
 
-\[
-\begin{array}{|l|l|l|}
+\begin{small}
+\begin{tabularx}{\textwidth}{|L{2.8cm}|L{5cm}|X|}
 \hline
 \textbf{Aspect} & \textbf{OR (current)} & \textbf{RRS (target)} \\
 \hline
-\text{Numerics} & Explicit Euler (1st order) & Euler, RK4, or RKF5 adaptive \\
+Numerics & Explicit Euler (1st order) & Euler, RK4, or RKF5 adaptive \\
 \hline
-\text{State vector} & Implicit (per-car fields) & Explicit (single state\_vector\_t) \\
+State vector & Implicit (per-car fields) & Explicit single vector \\
 \hline
-\text{Vehicles DOF} & 1 (speed only) & 1 + num\_wheelsets \\
+Vehicles DOF & 1 (speed only) & $1 + num\_wheelsets$ \\
 \hline
-\text{Coupler model} & 3-diagonal SLAE solution & Direct $F = f(ds, dv)$ per Joint \\
+Coupler model & 3-diagonal SLAE solution & Direct $F = f(ds, dv)$ \\
 \hline
-\text{BP propagation} & Lumped volumes, Euler flow & Lumped volumes, same principle \\
+BP propagation & Lumped volumes, Euler flow & Lumped volumes, same \\
 \hline
-\text{BP wave speed} & \texttt{brakePipeTimeFactorS} & Conductance-limited diffusive \\
+BP wave speed & \texttt{brakePipeTimeFactorS} & Conductance-limited diffusive \\
 \hline
-\text{Air distributor} & TripleValve / Distributor state machine & VR-483/242/292 ODE chambers \\
+Air distributor & Triple valve state machine & VR-483 ODE chambers \\
 \hline
-\text{Driver's brake valve} & Scripted/MSTS controller (EQ pressure) & KRM-395/130 ODE + equalising piston \\
+Driver's brake valve & Scripted controller (EQ) & KRM-395/130 ODE \\
 \hline
-\text{Brake cylinder} & Interpolated travel table & ODE $dP/dt$ + $\varphi(K,V)$ \\
+Brake cylinder & Interpolated travel table & ODE $dP/dt$ + $\varphi(K,V)$ \\
 \hline
-\text{Wheel-rail adhesion} & Polach / Pacha / Curtius-Kniffler & Speed-dependent + slip reduction \\
+Wheel-rail adhesion & Polach / Curtius-Kniffler & Speed-dep. + slip reduction \\
 \hline
-\text{Running resistance} & Davis equations & MPS empirical formulas \\
+Running resistance & Davis equations & MPS empirical formulas \\
 \hline
-\end{array}
-\]
+\end{tabularx}
+\end{small}
 
 \subsection{Implementation Strategy}
 
@@ -131,33 +131,33 @@ for the pneumatic subsystem).
 
 \subsection{Mapping RRS Components to OR Classes}
 
-\[
-\begin{array}{|l|l|l|}
+\begin{small}
+\begin{tabularx}{\textwidth}{|L{4cm}|L{4.5cm}|X|}
 \hline
 \textbf{RRS Component} & \textbf{OR Component} & \textbf{Status} \\
 \hline
-\texttt{Device} / \texttt{BrakeDevice} & \texttt{BrakeSystem} (base) & Structural equivalent \\
+\texttt{Device/BrakeDevice} & \texttt{BrakeSystem} (base) & Structural equivalent \\
 \hline
-\texttt{BrakeCrane395} / \texttt{BrakeCrane130} & \texttt{MSTSBrakeController} + EQ logic & Replace controller \\
+\texttt{BrakeCrane395/130} & \texttt{MSTSBrakeController}+EQ & Replace controller \\
 \hline
-\texttt{LocoCrane254} / \texttt{LocoCrane224} & EngineBrakeController + BrakeLine3 & Add to loco \\
+\texttt{LocoCrane254/224} & EngineBrakeController + BrakeLine3 & Add to loco \\
 \hline
-\texttt{AirDist483} / \texttt{AirDist242} / \texttt{AirDist292} & \texttt{AirSinglePipe} triple-valve logic & Replace entirely \\
+\texttt{AirDist483/242/292} & \texttt{AirSinglePipe} triple-valve & Replace entirely \\
 \hline
-\texttt{BrakeMech} & \texttt{AirSinglePipe} brake cylinder calc & Replace cylinder model \\
+\texttt{BrakeMech} & \texttt{AirSinglePipe} cyl. calc. & Replace cylinder model \\
 \hline
 \texttt{Reservoir} & OR implicit (pressure fields) & Add explicit $dP/dt$ \\
 \hline
 \texttt{JointPneumoHose} & \texttt{PropagateBrakeLinePressures()} & Replace flow calc \\
 \hline
-\texttt{PneumoRelay} / \texttt{PneumoReducer} / etc. & Not present in OR & Add where needed \\
+\texttt{PneumoRelay/Reducer} & Not present in OR & Add where needed \\
 \hline
 \texttt{Physics.h} constants & \texttt{ORTS.Common} constants & Compatible \\
 \hline
 \texttt{math-funcs.h} & Not present & Add as static helpers \\
 \hline
-\end{array}
-\]
+\end{tabularx}
+\end{small}
 
 \subsection{Step 1: Replacing the Brake Pipe Propagation}
 
