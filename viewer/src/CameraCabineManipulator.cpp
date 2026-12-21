@@ -167,6 +167,7 @@ void CameraCabineManipulator::frameEvent(double dt)
             calc_view();
         }
 
+        applyCabineVibration(dt);
         return;
     }
 
@@ -199,6 +200,7 @@ void CameraCabineManipulator::frameEvent(double dt)
         _prevShift = false;
         calc_view();
     }
+    applyCabineVibration(dt);
 }
 
 //------------------------------------------------------------------------------
@@ -262,6 +264,46 @@ void CameraCabineManipulator::move(const vsg::dvec3 &delta)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
+void CameraCabineManipulator::applyCabineVibration(double dt)
+{
+    if (!_current_vehicle || !std::isfinite(dt) || dt <= 0.0)
+        return;
+
+    const double speed = vsg::length(_current_vehicle->velocity);
+    const double target = std::isfinite(speed) ? std::clamp(speed, 0.0, 100.0) : 0.0;
+    // Smooth speed changes through the suspension response.
+    _vibrationSpeed += (target - _vibrationSpeed) * (1.0 - std::exp(-std::min(dt, 0.1) / 0.8));
+    if (_vibrationSpeed < 0.05)
+    {
+        _vibrationPhase = 0.0;
+        return;
+    }
+
+    const double intensity = std::min(_vibrationSpeed / (120.0 / 3.6), 1.4);
+    _vibrationPhase = std::fmod(_vibrationPhase + std::min(dt, 0.1) *
+        (0.65 + _vibrationSpeed * 0.012) * 2.0 * vsg::PI, 20.0 * vsg::PI);
+    const double p = _vibrationPhase;
+    // Millimetre-scale body sway and small angular motion after suspension damping.
+    const double lateral = intensity * 0.003 * (std::sin(p) + 0.3 * std::sin(1.7 * p));
+    const double vertical = intensity * 0.0025 * (std::sin(1.3 * p) + 0.25 * std::sin(2.1 * p));
+    const double longitudinal = intensity * 0.001 * std::sin(1.1 * p);
+    const double roll = intensity * 0.0007 * std::sin(p);
+    const double pitch = intensity * 0.0005 * std::sin(1.4 * p);
+    const double yaw = intensity * 0.0003 * std::sin(1.8 * p);
+
+    const vsg::dvec3 offset = _current_vehicle->right * lateral +
+        _current_vehicle->up * vertical + _current_vehicle->orth * longitudinal;
+    _lookAt->eye += offset;
+    _lookAt->center += offset;
+    const vsg::dmat4 rotation = vsg::rotate(yaw, _current_vehicle->up) *
+        vsg::rotate(pitch, _current_vehicle->right) * vsg::rotate(roll, _current_vehicle->orth);
+    _lookAt->center = _lookAt->eye + rotation * (_lookAt->center - _lookAt->eye);
+    _lookAt->up = vsg::normalize(rotation * _lookAt->up);
+}
+
+//------------------------------------------------------------------------------
+ //
+ //------------------------------------------------------------------------------
 void CameraCabineManipulator::calc_view()
 {
     if (!_current_vehicle)
