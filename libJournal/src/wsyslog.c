@@ -194,7 +194,7 @@ void openlog( char* ident, int option, int facility )
     /* FIXME: handle other options */
 
     n = sizeof(local_hostname);
-    if( !GetComputerName( local_hostname, &n ) )
+    if( !GetComputerNameA( local_hostname, &n ) )
         goto done;
 
     syslog_socket = INVALID_SOCKET;
