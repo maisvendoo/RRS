@@ -22,6 +22,21 @@ SafetyDevice::~SafetyDevice()
     
 }
 
+int getLampsRank(uint8_t mask)
+{
+    if (mask & RED_LAMP)
+        return 1; // Красный (самый строгий)
+    if (mask & RED_YELLOW_LAMP)
+        return 2; // КЖ (в т.ч. КЖ + Белый)
+    if (mask & WHITE_LAMP)     
+        return 3; // Белый
+    if (mask & YELLOW_LAMP)
+        return 4; // Жёлтый
+    if (mask & GREEN_LAMP)
+        return 5; // Зелёный
+    return 0; // Лампы погашены
+}
+
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
@@ -47,123 +62,141 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
     if (!key_epk)
     {
         // Выключаем лампы ЛС
-        off_all_lamps();
-        // Гасим лампу ПСС
+        lamps.reset(ALSNLamps::NONE_LAMP);
+        // Гасим лампы ПСС и пропуска
         resetPSS();
         resetPropusk();
         is_red.reset();
+        epk_state.reset();
+        safety_timer->stop();
         allow_RB = false;
         allow_RBS = false;
         RB_locked = false;
         RB_press_timer->stop();
         RB_allow_timer->stop();
         RBS_allow_timer->stop();
+        cur_mode = UKBMMode::WATCH_CHECK_SOUND;
         return;
     }
 
-    if (code_alsn < old_code_alsn)
+    // Включаем лампы на ЛС в соответствии с кодом АЛСН
+    alsn_process();
+
+    // Тумблер А1 - выкл, А2 - Н // некорректная комбинация тумблеров - разрыв цепи ЭПК
+    if (!power_tumbler && mode_tumbler)
     {
-        setPSS();
+        // УКБМ выключен -> выключаем его лампы
+        resetPSS();
+        resetPropusk();
+        // останавливаем таймер безопасности и срываем ЭПК
+        safety_timer->stop();
+        epk_state.reset();
+        cur_mode = UKBMMode::WATCH_CHECK_SOUND;
+        return;
     }
 
-    // Включаем лампы на ЛС в соответствии с кодом АЛСН
-    alsn_process(code_alsn);
+    uint8_t cur_lamps = lamps.current();
 
-    if (is_lamp_on(RED_LAMP))
+    // если АЛСН обновил лампы на более запрещающий - проводим проверку бдительности
+    if (lamps.hasChanged())
     {
-        if (safety_timer->getMaxTimeout() != 30)
-            configureTimer(20.0, 30.0);
-        safety_timer->start();
-        is_red.set();
-        setPSS();
-        epk_state.reset();
+        int prev_rank = getLampsRank(lamps.previous());
+        int cur_rank  = getLampsRank(cur_lamps);
 
-        // Не даем возможности отбить свисток только при превышении 20 км/ч
-        if (v_kmh > 21.0)
+        // Если огонь сменился на более запрещающий (и это не включение после погашенных ламп)
+        if (prev_rank > 0 && cur_rank < prev_rank)
         {
-            RB_locked = true;
-            allow_RB = false;
-            allow_RBS = false;
-            RB_press_timer->stop();
-            RB_allow_timer->stop();
-            RBS_allow_timer->stop();
-            return;
+            cur_mode = UKBMMode::WATCH_CHECK_SOUND;
+            epk_state.reset();
         }
     }
 
-    if (is_lamp_on(WHITE_LAMP))
+    // Тумблер А1 - вкл, А2 - Тест
+    if (power_tumbler && !mode_tumbler)
     {
-        if (!is_lamp_on(RED_YELLOW_LAMP) && safety_timer->getMaxTimeout() != 90.0 && v_kmh > 10.0)
+        configureTimer(5.0, 8.0);
+    }
+    else if (!power_tumbler && !mode_tumbler)
+    {
+        configureTimer(20.0, 30.0);
+    }
+    else
+    {
+        if (cur_lamps & RED_LAMP)
+        {
+            is_red.set();
+            if (v_kmh > 21.0)
+            {
+                cur_mode = UKBMMode::WATCH_CHECK_SOUND;
+                epk_state.reset();
+                RB_locked = true;
+                allow_RB = false;
+                allow_RBS = false;
+                RB_press_timer->stop();
+                RB_allow_timer->stop();
+                RBS_allow_timer->stop();
+                return;
+            }
+        }
+        else if (cur_lamps & RED_YELLOW_LAMP)
+        {
+            // начало движения на КЖ - проверяем бдительность кнопкой Сброса/Установки КЖ
+            if (revers_handle_pos.hasChanged() && revers_handle_pos.previous() == REVERS_ZERO && epk_state.getState())
+            {
+                cur_mode = UKBMMode::WATCH_CHECK_BYR;
+                epk_state.reset();
+            }
+            if (v_kmh > 61.0)
+            {
+                cur_mode = UKBMMode::WATCH_CHECK_SOUND;
+                epk_state.reset();
+                RB_locked = true;
+                allow_RB = false;
+                allow_RBS = false;
+                RB_press_timer->stop();
+                RB_allow_timer->stop();
+                RBS_allow_timer->stop();
+                return;
+            }
+        }
+
+        // Скат -> сразу срыв ЭПК
+        if (v_kmh > 10.0 && revers_handle_pos.current() == REVERS_ZERO)
+        {
+            safety_timer->stop();
+            epk_state.reset();
+            // блокируем РБ(С)
+            cur_mode = UKBMMode::NORMAL;
+        }
+        // Скорость ниже минимально контроллируемой и реверсивка в нейтралке = стоим, проверки не проводим
+        else if (v_kmh <= 10.0 && revers_handle_pos.current() == REVERS_ZERO)
+        {
+            safety_timer->stop();
+        }
+        // Скорость ниже минимально контроллируемой и реверсивка не в нейтралке = в движении,
+        // включаем проверку бдительности на 20-30с
+        else if (v_kmh <= 10.0 && revers_handle_pos.current() != REVERS_ZERO)
+        {
+            configureTimer(20.0, 30.0);
+        }
+        // горит лампа пропуск - ускоренная проверка бдительности
+        else if (propusk_lamp.current() || (cur_lamps & YELLOW_LAMP) || (cur_lamps & RED_YELLOW_LAMP) || (cur_lamps & RED_LAMP))
+        {
+            configureTimer(20.0, 30.0);
+        }
+        else if (cur_lamps & GREEN_LAMP)
+        {
+            configureTimer(90.0, 120.0);
+        }
+        else if (cur_lamps & WHITE_LAMP)
         {
             configureTimer(70.0, 90.0);
         }
-        safety_timer->start();
-    }
-
-    if (is_lamp_on(RED_YELLOW_LAMP))
-    {
-        if (v_kmh > 61.0)
-        {
-            setPSS();
-            epk_state.reset();
-            RB_locked = true;
-            allow_RB = false;
-            allow_RBS = false;
-            RB_press_timer->stop();
-            RB_allow_timer->stop();
-            RBS_allow_timer->stop();
-            return;
-        }
-
-        if (safety_timer->getMaxTimeout() != 30.0 && v_kmh > 10.0)
-        {
-            configureTimer(20.0, 30.0);
-        }
-        safety_timer->start();
-    }
-
-    if (is_lamp_on(YELLOW_LAMP))
-    {
-        if (safety_timer->getMaxTimeout() != 30.0 && v_kmh > 10.0)
-        {
-            configureTimer(20.0, 30.0);
-        }
-        safety_timer->start();
-    }
-
-    if (is_lamp_on(GREEN_LAMP))
-    {
-        // if (safety_timer->getMaxTimeout() < 120)
-        //     configureTimer(90.0, 120.0);
-        if (v_kmh > 10.0)
-            safety_timer->stop(); // вырубаем проверку бдительности только если зелёный и скорость выше мин. контроллируемой скоростемером
-    }
-
-    if (v_kmh <= 10.0 && revers_handle_pos != REVERS_ZERO)
-    {
-        if (safety_timer->getMaxTimeout() != 30.0)
-        {
-            configureTimer(20.0, 30.0);
-        }
-        safety_timer->start();
-    }
-
-    if (v_kmh > 10.0 && revers_handle_pos == REVERS_ZERO)
-    {
-        epk_state.reset();
-    }
-
-    if (v_kmh <= 10.0 && revers_handle_pos == REVERS_ZERO)
-    {
-        safety_timer->stop();
-        resetPSS();
-
     }
 
     if (!state_RB && !state_RBS)
     {
         RB_press_timer->stop();
-        RB_locked = false;
     }
 
     if (!state_RB)
@@ -182,34 +215,124 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
         RB_allow_timer->start();
     }
 
-    if (allow_RB && !RB_press_timer->isStarted() && !RB_locked)
-    {
-        resetPSS();
-        allow_RB = false;
-        RB_press_timer->stop();
-        RB_allow_timer->stop();
-    }
-
     if (state_RBS && !RB_locked)
     {
-        // Если отбиваем красный, то включаем белый
-        // if (is_red.getState())
-        // {
-        //     is_red.reset();
-        // }
         RB_press_timer->start();
         RBS_allow_timer->start();
     }
 
-    if (allow_RBS && !RB_press_timer->isStarted() && !RB_locked)
+    if (state_YR.hasChanged() && state_YR.current() && cur_mode != UKBMMode::WATCH_CHECK_BYR)
     {
-        epk_state.set();
-        resetPSS();
-        resetPropusk();
-        allow_RBS = false;
-        RB_press_timer->stop();
-        RBS_allow_timer->stop();
+        uint8_t new_lamps = lamps.current();
+        if (state_RBS && (new_lamps & RED_LAMP))
+        {
+            new_lamps &= ~RED_LAMP;
+            new_lamps |= WHITE_LAMP;
+        }
+        else if (new_lamps & WHITE_LAMP)
+        {
+            if (new_lamps & RED_YELLOW_LAMP)
+                new_lamps &= ~RED_YELLOW_LAMP;
+            else
+                new_lamps |= RED_YELLOW_LAMP;
+        }
+        lamps.pushIfChanged(new_lamps);
     }
+
+    switch (cur_mode)
+    {
+        case UKBMMode::NORMAL:
+        {
+            break;
+        }
+        case UKBMMode::WATCH_CHECK_PSS:
+        {
+            if (check_RB())
+            {
+                reset_RB();
+                resetPropusk();
+                cur_mode = UKBMMode::NORMAL;
+            }
+            break;
+        }
+        case UKBMMode::WATCH_CHECK_PROPUSK:
+        {
+            if (check_RB() && !(lamps.current() & RED_YELLOW_LAMP) && !propusk_lamp.hasChanged())
+            {
+                reset_RB();
+                cur_mode = UKBMMode::NORMAL;
+                epk_state.set();
+            }
+            else if (check_RBS())
+            {
+                reset_RBS();
+                cur_mode = UKBMMode::NORMAL;
+            }
+            break;
+        }
+        case UKBMMode::WATCH_CHECK_SOUND:
+        {
+            if (!power_tumbler && check_RB())
+            {
+                reset_RB();
+                cur_mode = UKBMMode::NORMAL;
+            }
+            else if (power_tumbler && check_RBS())
+            {
+                reset_RBS();
+                resetPropusk();
+                cur_mode = UKBMMode::NORMAL;
+            }
+            break;
+        }
+        case UKBMMode::WATCH_CHECK_BYR:
+        {
+            if (state_YR.current())
+            {
+                epk_state.set();
+                cur_mode = UKBMMode::NORMAL;
+            }
+        }
+    }
+
+    if (!state_RB)
+    {
+        allow_RB = false;
+    }
+
+    if (!state_RBS)
+    {
+        allow_RBS = false;
+    }
+}
+
+bool SafetyDevice::check_RB()
+{
+    return allow_RB && !RB_press_timer->isStarted() && !RB_locked;
+}
+
+bool SafetyDevice::check_RBS()
+{
+    return allow_RBS && !RB_press_timer->isStarted() && !RB_locked;
+}
+
+void SafetyDevice::reset_RB()
+{
+    resetPSS();
+    allow_RB = false;
+    RB_press_timer->stop();
+    RB_allow_timer->stop();
+    if (!power_tumbler)
+        epk_state.set();
+}
+
+void SafetyDevice::reset_RBS()
+{
+    epk_state.set();
+    resetPSS();
+    allow_RBS = false;
+    RB_press_timer->stop();
+    RBS_allow_timer->stop();
 }
 
 //------------------------------------------------------------------------------
@@ -234,97 +357,88 @@ void SafetyDevice::load_config(CfgReader &cfg)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void SafetyDevice::alsn_process(int code_alsn)
+void SafetyDevice::alsn_process()
 {
-    // Отрезаем сигнал с дешифратора АЛСН при маневровом режиме
+    // отсекаем основную логику если в режиме маневрирования
     if (is_shinting_mode)
     {
-        code_alsn = ALSN::NO_CODE;
+        is_red.reset();
+        lamps.reset(ALSNLamps::WHITE_LAMP);
+        return;
     }
+    code_alsn.pushIfChanged(raw_code_alsn);
 
-    switch (code_alsn)
+    uint8_t new_lamps = ALSNLamps::NONE_LAMP;
+    switch (code_alsn.current())
     {
-    case ALSN::NO_CODE:
+        case ALSN::NO_CODE:
         {
-            if (old_code_alsn == ALSN::YELLOW)
+            if (code_alsn.previous() == ALSN::RED_YELLOW || is_red.getState())
             {
-                lamp_on(RED_YELLOW_LAMP);
-                lamp_on(WHITE_LAMP, false);
+                if (code_alsn.hasChanged())
+                    new_lamps = ALSNLamps::RED_LAMP;
+                else
+                {
+                    if (lamps.current() & WHITE_LAMP)
+                    {
+                        if (lamps.current() & RED_YELLOW_LAMP)
+                        {
+                            new_lamps = RED_YELLOW_LAMP | WHITE_LAMP;
+                        }
+                        else
+                        {
+                            new_lamps = WHITE_LAMP;
+                        }
+                    }
+                    else
+                    {
+                        new_lamps = RED_LAMP;
+                    }
+                }
+                is_red.set();
             }
-            // if (is_lamp_on(RED_YELLOW_LAMP))
-            // {
-            //     lamp_on(RED_LAMP);
-            //     is_red.set();
-            // }
+            else if (code_alsn.previous() == ALSN::YELLOW)
+            {
+                if (code_alsn.hasChanged())
+                    new_lamps = ALSNLamps::RED_YELLOW_LAMP | ALSNLamps::WHITE_LAMP;
+                else
+                {
+                    if (lamps.current() & RED_YELLOW_LAMP)
+                    {
+                        new_lamps = RED_YELLOW_LAMP | WHITE_LAMP;
+                    }
+                    else
+                    {
+                        new_lamps = WHITE_LAMP;
+                    }
+                }
+            }
             else
             {
-                if (!is_red.getState())
-                    lamp_on(WHITE_LAMP);
+                new_lamps = ALSNLamps::WHITE_LAMP;
             }
-
             break;
         }
-    case ALSN::RED_YELLOW:
+        case ALSN::RED_YELLOW:
         {
-            if (!is_lamp_on(RED_YELLOW_LAMP))
-            {
-                setPSS();
-            }
-
-            lamp_on(RED_YELLOW_LAMP);
-
+            is_red.reset();
+            new_lamps = ALSNLamps::RED_YELLOW_LAMP;
             break;
         }
-
-    case ALSN::YELLOW:
+        case ALSN::YELLOW:
         {
-            lamp_on(YELLOW_LAMP);
-
+            is_red.reset();
+            new_lamps = ALSNLamps::YELLOW_LAMP;
             break;
         }
-
-    case ALSN::GREEN:
+        case ALSN::GREEN:
         {
-            lamp_on(GREEN_LAMP);
-
+            is_red.reset();
+            new_lamps = ALSNLamps::GREEN_LAMP;
             break;
         }
     }
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void SafetyDevice::off_all_lamps()
-{
-    // Очищаем состояние ламп
-    std::fill(lamps.begin(), lamps.end(), false);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void SafetyDevice::lamp_on(size_t lamp_idx, bool all_off)
-{
-    if (all_off)
-        off_all_lamps();
-    lamps[lamp_idx] = true;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void SafetyDevice::lamp_off(size_t lamp_idx)
-{
-    lamps[lamp_idx] = false;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-bool SafetyDevice::is_lamp_on(size_t lamp_idx)
-{
-    return lamps[lamp_idx];
+    lamps.pushIfChanged(new_lamps);
 }
 
 //------------------------------------------------------------------------------
@@ -332,6 +446,7 @@ bool SafetyDevice::is_lamp_on(size_t lamp_idx)
 //------------------------------------------------------------------------------
 void SafetyDevice::setPSS()
 {
+    cur_mode = UKBMMode::WATCH_CHECK_PSS;
     pss_lamp = 1.0f;
 
     if (!pss_timer->isStarted())
@@ -354,7 +469,7 @@ void SafetyDevice::resetPSS()
 //------------------------------------------------------------------------------
 void SafetyDevice::setPropusk()
 {
-    propusk_lamp = 1.0f;
+    propusk_lamp.pushIfChanged(1.0f);
 }
 
 //------------------------------------------------------------------------------
@@ -362,14 +477,18 @@ void SafetyDevice::setPropusk()
 //------------------------------------------------------------------------------
 void SafetyDevice::resetPropusk()
 {
-    propusk_lamp = 0.0f;
+    propusk_lamp.pushIfChanged(0.0f);
 }
 
 void SafetyDevice::configureTimer(double min_timeout, double max_timeout)
 {
+    if (max_timeout == safety_timer->getMaxTimeout() && min_timeout == safety_timer->getMinTimeout())
+    {
+        safety_timer->start();
+        return;
+    }
     safety_timer->setTimeout(min_timeout, max_timeout);
-    if (safety_timer->isStarted())
-        safety_timer->reset();
+    safety_timer->reset();
     safety_timer->start();
 }
 
@@ -378,7 +497,15 @@ void SafetyDevice::configureTimer(double min_timeout, double max_timeout)
 //------------------------------------------------------------------------------
 void SafetyDevice::onSafetyTimer()
 {
-    setPSS();
+    if (power_tumbler)
+    {
+        setPSS();
+    }
+    else
+    {
+        cur_mode = UKBMMode::WATCH_CHECK_SOUND;
+        epk_state.reset();
+    }
 }
 
 //------------------------------------------------------------------------------
@@ -386,6 +513,8 @@ void SafetyDevice::onSafetyTimer()
 //------------------------------------------------------------------------------
 void SafetyDevice::onPSSTimer()
 {
+    cur_mode = UKBMMode::WATCH_CHECK_PROPUSK;
+    resetPSS();
     setPropusk();
     epk_state.reset();
 }
@@ -396,6 +525,7 @@ void SafetyDevice::onPSSTimer()
 //------------------------------------------------------------------------------
 void SafetyDevice::onRBLocked()
 {
+    cur_mode = UKBMMode::WATCH_CHECK_SOUND;
     allow_RB = false;
     allow_RBS = false;
     epk_state.reset();

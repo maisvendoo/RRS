@@ -13,7 +13,6 @@ Timer::Timer(double min_timeout, bool first_process, QObject *parent, double max
     , first_process(first_process)
     , fprocess_prev(first_process)
     , is_started(false)
-    , gen(std::random_device{}())
 {
     updateTimeout();
 }
@@ -81,6 +80,7 @@ void Timer::reset()
 {
     first_process = fprocess_prev;
     tau = 0.0;
+    updateTimeout();
 }
 
 //------------------------------------------------------------------------------
@@ -156,6 +156,7 @@ void Timer::updateTimeout()
 {
     if (max_timeout > min_timeout)
     {
+        static thread_local std::mt19937 gen(std::random_device{}());
         std::uniform_real_distribution<double> dist(min_timeout, max_timeout);
         timeout = dist(gen);
     }

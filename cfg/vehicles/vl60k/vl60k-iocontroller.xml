@@ -1044,4 +1044,26 @@
 		<ObjectNameCab2>Cab2_Knopka-YR</ObjectNameCab2>
 	</Control>
 
+	<Control>
+		<ID>169</ID>
+		<Name>Тумблер А1</Name>
+		<Description>Отвечает за питание УКБМ. Режимы Вкл/Выкл.</Description>
+		<Type>Toggle</Type>
+		<value1>1.0</value1>
+		<value2>1.0</value2>
+		<ObjectNameCab1>Cab1_Tumbl_Power</ObjectNameCab1>
+		<ObjectNameCab2>Cab2_Tumbl_Power</ObjectNameCab2>
+	</Control>
+
+	<Control>
+		<ID>170</ID>
+		<Name>Тумблер А2</Name>
+		<Description>Отвечает за режим работы АЛСН/УКБМ. Режимы Н/Тест. Н - проверка на УКБМ, Тест - проверка на АЛСН</Description>
+		<Type>Toggle</Type>
+		<value1>1.0</value1>
+		<value2>1.0</value2>
+		<ObjectNameCab1>Cab1_Tumbl_Mode</ObjectNameCab1>
+		<ObjectNameCab2>Cab2_Tumbl_Mode</ObjectNameCab2>
+	</Control>
+
 </Config>

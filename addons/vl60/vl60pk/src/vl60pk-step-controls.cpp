@@ -79,7 +79,9 @@ void VL60pk::stepControls(const double &t, const double &dt)
         rb[cab_idx][RB_1].step();
         rb[cab_idx][RBS].step();
         rb[cab_idx][RBP].step();
-        lsb[cab_idx][BYR].step();
+        alsn_ukbm[cab_idx][BYR].step();
+        alsn_ukbm[cab_idx][POWER].step();
+        alsn_ukbm[cab_idx][MODE].step();
 
         // Отсекаем управление при автозапуске или автоостанове
         if (autoStartTimer->isStarted() || autostart_mode != AUTOSTART_IDLE)
@@ -249,7 +251,9 @@ void VL60pk::stepControls(const double &t, const double &dt)
         vc_inputs.getBool(cab_idx, CTRL_RBP_BUTTON) ? rb[cab_idx][RBP].set() : rb[cab_idx][RBP].reset();
 
         // кнопки меняющие поведение АЛСН/УКБМ
-        vc_inputs.getBool(cab_idx, CTRL_YR_BUTTON)  ? lsb[cab_idx][BYR].set() : lsb[cab_idx][BYR].reset();
+        vc_inputs.getBool(cab_idx, CTRL_YR_BUTTON)  ? alsn_ukbm[cab_idx][BYR].set() : alsn_ukbm[cab_idx][BYR].reset();
+        vc_inputs.getBool(cab_idx, CTRL_POWER_SWITCH)  ? alsn_ukbm[cab_idx][POWER].set() : alsn_ukbm[cab_idx][POWER].reset();
+        vc_inputs.getBool(cab_idx, CTRL_MODE_SWITCH)  ? alsn_ukbm[cab_idx][MODE].set() : alsn_ukbm[cab_idx][MODE].reset();
 
         // Автоведение и маневровый режим
         vc_inputs.getBool(cab_idx, CTRL_AUTOPILOT) ? autopilot_switcher[cab_idx].set() : autopilot_switcher[cab_idx].reset();

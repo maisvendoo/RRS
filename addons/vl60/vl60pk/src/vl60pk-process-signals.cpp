@@ -279,7 +279,9 @@ void VL60pk::signalsOutput(const simulator_time_t& t, const double& dt)
         analogSignal[CAB1_TIFON + d] = static_cast<float>(horn[cab_idx]->isTifon());
         analogSignal[CAB1_WHISTLE + d] = static_cast<float>(horn[cab_idx]->isSvistok());
         analogSignal[CAB1_SAND + d] = static_cast<float>(sand_system->isSandDelivery());
-        analogSignal[CAB1_BYR + d] = static_cast<float>(lsb[cab_idx][BYR].getState());
+        analogSignal[CAB1_BYR + d] = static_cast<float>(alsn_ukbm[cab_idx][BYR].getState());
+        analogSignal[CAB1_TUMBLER_POWER + d] = static_cast<float>(alsn_ukbm[cab_idx][POWER].getState());
+        analogSignal[CAB1_TUMBLER_MODE + d] = static_cast<float>(alsn_ukbm[cab_idx][MODE].getState());
     }
 
     // Углы переднего рукава питательной магистрали

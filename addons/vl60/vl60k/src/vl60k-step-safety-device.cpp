@@ -40,6 +40,9 @@ void VL60k::stepSafetyDevices(const double& t, const double& dt)
         safety_device[cab_idx]->setVelocity(speed_meter[cab_idx]->getVelocity());
         safety_device[cab_idx]->setShuntingModeState(tumbler_shunting_mode[cab_idx].getState());
         safety_device[cab_idx]->setReversHandlePos(controller[cab_idx]->getReversHandlePos());
+        safety_device[cab_idx]->setButtonYR(alsn_ukbm[cab_idx][BYR].getState());
+        safety_device[cab_idx]->setPowerTumbler(alsn_ukbm[cab_idx][POWER].getState());
+        safety_device[cab_idx]->setModeTumbler(alsn_ukbm[cab_idx][MODE].getState());
         safety_device[cab_idx]->step(t, dt);
 
         // Электропневматический клапан автостопа

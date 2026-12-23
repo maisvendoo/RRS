@@ -92,6 +92,9 @@ public:
 
 private:
 
+    size_t rbs_hold_ticks = 0;
+    const size_t RBS_HOLD_TICKS = 3;
+
     enum
     {
         /// Объем главного резервуара (ГР), литров
@@ -248,11 +251,13 @@ private:
     enum
     {
         BYR = 0, // сброс/установка КЖ
-        NUM_LSB
+        POWER = 1,
+        MODE = 2,
+        NUM_AU
     };
 
     /// Триггеры кнопок изменящие АЛСН (например: сброс/установка КЖ)
-    TriggerControl lsb[CABS_NUM][NUM_LSB];
+    TriggerControl alsn_ukbm[CABS_NUM][NUM_AU];
 
     /// Тумблер включения ЭПТ
     TriggerControl epb_switch[CABS_NUM];

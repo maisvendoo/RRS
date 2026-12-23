@@ -604,11 +604,15 @@ enum
     
     /// Кнопка сброса/установки КЖ
     CAB1_BYR = 601,
+    CAB1_TUMBLER_POWER = 602,
+    CAB1_TUMBLER_MODE = 603,
 
     // Кабина 2
 
     /// Кнопка сброса/установки КЖ
     CAB2_BYR = 701,
+    CAB2_TUMBLER_POWER = 702,
+    CAB2_TUMBLER_MODE = 703,
 
     SIGNALS_NUM_TOTAL
 };

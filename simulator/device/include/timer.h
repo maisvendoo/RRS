@@ -13,15 +13,28 @@
 
 #include    "device-export.h"
 
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
+/// @brief При указании max_timeout больше чем min_timeout
+/// таймер будет выбирать случайное время длительности при каждом запуске
+/// (если update_on_cycle = true, то на каждом новом кругу таймера без перезапуска)
+/// @param min_timeout длительность таймера | в паре с max_timeout указываем минимальное время срабатывания таймера
+/// @param first_process первый ли запуск
+/// @param parent родитель таймера
+/// @param max_timeout максимальное время срабатывание
+/// @param update_on_cycle обновлять ли время срабатывания на каждом новом цикле
 class DEVICE_EXPORT Timer : public QObject
 {
     Q_OBJECT
 
 public:
 
+    /// @brief Создание таймера, при указании max_timeout больше чем min_timeout
+    /// таймер будет выбирать случайное время длительности при каждом запуске
+    /// (если update_on_cycle = true, то на каждом новом кругу таймера без перезапуска)
+    /// @param min_timeout длительность таймера | в паре с max_timeout указываем минимальное время срабатывания таймера
+    /// @param first_process первый ли запуск
+    /// @param parent родитель таймера
+    /// @param max_timeout максимальное время срабатывание
+    /// @param update_on_cycle обновлять ли время срабатывания на каждом новом цикле
     Timer(double min_timeout = 0.1, bool first_process = true, QObject *parent = nullptr, double max_timeout = -1.0, bool update_on_cycle = false);
 
     ~Timer();
@@ -84,8 +97,6 @@ private:
 
     /// is started flag
     bool    is_started;
-    
-    std::mt19937 gen;
     
     void updateTimeout();
 };
