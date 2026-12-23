@@ -919,6 +919,7 @@ bool Model::initScenarioManager(const init_data_t &init_data,
     connect(scnmgr, &ScenarioManager::sigGetTrajState, topology, &Topology::slotGetTrajState);
     connect(scnmgr, &ScenarioManager::sigGetNextTrajName, topology, &Topology::slotGetNextTrajName);
     connect(scnmgr, &ScenarioManager::sigUpdateTrainTimetable, this, &Model::slotUpdateTrainTimetable);
+    connect(scnmgr, &ScenarioManager::sigSendVehicleControlCommand, this, &Model::slotSetVehicleControlCommand);
 
     // Проверяем, есть ли вообще сценарий для исполнения
     if (!command_line.scenario.is_present)

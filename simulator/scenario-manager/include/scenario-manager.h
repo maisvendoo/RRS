@@ -104,6 +104,12 @@ signals:
 
     void sigSetTimeForAutopilot(QString time);
 
+    void sigSendVehicleControlCommand(int vehicle_idx,
+                                      int cab_idx,
+                                      uint16_t id,
+                                      float value, std::vector<float> params,
+                                      int8_t prioriry);
+
 private:
 
     /// Контекст интерпретатора Lua
@@ -221,6 +227,13 @@ private:
 
     /// Установка задачи разворота поезда
     void taskReverseTrain(const std::string &train_name);
+
+    /// Задача передачи команды управления данной ПЕ
+    void taskSendVehicleControlCommand(int vehicle_idx,
+                                       int cab_idx,
+                                       uint16_t id,
+                                       float value, std::vector<float> params,
+                                       int prioriry);
 
     /// Найти индекc поезда по имени
     int findTrainByName(const std::string &name);

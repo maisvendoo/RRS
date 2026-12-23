@@ -993,6 +993,32 @@ void ScenarioManager::taskReverseTrain(const std::string &train_name)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
+void ScenarioManager::taskSendVehicleControlCommand(int vehicle_idx,
+                                                    int cab_idx,
+                                                    uint16_t id,
+                                                    float value,
+                                                    std::vector<float> params, int prioriry)
+{
+    setTask([vehicle_idx,
+             cab_idx,
+             id,
+             value,
+             params,
+             prioriry,
+             this]{
+
+        emit sigSendVehicleControlCommand(vehicle_idx,
+                                          cab_idx,
+                                          id,
+                                          value,
+                                          params,
+                                          static_cast<int8_t>(prioriry));
+    });
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
 int ScenarioManager::findTrainByName(const std::string &name)
 {
     for (auto& train_data : train_datas)
@@ -1350,6 +1376,17 @@ void ScenarioManager::sys_functions_registration()
     });
 
     Journal::instance()->info("reverseTrain method binding...OK");
+
+    lua.set_function("sendVehicleCommand", [this](int vehicle_idx,
+                                                  int cab_idx,
+                                                  uint16_t id,
+                                                  float value, std::vector<float> params,
+                                                  int8_t prioriry)
+    {
+        this->taskSendVehicleControlCommand(vehicle_idx, cab_idx, id, value, params, prioriry);
+    });
+
+    Journal::instance()->info("sendVehicleCommand method binding...OK");
 }
 
 //------------------------------------------------------------------------------
