@@ -1033,4 +1033,37 @@
 		<IncAction>Расцепить, при долгом удержании зафиксировать</IncAction>
 	</Control>
 
+	<Control>
+		<ID>168</ID>
+		<Name>Сброс/установка КЖ</Name>
+		<Description>Сбросить/установить красно-жёлтый сигнл при белом сигнале АЛСН. Установление КЖ при Б ставит таймер бдительности на 20-30с.</Description>
+		<Type>Button</Type>
+		<value1>0.0</value1>
+		<value2>0.0</value2>
+		<ObjectNameCab1>Cab1_Knopka-YR</ObjectNameCab1>
+		<ObjectNameCab2>Cab2_Knopka-YR</ObjectNameCab2>
+	</Control>
+
+	<Control>
+		<ID>169</ID>
+		<Name>Тумблер А1</Name>
+		<Description>Отвечает за питание УКБМ. Режимы Вкл/Выкл.</Description>
+		<Type>Toggle</Type>
+		<value1>1.0</value1>
+		<value2>1.0</value2>
+		<ObjectNameCab1>Cab1_Tumbl_Power</ObjectNameCab1>
+		<ObjectNameCab2>Cab2_Tumbl_Power</ObjectNameCab2>
+	</Control>
+
+	<Control>
+		<ID>170</ID>
+		<Name>Тумблер А2</Name>
+		<Description>Отвечает за режим работы АЛСН/УКБМ. Режимы Н/Тест. Н - проверка на УКБМ, Тест - проверка на АЛСН</Description>
+		<Type>Toggle</Type>
+		<value1>1.0</value1>
+		<value2>1.0</value2>
+		<ObjectNameCab1>Cab1_Tumbl_Mode</ObjectNameCab1>
+		<ObjectNameCab2>Cab2_Tumbl_Mode</ObjectNameCab2>
+	</Control>
+
 </Config>
