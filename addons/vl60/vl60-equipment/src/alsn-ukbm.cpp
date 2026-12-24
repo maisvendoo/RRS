@@ -357,6 +357,36 @@ void SafetyDevice::load_config(CfgReader &cfg)
     QString secName = "Device";
 
     cfg.getBool(secName, "EnableGreenCheck", enable_green_check);
+
+    cfg.getDouble(secName, "PSSTimerMin", pss_timer_min);
+    cfg.getDouble(secName, "PSSTimerMax", pss_timer_max);
+    pss_timer->setTimeout(pss_timer_min, pss_timer_max);
+
+    cfg.getDouble(secName, "RBAllowTimeout", rb_allow_timeout);
+    RB_allow_timer->setTimeout(rb_allow_timeout);
+
+    cfg.getDouble(secName, "RBSAllowTimeout", rbs_allow_timeout);
+    RBS_allow_timer->setTimeout(rbs_allow_timeout);
+
+    cfg.getDouble(secName, "RBPressTimeout", rb_press_timeout);
+    RB_press_timer->setTimeout(rb_press_timeout);
+
+    cfg.getDouble(secName, "MinControlSpeed", min_control_speed);
+    cfg.getDouble(secName, "RedOverspeed", red_overspeed);
+    cfg.getDouble(secName, "RedYellowOverspeed", red_yellow_overspeed);
+
+    cfg.getDouble(secName, "TestModeMin", test_mode_min);
+    cfg.getDouble(secName, "TestModeMax", test_mode_max);
+    cfg.getDouble(secName, "OffModeMin", off_mode_min);
+    cfg.getDouble(secName, "OffModeMax", off_mode_max);
+    cfg.getDouble(secName, "LowSpeedMin", low_speed_min);
+    cfg.getDouble(secName, "LowSpeedMax", low_speed_max);
+    cfg.getDouble(secName, "RestrictiveMin", restrictive_min);
+    cfg.getDouble(secName, "RestrictiveMax", restrictive_max);
+    cfg.getDouble(secName, "GreenMin", green_min);
+    cfg.getDouble(secName, "GreenMax", green_max);
+    cfg.getDouble(secName, "WhiteMin", white_min);
+    cfg.getDouble(secName, "WhiteMax", white_max);
 }
 
 //------------------------------------------------------------------------------

@@ -146,6 +146,30 @@ private:
     /// Включена ли периодическая проверка бдительности на зелёный огонь
     bool enable_green_check = false;
 
+    // Параметры таймеров и проверок (читаются из конфига)
+    double pss_timer_min = 6.0;
+    double pss_timer_max = 8.0;
+    double rb_allow_timeout = 1.2;
+    double rbs_allow_timeout = 1.2;
+    double rb_press_timeout = 7.0;
+
+    double min_control_speed = 10.0;
+    double red_overspeed = 21.0;
+    double red_yellow_overspeed = 61.0;
+
+    double test_mode_min = 5.0;
+    double test_mode_max = 8.0;
+    double off_mode_min = 20.0;
+    double off_mode_max = 30.0;
+    double low_speed_min = 20.0;
+    double low_speed_max = 30.0;
+    double restrictive_min = 20.0;
+    double restrictive_max = 30.0;
+    double green_min = 90.0;
+    double green_max = 120.0;
+    double white_min = 70.0;
+    double white_max = 90.0;
+
     void preStep(state_vector_t &Y, double t) override;
 
     void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t) override;
