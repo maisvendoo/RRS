@@ -116,8 +116,6 @@ private:
     Timer *RB_allow_timer = new Timer(1.2, false, this);
     Timer *RBS_allow_timer = new Timer(1.2, false, this);
 
-    //Trigger RB_pressed;
-
     Timer *RB_press_timer = new Timer(7.0, false, this);
 
     // На ВЛ60 у нас установлен тут скоростемер 3СЛ2М со шкалой до 150км/ч, мин. контроллируемая скорость - 10км/ч
@@ -139,8 +137,6 @@ private:
     /// таймер ПСС
     Timer *pss_timer = new Timer(6.0, false, this, 8.0, true);
 
-    /// Лампа которая горела на АЛСН при пропуске ПСС
-    // uint8_t propusk;
     /// состояние лампы пропуск
     Tracker<float> propusk_lamp{0.0f};
 
