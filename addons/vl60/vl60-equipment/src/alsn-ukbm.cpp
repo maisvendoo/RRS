@@ -114,18 +114,18 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
     // Тумблер А1 - вкл, А2 - Тест
     if (power_tumbler && !mode_tumbler)
     {
-        configureTimer(5.0, 8.0);
+        configureTimer(test_mode_min, test_mode_max);
     }
     else if (!power_tumbler && !mode_tumbler)
     {
-        configureTimer(20.0, 30.0);
+        configureTimer(off_mode_min, off_mode_max);
     }
     else
     {
         if (cur_lamps & RED_LAMP)
         {
             is_red.set();
-            if (v_kmh > 21.0)
+            if (v_kmh > red_overspeed)
             {
                 cur_mode = UKBMMode::WATCH_CHECK_SOUND;
                 epk_state.reset();
@@ -146,7 +146,7 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
                 cur_mode = UKBMMode::WATCH_CHECK_BYR;
                 epk_state.reset();
             }
-            if (v_kmh > 61.0)
+            if (v_kmh > red_yellow_overspeed)
             {
                 cur_mode = UKBMMode::WATCH_CHECK_SOUND;
                 epk_state.reset();
@@ -161,7 +161,7 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
         }
 
         // Скат -> сразу срыв ЭПК
-        if (v_kmh > 10.0 && revers_handle_pos.current() == REVERS_ZERO)
+        if (v_kmh > min_control_speed && revers_handle_pos.current() == REVERS_ZERO)
         {
             safety_timer->stop();
             epk_state.reset();
@@ -169,31 +169,31 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
             cur_mode = UKBMMode::NORMAL;
         }
         // Скорость ниже минимально контроллируемой и реверсивка в нейтралке = стоим, проверки не проводим
-        else if (v_kmh <= 10.0 && revers_handle_pos.current() == REVERS_ZERO)
+        else if (v_kmh <= min_control_speed && revers_handle_pos.current() == REVERS_ZERO)
         {
             safety_timer->stop();
         }
         // Скорость ниже минимально контроллируемой и реверсивка не в нейтралке = в движении,
         // включаем проверку бдительности на 20-30с
-        else if (v_kmh <= 10.0 && revers_handle_pos.current() != REVERS_ZERO)
+        else if (v_kmh <= min_control_speed && revers_handle_pos.current() != REVERS_ZERO)
         {
-            configureTimer(20.0, 30.0);
+            configureTimer(low_speed_min, low_speed_max);
         }
         // горит лампа пропуск - ускоренная проверка бдительности
         else if (propusk_lamp.current() || (cur_lamps & YELLOW_LAMP) || (cur_lamps & RED_YELLOW_LAMP) || (cur_lamps & RED_LAMP))
         {
-            configureTimer(20.0, 30.0);
+            configureTimer(restrictive_min, restrictive_max);
         }
         else if (cur_lamps & GREEN_LAMP)
         {
             if (enable_green_check)
-                configureTimer(90.0, 120.0);
+                configureTimer(green_min, green_max);
             else
                 safety_timer->stop();
         }
         else if (cur_lamps & WHITE_LAMP)
         {
-            configureTimer(70.0, 90.0);
+            configureTimer(white_min, white_max);
         }
     }
 
