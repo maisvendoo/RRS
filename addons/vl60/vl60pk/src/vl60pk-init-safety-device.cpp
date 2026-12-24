@@ -55,5 +55,6 @@ void VL60pk::initSafetyDevices(const QString& modules_dir, const QString& custom
 
         // УКБМ
         safety_device[cab_idx] = new SafetyDevice;
+        safety_device[cab_idx]->read_config("alsn-ukbm", custom_cfg_dir);
     }
 }
