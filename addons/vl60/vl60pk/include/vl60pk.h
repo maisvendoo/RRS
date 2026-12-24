@@ -93,7 +93,7 @@ public:
 private:
 
     size_t rbs_hold_ticks = 0;
-    const size_t RBS_HOLD_TICKS = 3;
+    const size_t RBS_HOLD_TICKS = 4;
 
     enum
     {

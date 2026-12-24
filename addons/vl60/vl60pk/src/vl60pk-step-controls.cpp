@@ -246,9 +246,18 @@ void VL60pk::stepControls(const double &t, const double &dt)
         horn[cab_idx]->setTifonOn(vc_inputs.getBool(cab_idx, CTRL_TIFON_BUTTON) || vc_inputs.getBool(cab_idx, CTRL_TUMBLER_P_TIFON));
 
         // Рукоятки бдительности
-        vc_inputs.getBool(cab_idx, CTRL_RBS_BUTTON) ? rb[cab_idx][RBS].set() : rb[cab_idx][RBS].reset();
-        vc_inputs.getBool(cab_idx, CTRL_RB_BUTTON)  ? rb[cab_idx][RB_1].set() : rb[cab_idx][RB_1].reset();
-        vc_inputs.getBool(cab_idx, CTRL_RBP_BUTTON) ? rb[cab_idx][RBP].set() : rb[cab_idx][RBP].reset();
+        if (!autopilot_switcher[cab_idx].getState())
+        {
+            vc_inputs.getBool(cab_idx, CTRL_RBS_BUTTON) ? rb[cab_idx][RBS].set()  : rb[cab_idx][RBS].reset();
+            vc_inputs.getBool(cab_idx, CTRL_RB_BUTTON)  ? rb[cab_idx][RB_1].set() : rb[cab_idx][RB_1].reset();
+            vc_inputs.getBool(cab_idx, CTRL_RBP_BUTTON) ? rb[cab_idx][RBP].set()  : rb[cab_idx][RBP].reset();
+        }
+        else
+        {
+            initClientInputSignal(cab_idx, CTRL_RBS_BUTTON, rb[cab_idx][RBS].getState());
+            initClientInputSignal(cab_idx, CTRL_RB_BUTTON, rb[cab_idx][RB_1].getState());
+            initClientInputSignal(cab_idx, CTRL_RBP_BUTTON, rb[cab_idx][RBP].getState());
+        }
 
         // кнопки меняющие поведение АЛСН/УКБМ
         vc_inputs.getBool(cab_idx, CTRL_YR_BUTTON)  ? alsn_ukbm[cab_idx][BYR].set() : alsn_ukbm[cab_idx][BYR].reset();

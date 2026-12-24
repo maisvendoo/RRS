@@ -23,6 +23,7 @@ void Autopilot::step(double t, double dt)
     accel_meter->step(t, dt);
 
     rb_timer->step(t, dt);
+    delay_timer->step(t, dt);
     sand_timer->step(t, dt);
     sound_signal_timer->step(t, dt);
     routeBuildRequest->step(t, dt);
@@ -97,12 +98,13 @@ void Autopilot::vigilance_control(double t, double dt)
     // Есть сигнал контроля бдительности
     if (feedback->is_vigilance_control)
     {
-        if (!rb_timer->isStarted())
+        if (!delay_timer->isStarted())
         {
             // Жмем РБ
             press_RB();
             // Запускаем таймер
             rb_timer->start();
+            delay_timer->start();
         }
     }
 }
