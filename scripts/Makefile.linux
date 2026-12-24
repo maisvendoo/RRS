@@ -1,0 +1,416 @@
+# =============================================================================
+#  Makefile.linux — цели сборки RRS (симулятора) под Linux.
+#
+#  Здесь описаны все цели сборки: проверка окружения, зависимости, сам
+#  симулятор, дистрибутив, аддоны и очистка. Запускать файл следует через
+#  обёртки — они только проверяют наличие утилиты make и передают ему все
+#  параметры:
+#
+#      ./scripts/build_linux.sh simulator BUILD_TYPE=Debug
+#      ./scripts/build_linux.sh dist
+#      ./scripts/build_linux.sh clean
+#      ./scripts/build_linux_with_addons.sh addons ADDONS_FLAGS=--only\ tep70
+#      ./scripts/build_linux_with_addons.sh dist-addons
+#
+#  Разница между обёртками — в наборе целей по умолчанию (без аргументов):
+#  build_linux.sh собирает только симулятор (check deps simulator dist),
+#  build_linux_with_addons.sh — симулятор со всеми аддонами
+#  (check deps simulator dist addons dist-addons).
+#
+#  Можно и напрямую: make -C <корень> -f scripts/Makefile.linux simulator
+#
+#  Цели (порядок задаётся зависимостями, а не порядком в командной строке):
+#    all             — все этапы сборки (цель по умолчанию):
+#                      check + deps -> simulator -> dist -> addons ->
+#                      dist-addons;
+#    check           — проверка инструментов и системных библиотек;
+#    deps            — сборка зависимостей (VulkanSceneGraph, vsgXchange,
+#                      vsgImGui, sol2, SFML, KTX) в $(DEPS_PREFIX);
+#    simulator       — конфигурирование и сборка симулятора; если зависимости
+#                      ещё не собраны, они собираются автоматически;
+#    dist            — установка дистрибутива в $(DIST_DIR) (зависит от
+#                      simulator): cmake --install, артефакты, маршруты;
+#    addons          — загрузка аддонов из addons.yml в $(ADDONS_DIR) и их
+#                      сборка против SDK из $(SDK_DIR) (зависит от dist);
+#                      аддоны, которые не собрались, пропускаются с отчётом;
+#    dist-addons     — перенос собранных аддонов в $(DIST_DIR) (зависит от
+#                      addons): modules, cfg, data;
+#    clean           — полная очистка: build, dist, bin, lib,
+#                      modules, plugins, .deps, external_addons;
+#    clean-artifacts — очистка только build и dist (зависимости и аддоны
+#                      сохраняются).
+#
+#  Переменные (задаются в командной строке make или в окружении):
+#    BUILD_DIR, DIST_DIR, BUILD_TYPE, JOBS, GENERATOR, CMAKE_ARGS,
+#    DEPS_PREFIX, DEPS_SRC_DIR, EXTRA_PREFIX_PATH,
+#    ROUTES, ROUTES_SRC, ADDONS_CONFIG, ADDONS_FLAGS, ADDONS_DIR, SDK_DIR,
+#    PYTHON, VSG_VERSION, VSGXCHANGE_VERSION, VSGIMGUI_VERSION, SOL2_VERSION,
+#    KTX_VERSION, SFML_VERSION.
+#
+#  Кодировка: UTF-8. Комментарии — на русском.
+# =============================================================================
+
+# Единый интерпретатор рецептов: bash с -euo pipefail, все строки рецепта
+# выполняются в одном процессе (общие переменные, cd, функции).
+SHELL := /bin/bash
+.SHELLFLAGS := -euo pipefail -c
+.ONESHELL:
+.DEFAULT_GOAL := all
+
+.PHONY: all check deps simulator dist addons dist-addons clean clean-artifacts
+
+.NOTPARALLEL: all
+
+# --- Корень проекта --------------------------------------------------------
+# Определяется по расположению этого файла (scripts/Makefile.linux), поэтому
+# цели работают независимо от текущего каталога.
+MAKEFILE_ABS := $(abspath $(lastword $(MAKEFILE_LIST)))
+ROOT_DIR := $(patsubst %/,%,$(dir $(patsubst %/,%,$(dir $(MAKEFILE_ABS)))))
+export ROOT_DIR
+
+# --- Значения по умолчанию -------------------------------------------------
+BUILD_DIR      ?= $(ROOT_DIR)/build
+DIST_DIR       ?= $(ROOT_DIR)/dist
+BUILD_TYPE     ?= Release
+JOBS           ?= $(shell nproc 2>/dev/null || echo 2)
+DEPS_ROOT      ?= $(ROOT_DIR)/.deps
+DEPS_PREFIX    ?= $(DEPS_ROOT)/install
+DEPS_SRC_DIR   ?= $(DEPS_ROOT)/src
+EXTRA_PREFIX_PATH ?=
+ROUTES         ?= all
+ROUTES_SRC     ?= $(ROOT_DIR)/routes
+CMAKE_ARGS     ?=
+PYTHON         ?= python3
+ADDONS_CONFIG  ?= $(ROOT_DIR)/scripts/addonsBuilding/addons.yml
+ADDONS_FLAGS   ?=
+ADDONS_DIR     ?= $(ROOT_DIR)/external_addons
+SDK_DIR        ?= $(DIST_DIR)/sdk
+
+CMAKE ?= cmake
+GIT   ?= git
+
+# Генератор по умолчанию: Ninja, если он установлен.
+GENERATOR ?= $(shell command -v ninja >/dev/null 2>&1 && echo Ninja || echo "Unix Makefiles")
+
+# Версии и репозитории собираемых зависимостей задаются в одном файле —
+# scripts/versions.env; его же подключает scripts/build_linux.sh.
+# Значения читаются через оболочку, поэтому переменные окружения имеют
+# приоритет над значениями по умолчанию (в файле они через «${VAR:-значение}»).
+VERSIONS_ENV := $(ROOT_DIR)/scripts/versions.env
+VSG_REPO       := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSG_REPO")
+VSG_VERSION    := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSG_VERSION")
+VSGXCHANGE_REPO    := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSGXCHANGE_REPO")
+VSGXCHANGE_VERSION := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSGXCHANGE_VERSION")
+VSGIMGUI_REPO      := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSGIMGUI_REPO")
+VSGIMGUI_VERSION   := $(shell . $(VERSIONS_ENV) && printf '%s' "$$VSGIMGUI_VERSION")
+SOL2_REPO          := $(shell . $(VERSIONS_ENV) && printf '%s' "$$SOL2_REPO")
+SOL2_VERSION       := $(shell . $(VERSIONS_ENV) && printf '%s' "$$SOL2_VERSION")
+SFML_REPO          := $(shell . $(VERSIONS_ENV) && printf '%s' "$$SFML_REPO")
+SFML_VERSION       := $(shell . $(VERSIONS_ENV) && printf '%s' "$$SFML_VERSION")
+KTX_REPO           := $(shell . $(VERSIONS_ENV) && printf '%s' "$$KTX_REPO")
+KTX_VERSION        := $(shell . $(VERSIONS_ENV) && printf '%s' "$$KTX_VERSION")
+
+# CMake 4.x убрал совместимость с cmake_minimum_required < 3.5, а часть
+# конфигураций зависимостей (например OpenAL) составлена по старым правилам
+# и требует эмуляции политики CMake 3.5.
+CMAKE_MAJOR := $(shell $(CMAKE) --version 2>/dev/null | sed -n '1s/^[^0-9]*\([0-9][0-9]*\).*/\1/p')
+CMAKE_COMPAT := $(if $(filter 0 1 2 3,$(CMAKE_MAJOR)),,-DCMAKE_POLICY_VERSION_MINIMUM=3.5)
+
+# При статической линковке (BUILD_SHARED_LIBS=OFF) vsgConfig.cmake подключает
+# только SPIRV-Tools-opt, а он сам зависит от SPIRV-Tools. По умолчанию
+# компоновщик видит -lSPIRV-Tools раньше -lSPIRV-Tools-opt и не разрешает
+# символы spvtools::*, поэтому библиотека добавляется в конец строки линковки.
+SPIRV_LIBS := -lSPIRV-Tools
+
+# Конфигурации, по которым make судит о собранной зависимости.
+DEPS_STAMPS := \
+    $(DEPS_PREFIX)/lib/cmake/vsg/vsgConfig.cmake \
+    $(DEPS_PREFIX)/lib/cmake/vsgXchange/vsgXchangeConfig.cmake \
+    $(DEPS_PREFIX)/lib/cmake/vsgImGui/vsgImGuiConfig.cmake \
+    $(DEPS_PREFIX)/share/cmake/sol2/sol2-config.cmake \
+    $(DEPS_PREFIX)/lib/cmake/SFML/SFMLConfig.cmake \
+    $(DEPS_PREFIX)/lib/cmake/ktx/KtxConfig.cmake
+
+# --- Цель по умолчанию -----------------------------------------------------
+# Все этапы сборки в порядке зависимостей:
+#   deps -> check -> simulator -> dist -> addons -> dist-addons
+# Цели очистки (clean, clean-artifacts) в all не входят. Каждая цель
+# выполняется один раз за запуск, поэтому повторов нет.
+all: dist-addons
+
+# --- Проверка окружения ----------------------------------------------------
+# Повторяет проверку, которую раньше выполнял build_linux.sh: без cmake 3.29+,
+# Qt6 и системных библиотек сборка не начинается, а на экран выводится готовая
+# строка установки пакетов для Убунту/Debian.
+check:
+	@$(PYTHON) "$(ROOT_DIR)/scripts/make/check_env.py" \
+	    --deps-prefix "$(DEPS_PREFIX)" --sfml-version "$(SFML_VERSION)"
+
+
+# --- Зависимости -----------------------------------------------------------
+# Каждая зависимость — отдельная файловая цель: make сам пропускает уже
+# установленные пакеты, а при сборке симулятора зависимости, собранные
+# ранее, не пересобираются.
+
+deps: $(DEPS_STAMPS)
+	@echo "==> Зависимости установлены в $(DEPS_PREFIX)"
+
+#  Зависимости собираются СТАТИЧЕСКИ (BUILD_SHARED_LIBS=OFF): библиотеки
+#  вкомпоновываются в исполняемые файлы, поэтому в dist/lib не нужны
+#  libvsg/libvsgXchange/libvsgImGui/KTX/SFML.
+#  Сам RRS собирается с тем же флагом (цель simulator), поэтому на всех путях
+#  сборки — локальный make, build_linux.sh и Docker — линковка одинаковая.
+#  Так же поступает PR 118 (maisvendoo/RRS) в build_linux.sh и Dockerfile.
+$(DEPS_PREFIX)/lib/cmake/vsg/vsgConfig.cmake:
+	@set -euo pipefail
+	mkdir -p "$(DEPS_PREFIX)" "$(DEPS_SRC_DIR)"
+	echo "==> VulkanSceneGraph $(VSG_VERSION)"
+	src="$(DEPS_SRC_DIR)/vsg"
+	if [ ! -d "$$src/.git" ]; then
+	    rm -rf "$$src"
+	    $(GIT) clone --depth 1 --branch "$(VSG_VERSION)" "$(VSG_REPO)" "$$src"
+	fi
+	$(CMAKE) -S "$$src" -B "$$src/build" -G "$(GENERATOR)" \
+	    -DCMAKE_BUILD_TYPE=Release \
+	    -DCMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
+	    -DCMAKE_PREFIX_PATH="$(DEPS_PREFIX)" \
+	    -DBUILD_SHARED_LIBS=OFF \
+	    -DVSG_SUPPORTS_ShaderCompiler=ON \
+	    -DVSG_SUPPORTS_ShaderOptimizer=OFF \
+	    -DVSG_SUPPORTS_Windowing=ON \
+	    $(CMAKE_COMPAT)
+	$(CMAKE) --build "$$src/build" -j "$(JOBS)"
+	$(CMAKE) --install "$$src/build"
+
+# vsgXchange подключает декодер KTX по find_package(Ktx): если пакет не найден,
+# CMake подставляет src/ktx/ktx_fallback.cpp, который не умеет читать .ktx2.
+# Поэтому собираем vsgXchange строго после KTX-Software и явно указываем путь
+# к KtxConfig.cmake — иначе получаем библиотеку без поддержки KTX2.
+#  BUILD_SHARED_LIBS=OFF обязателен: KTX собирается статически и без -fPIC,
+#  поэтому shared-библиотека vsgXchange не линкуется — компоновщик отвергает
+#  релокацию R_X86_64_PC32 против глобального ktxTexture1_vtbl
+#  («can not be used when making a shared object»). При статической сборке
+#  такой проблемы нет, и все зависимости вкомпоновываются в исполняемые файлы.
+$(DEPS_PREFIX)/lib/cmake/vsgXchange/vsgXchangeConfig.cmake: $(DEPS_PREFIX)/lib/cmake/ktx/KtxConfig.cmake
+	@set -euo pipefail
+	mkdir -p "$(DEPS_PREFIX)" "$(DEPS_SRC_DIR)"
+	echo "==> vsgXchange $(VSGXCHANGE_VERSION)"
+	src="$(DEPS_SRC_DIR)/vsgXchange"
+	if [ ! -d "$$src/.git" ]; then
+	    rm -rf "$$src"
+	    $(GIT) clone --depth 1 --branch "$(VSGXCHANGE_VERSION)" "$(VSGXCHANGE_REPO)" "$$src"
+	fi
+	$(CMAKE) -S "$$src" -B "$$src/build" -G "$(GENERATOR)" \
+	    -DCMAKE_BUILD_TYPE=Release \
+	    -DCMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
+	    -DCMAKE_PREFIX_PATH="$(DEPS_PREFIX)" \
+	    -DKtx_DIR="$(DEPS_PREFIX)/lib/cmake/ktx" \
+	    -DBUILD_SHARED_LIBS=OFF \
+	    $(CMAKE_COMPAT)
+	$(CMAKE) --build "$$src/build" -j "$(JOBS)"
+	$(CMAKE) --install "$$src/build"
+
+$(DEPS_PREFIX)/lib/cmake/vsgImGui/vsgImGuiConfig.cmake:
+	@set -euo pipefail
+	mkdir -p "$(DEPS_PREFIX)" "$(DEPS_SRC_DIR)"
+	echo "==> vsgImGui ($(VSGIMGUI_VERSION))"
+	src="$(DEPS_SRC_DIR)/vsgImGui"
+	if [ ! -d "$$src/.git" ]; then
+	    rm -rf "$$src"
+	    $(GIT) clone --depth 1 --recursive --shallow-submodules \
+	        --branch "$(VSGIMGUI_VERSION)" "$(VSGIMGUI_REPO)" "$$src"
+	fi
+	$(CMAKE) -S "$$src" -B "$$src/build" -G "$(GENERATOR)" \
+	    -DCMAKE_BUILD_TYPE=Release \
+	    -DCMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
+	    -DCMAKE_PREFIX_PATH="$(DEPS_PREFIX)" \
+	    -DBUILD_SHARED_LIBS=OFF \
+	    $(CMAKE_COMPAT)
+	$(CMAKE) --build "$$src/build" -j "$(JOBS)"
+	$(CMAKE) --install "$$src/build"
+
+# sol2 в Убунту 26.04 есть пакетом sol2-dev, поэтому сначала проверяется
+# системная конфигурация — как это делал build_linux.sh.
+$(DEPS_PREFIX)/share/cmake/sol2/sol2-config.cmake:
+	@set -euo pipefail
+	found=""
+	for d in /usr/local/lib/cmake /usr/lib/cmake /usr/share/cmake /usr/lib/x86_64-linux-gnu/cmake; do
+	    if [ -f "$$d/sol2/sol2-config.cmake" ]; then
+	        found="$$d"
+	    fi
+	done
+	if [ -n "$$found" ]; then
+	    echo "==> sol2 есть в системе — сборка из исходников не нужна"
+	    exit 0
+	fi
+	mkdir -p "$(DEPS_PREFIX)" "$(DEPS_SRC_DIR)"
+	echo "==> sol2 ($(SOL2_VERSION))"
+	src="$(DEPS_SRC_DIR)/sol2"
+	if [ ! -d "$$src/.git" ]; then
+	    rm -rf "$$src"
+	    $(GIT) clone "$(SOL2_REPO)" "$$src"
+	fi
+	$(GIT) -C "$$src" checkout "$(SOL2_VERSION)"
+	$(CMAKE) -S "$$src" -B "$$src/build" -G "$(GENERATOR)" \
+	    -DCMAKE_BUILD_TYPE=Release \
+	    -DCMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
+	    -DBUILD_SHARED_LIBS=OFF \
+	    -DSOL2_TESTS=OFF \
+	    -DSOL2_EXAMPLES=OFF \
+	    $(CMAKE_COMPAT)
+	$(CMAKE) --build "$$src/build" -j "$(JOBS)"
+	$(CMAKE) --install "$$src/build"
+
+# SFML 3.x: в Убунту 26.04 есть пакет libsfml-dev 3.0; если конфигурации
+# нет, собирается из исходников (только System и Window).
+$(DEPS_PREFIX)/lib/cmake/SFML/SFMLConfig.cmake:
+	@set -euo pipefail
+	found=""
+	for d in /usr/local/lib/cmake /usr/lib/cmake /usr/share/cmake /usr/lib/x86_64-linux-gnu/cmake; do
+	    if [ -f "$$d/SFML/SFMLConfig.cmake" ]; then
+	        found="$$d"
+	    fi
+	done
+	if [ -n "$$found" ]; then
+	    echo "==> SFML >= 3 есть в системе — сборка из исходников не нужна"
+	    exit 0
+	fi
+	mkdir -p "$(DEPS_PREFIX)" "$(DEPS_SRC_DIR)"
+	echo "==> SFML ($(SFML_VERSION), модули System и Window)"
+	src="$(DEPS_SRC_DIR)/SFML"
+	if [ ! -d "$$src/.git" ]; then
+	    rm -rf "$$src"
+	    $(GIT) clone --depth 1 --branch "$(SFML_VERSION)" "$(SFML_REPO)" "$$src"
+	fi
+	$(CMAKE) -S "$$src" -B "$$src/build" -G "$(GENERATOR)" \
+	    -DCMAKE_BUILD_TYPE=Release \
+	    -DCMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
+	    -DCMAKE_PREFIX_PATH="$(DEPS_PREFIX)" \
+	    -DBUILD_SHARED_LIBS=OFF \
+	    -DSFML_BUILD_SYSTEM=ON \
+	    -DSFML_BUILD_WINDOW=ON \
+	    -DSFML_BUILD_GRAPHICS=OFF \
+	    -DSFML_BUILD_AUDIO=OFF \
+	    -DSFML_BUILD_NETWORK=OFF \
+	    -DSFML_BUILD_EXAMPLES=OFF \
+	    -DSFML_BUILD_TEST_SUITE=OFF \
+	    -DSFML_BUILD_DOC=OFF \
+	    $(CMAKE_COMPAT)
+	$(CMAKE) --build "$$src/build" -j "$(JOBS)"
+	$(CMAKE) --install "$$src/build"
+
+# KTX ставит конфиг в lib/cmake/ktx/KtxConfig.cmake (именно такое написание,
+# поэтому проверка идёт по фактическому пути).
+$(DEPS_PREFIX)/lib/cmake/ktx/KtxConfig.cmake:
+	@set -euo pipefail
+	mkdir -p "$(DEPS_PREFIX)" "$(DEPS_SRC_DIR)"
+	echo "==> KTX ($(KTX_VERSION))"
+	src="$(DEPS_SRC_DIR)/KTX-Software"
+	if [ ! -d "$$src/.git" ]; then
+	    rm -rf "$$src"
+	    $(GIT) clone "$(KTX_REPO)" "$$src"
+	    # --branch не принимает SHA-1, поэтому закреплённый коммит берётся
+	    # отдельно: fetch + checkout FETCH_HEAD.
+	    $(GIT) -C "$$src" fetch --depth 1 origin "$(KTX_VERSION)"
+	    $(GIT) -C "$$src" checkout -q FETCH_HEAD
+	    if [ -f "$$src/.gitmodules" ]; then
+	        $(GIT) -C "$$src" submodule update --init --recursive --depth 1
+	    fi
+	fi
+	$(CMAKE) -S "$$src" -B "$$src/build" -G "$(GENERATOR)" \
+	    -DCMAKE_BUILD_TYPE=Release \
+	    -DCMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
+	    -DCMAKE_PREFIX_PATH="$(DEPS_PREFIX)" \
+	    -DBUILD_SHARED_LIBS=OFF \
+	    -DKTX_FEATURE_TESTS=OFF \
+	    -DKTX_FEATURE_TOOLS=OFF \
+	    -DKTX_FEATURE_DOC=OFF \
+	    -DKTX_FEATURE_JNI=OFF \
+	    -DKTX_FEATURE_PY=OFF \
+	    -DKTX_FEATURE_VK_UPLOAD=ON \
+	    -DKTX_FEATURE_GL_UPLOAD=OFF \
+	    $(CMAKE_COMPAT)
+	$(CMAKE) --build "$$src/build" -j "$(JOBS)"
+	$(CMAKE) --install "$$src/build"
+
+# --- Симулятор -------------------------------------------------------------
+# Зависимости, собранные ранее, make пропускает по файлам-конфигам, поэтому
+# цель simulator автоматически загружает и собирает только то, чего не хватает.
+simulator: check deps
+	@set -euo pipefail
+	echo "==> Конфигурирование RRS ($(BUILD_TYPE), генератор $(GENERATOR))"
+	$(CMAKE) -S "$(ROOT_DIR)" -B "$(BUILD_DIR)" -G "$(GENERATOR)" \
+	    -DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" \
+	    -DCMAKE_PREFIX_PATH="$(DEPS_PREFIX)$(if $(EXTRA_PREFIX_PATH),;$(EXTRA_PREFIX_PATH))" \
+	    -DCMAKE_INSTALL_PREFIX="$(DIST_DIR)" \
+	    -DCLIENT_BUILD=ON \
+	    -DBUILD_TESTING=OFF \
+	    -DBUILD_SHARED_LIBS=OFF \
+	    -DCMAKE_CXX_STANDARD_LIBRARIES="$(SPIRV_LIBS)" \
+	    $(CMAKE_COMPAT) \
+	    $(CMAKE_ARGS)
+	echo "==> Сборка RRS ($(JOBS) задач)"
+	$(CMAKE) --build "$(BUILD_DIR)" -j "$(JOBS)"
+
+# --- Дистрибутив -----------------------------------------------------------
+dist: simulator
+	@set -euo pipefail
+	echo "==> Установка в $(DIST_DIR)"
+	$(CMAKE) --install "$(BUILD_DIR)"
+	# Копирование артефактов, каталогов времени выполнения, библиотек
+	# зависимостей и маршрутов вынесено в scripts/make/dist_install.py.
+	$(PYTHON) "$(ROOT_DIR)/scripts/make/dist_install.py" \
+	    --root "$(ROOT_DIR)" --dist "$(DIST_DIR)" \
+	    --deps-prefix "$(DEPS_PREFIX)" \
+	    --routes-src "$(ROUTES_SRC)" --routes "$(ROUTES)"
+
+
+# --- Аддоны ----------------------------------------------------------------
+# Загрузка внешних аддонов (репозитории перечислены в addons.yml) в
+# external_addons/ с последующей сборкой. Каталог входит в .gitignore
+# и целиком удаляется целью clean.
+#
+# Сборка аддонов требует установленного RRS (аддон ищет его через
+# find_package(RRS)), поэтому цель зависит от dist: там выкладывается
+# dist/sdk с RRSConfig.cmake. Сбой загрузки или сборки отдельного аддона
+# не прерывает работу — он попадает в отчёт и аддон пропускается.
+addons: dist
+	@set -euo pipefail
+	mkdir -p "$(ADDONS_DIR)/logs"
+	log_file="$(ADDONS_DIR)/logs/addons-$$(date +%Y%m%d-%H%M%S).log"
+	echo "==> Загрузка и сборка аддонов (лог: $$log_file)"
+	$(PYTHON) "$(ROOT_DIR)/scripts/addonsBuilding/addons.py" \
+	    --config "$(ADDONS_CONFIG)" \
+	    --project-root "$(ROOT_DIR)" \
+	    --build \
+	    --sdk "$(SDK_DIR)" \
+	    --prefix-path "$(DEPS_PREFIX)" \
+	    --build-jobs "$(JOBS)" \
+	    $(ADDONS_FLAGS) 2>&1 | tee -a "$$log_file"
+
+# --- Установка аддонов в дистрибутив ---------------------------------------
+# Аддоны не имеют правил install(), поэтому собранные файлы переносятся
+# вручную: modules/<цель>/*.so, cfg/ и data/ складываются в те же каталоги
+# dist, из которых симулятор читает технику и данные.
+# В дистрибутив попадают только аддоны, которые собрались (или являются
+# пакетами данных): список берётся из манифеста external_addons/addons.manifest.json,
+# поле install. Аддон, сборка которого упала, пропускается — чтобы в dist не
+# оказалось модулей от предыдущей сборки.
+dist-addons: addons
+	@$(PYTHON) "$(ROOT_DIR)/scripts/make/dist_addons.py" \
+	    --addons-dir "$(ADDONS_DIR)" --dist "$(DIST_DIR)" \
+	    --manifest "$(ADDONS_DIR)/addons.manifest.json"
+
+
+# --- Очистка ---------------------------------------------------------------
+clean:
+	@echo "==> Полная очистка"
+	rm -rf "$(BUILD_DIR)" "$(DIST_DIR)" "$(DEPS_ROOT)" \
+	    "$(ROOT_DIR)/external_addons"
+	rm -rf "$(ROOT_DIR)/bin" "$(ROOT_DIR)/lib" "$(ROOT_DIR)/modules" "$(ROOT_DIR)/plugins"
+	echo "Удалены: build, dist, .deps, external_addons, bin, lib, modules, plugins"
+
+clean-artifacts:
+	@echo "==> Очистка артефактов: build и dist (зависимости и аддоны сохранены)"
+	rm -rf "$(BUILD_DIR)" "$(DIST_DIR)"
+	echo "Удалены: build, dist"
