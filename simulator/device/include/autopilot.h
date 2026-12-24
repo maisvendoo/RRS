@@ -26,6 +26,7 @@ public:
         connect(sand_timer, &Timer::process, this, &Autopilot::slotSandTimer);
         connect(sound_signal_timer, &Timer::process, this, &Autopilot::slotSoundSignal);
         connect(routeBuildRequest, &Timer::process, this, &Autopilot::slotRouteBuildRequest);
+        connect(delay_timer, &Timer::process, this, &Autopilot::slotDelayTimer);
     }
 
     ~Autopilot()
@@ -142,6 +143,12 @@ protected:
 
     /// Тамер выдержки РБ
     Timer *rb_timer = new Timer(RB_PRESS_DELAY, false);
+
+    /// Выдержка времени после нажатия РБ(чтобы ПСС потушить, РБ надо отпустить), время = выдержка РБ + 0.5
+    const double PRESS_DELAY = RB_PRESS_DELAY + 0.5;
+
+    /// Таймер выдержки
+    Timer *delay_timer = new Timer(PRESS_DELAY, false);
 
     /// Заданная скорость
     double v_ref = 0.0;
@@ -461,6 +468,11 @@ private slots:
     void slotSoundSignal();
 
     void slotRouteBuildRequest();
+
+    void slotDelayTimer()
+    {
+        delay_timer->stop();
+    }
 };
 
 #endif // AUTOPILOT_H
