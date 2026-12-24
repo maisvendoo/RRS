@@ -144,7 +144,7 @@ private:
     bool is_shinting_mode = false;
 
     /// Включена ли периодическая проверка бдительности на зелёный огонь
-    bool enable_green_check = true;
+    bool enable_green_check = false;
 
     void preStep(state_vector_t &Y, double t) override;
 
