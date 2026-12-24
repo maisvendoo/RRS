@@ -143,6 +143,9 @@ private:
     /// Признак маневрового режима
     bool is_shinting_mode = false;
 
+    /// Включена ли периодическая проверка бдительности на зелёный огонь
+    bool enable_green_check = true;
+
     void preStep(state_vector_t &Y, double t) override;
 
     void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t) override;

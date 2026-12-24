@@ -186,7 +186,10 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
         }
         else if (cur_lamps & GREEN_LAMP)
         {
-            configureTimer(90.0, 120.0);
+            if (enable_green_check)
+                configureTimer(90.0, 120.0);
+            else
+                safety_timer->stop();
         }
         else if (cur_lamps & WHITE_LAMP)
         {
@@ -351,7 +354,9 @@ void SafetyDevice::ode_system(const state_vector_t &Y,
 //------------------------------------------------------------------------------
 void SafetyDevice::load_config(CfgReader &cfg)
 {
-    Q_UNUSED(cfg)
+    QString secName = "Device";
+
+    cfg.getBool(secName, "EnableGreenCheck", enable_green_check);
 }
 
 //------------------------------------------------------------------------------
