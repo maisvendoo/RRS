@@ -72,6 +72,11 @@ void VL60k::slotAutoStart()
         autostart_mode = AUTOSTART_IDLE;
         controller[autostart_cab]->setReversHandlePos(REVERS_FORWARD);
 
+        // Принудительно отбиваем ЭПК после перевода реверсора
+        if (!epk[autostart_cab]->isKeyOn())
+            epk[autostart_cab]->setKeyOn(true);
+        initClientInputSignal(autostart_cab, CTRL_YR_BUTTON, 1.0f);
+
         // Синхронизируем control_inputs с текущим состоянием
         int cab = autostart_cab;
         // Явно задаём целевое положение реверсора: кэш getReversHandlePos()

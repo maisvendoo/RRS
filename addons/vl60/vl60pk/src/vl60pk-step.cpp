@@ -74,6 +74,11 @@ void VL60pk::slotAutoStart()
         autostart_mode = AUTOSTART_IDLE;
         controller[autostart_cab]->setReversHandlePos(REVERS_FORWARD);
 
+        // Принудительно отбиваем ЭПК после перевода реверсора
+        if (!epk[autostart_cab]->isKeyOn())
+            epk[autostart_cab]->setKeyOn(true);
+        initClientInputSignal(autostart_cab, CTRL_YR_BUTTON, 1.0f);
+
         // Синхронизируем control_inputs с текущим состоянием тумблеров,
         // чтобы stepControls не сбросил их после завершения автозапуска
         int cab = autostart_cab;
