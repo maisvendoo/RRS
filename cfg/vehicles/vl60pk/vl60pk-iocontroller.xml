@@ -416,7 +416,7 @@
 		<KeyModOnName>Shift</KeyModOnName>
 		<KeyModOffName>Ctrl</KeyModOffName>		
 		<ObjectNameCab1>Cab1_Kluch_EPK</ObjectNameCab1>
-		<ObjectNameCab2>Cab1_Kluch_EPK</ObjectNameCab2>
+		<ObjectNameCab2>Cab2_Kluch_EPK</ObjectNameCab2>
 	</Control>
 
 	<!-- Реверсивная рукоятка (положение) -->
