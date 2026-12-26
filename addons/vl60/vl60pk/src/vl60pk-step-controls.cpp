@@ -273,6 +273,24 @@ void VL60pk::stepControls(const double &t, const double &dt)
         vc_inputs.getBool(cab_idx, CTRL_SHUNTING_MODE) ? tumbler_shunting_mode[cab_idx].set() : tumbler_shunting_mode[cab_idx].reset();
     }
 
+    // При автоведении фиксируем состояние буферных фонарей и подсветки приборов
+    for (size_t cab_idx = 0; cab_idx < CABS_NUM; ++cab_idx)
+    {
+        if (autopilot_switcher[cab_idx].getState())
+        {
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_LIGHT_DEVICES, 1.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_LIGHT_L, 1.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_LIGHT_R, 1.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_L, 0.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_R, 0.0f);
+        }
+        else if (autopilot_switcher[1 - cab_idx].getState())
+        {
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_LIGHT_L, 1.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_L, 0.0f);
+        }
+    }
+
     // Концевые краны тормозной магистрали (общие, не привязаны к кабинам)
     const size_t shared_cab = vc_inputs.size() - 1;
     vc_inputs.getBool(shared_cab, CTRL_ANGLECOCK_BP_FWD) ? anglecock_bp_fwd->open() : anglecock_bp_fwd->close();
