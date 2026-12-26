@@ -146,6 +146,9 @@ private:
     /// Включена ли периодическая проверка бдительности на зелёный огонь
     bool enable_green_check = false;
 
+    /// Возможность отбивать проверку КЖ через РБС
+    bool enable_rbs_for_byr = false;
+
     // Параметры таймеров и проверок (читаются из конфига)
     double pss_timer_min = 6.0;
     double pss_timer_max = 8.0;
