@@ -295,6 +295,12 @@ void SafetyDevice::preStep(state_vector_t &Y, double t)
                 epk_state.set();
                 cur_mode = UKBMMode::NORMAL;
             }
+            else if (check_RBS())
+            {
+                reset_RBS();
+                epk_state.set();
+                cur_mode = UKBMMode::NORMAL;
+            }
         }
     }
 
