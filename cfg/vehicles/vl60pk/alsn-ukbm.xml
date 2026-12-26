@@ -4,17 +4,17 @@
         <!-- Включение периодической проверки бдительности на зелёный огонь: 1 - вкл, 0 - выкл -->
         <EnableGreenCheck>0</EnableGreenCheck>
         <!-- Возможность отбивать проверку КЖ через РБС (M): 1 - вкл, 0 - выкл (только BYR) -->
-        <EnableRBSforBYR>0</EnableRBSforBYR>
+        <EnableRBSforBYR>1</EnableRBSforBYR>
         <!-- Возможность отбивать ПСС через РБС (M): 1 - вкл, 0 - выкл (только РБ) -->
-        <EnableRBSforPSS>0</EnableRBSforPSS>
+        <EnableRBSforPSS>1</EnableRBSforPSS>
         <!-- Минимальное время горения лампы ПСС (Предупредительный Сигнал Свистком) до свистка ЭПК, с -->
         <PSSTimerMin>6.0</PSSTimerMin>
         <!-- Максимальное время горения лампы ПСС до свистка ЭПК, с -->
         <PSSTimerMax>8.0</PSSTimerMax>
         <!-- Время удержания РБ (Рукоятка Бдительности) для разрешения проверки, с -->
-        <RBAllowTimeout>1.2</RBAllowTimeout>
+        <RBAllowTimeout>0</RBAllowTimeout>
         <!-- Время удержания РБС (Рукоятка Бдительности Специальная) для разрешения проверки, с -->
-        <RBSAllowTimeout>1.2</RBSAllowTimeout>
+        <RBSAllowTimeout>0</RBSAllowTimeout>
         <!-- Максимальное время зажатия РБ/РБС — превышение блокирует проверку, с -->
         <RBPressTimeout>7.0</RBPressTimeout>
         <!-- Минимальная контролируемая скорость, км/ч (ниже неё проверки не проводятся на стоянке) -->
