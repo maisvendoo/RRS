@@ -60,7 +60,7 @@ void VL60pk::stepAutopilot(double t, double dt)
     autopilot_switcher[cab_idx].getState() ? autopilot[cab_idx]->on() : autopilot[cab_idx]->off();
 
     // Сигнал контроля бдительности от цепей ламп ПСС
-    auto_feedback[cab_idx]->is_vigilance_control = static_cast<bool>(safety_device[cab_idx]->getStatePSS());
+    auto_feedback[cab_idx]->is_vigilance_control = static_cast<bool>(safety_device[cab_idx]->getStatePSS() || !safety_device[cab_idx]->getEPKstate());
     // Текущая позиция ЭКГ
     auto_feedback[cab_idx]->cur_pos = main_controller->getPosition();
     auto_feedback[cab_idx]->km_pos = controller[cab_idx]->getMainPos();
@@ -98,6 +98,7 @@ void VL60pk::stepAutopilot(double t, double dt)
     if (autopilot[cab_idx]->isActive())
     {
         // Проверка бдительности
+        auto_control[cab_idx]->press_RB ? rb[cab_idx][RB_1].set() : rb[cab_idx][RB_1].reset();
         auto_control[cab_idx]->press_RB ? rb[cab_idx][RBS].set() : rb[cab_idx][RBS].reset();
 
         // Управление КМ

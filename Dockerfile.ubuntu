@@ -1,0 +1,72 @@
+# =============================================================================
+#  Dockerfile.ubuntu — окружение для сборки RRS (только системные пакеты).
+#
+#  В образе ничего не собирается. Каталог проекта монтируется в контейнер по
+#  тому же абсолютному пути, что и на хосте, после чего управление передаётся
+#  общему скрипту scripts/build_docker.sh -> scripts/build_linux.sh. Цели,
+#  флаги и логика одинаковы для Docker- и нативной сборки: всё описано в
+#  scripts/Makefile.linux, а build/, .deps/ и dist/ лежат в каталоге проекта.
+#
+# =============================================================================
+
+ARG BASE_IMAGE=ubuntu:26.04
+FROM ${BASE_IMAGE}
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+# Инструменты сборки, загрузки исходников и упаковки.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        bash \
+        build-essential \
+        ninja-build \
+        pkg-config \
+        ca-certificates \
+        curl \
+        git \
+        cmake \
+        python3 \
+        python3-yaml \
+        file \
+        squashfs-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+# Зависимости, доступные пакетами Убунту:
+#   CMake и Ninja — штатно (репозиторий Kitware больше не нужен);
+#   Qt 6 (Core, Gui, Widgets, Xml, Network, OpenGL, Pdf, SerialBus, LinguistTools);
+#   SFML 3.0 — заменил сборку SFML из исходников;
+#   sol2 3.5 — заменил сборку sol2 из исходников;
+#   Vulkan + glslang, OpenAL, Lua 5.4, assimp, freetype, zlib, libpng;
+#   libcurl — нужен vsgXchange (find_dependency(CURL) в его конфигурации);
+#   X11/xcb/xkbcommon/wayland (нужны vsg и SFML для оконного ввода-вывода).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        qt6-base-dev \
+        qt6-pdf-dev \
+        qt6-serialbus-dev \
+        qt6-l10n-tools \
+        qt6-tools-dev \
+        libsfml-dev \
+        sol2-dev \
+        libgl1-mesa-dev \
+        libglu1-mesa-dev \
+        libvulkan-dev \
+        vulkan-tools \
+        glslang-tools \
+        glslang-dev \
+        libopenal-dev \
+        liblua5.4-dev \
+        libassimp-dev \
+        libfreetype-dev \
+        zlib1g-dev \
+        libpng-dev \
+        libcurl4-openssl-dev \
+        libx11-dev \
+        libxcb1-dev \
+        libxkbcommon-x11-dev \
+        libxrandr-dev \
+        libxcursor-dev \
+        libxi-dev \
+        libudev-dev \
+        libwayland-dev \
+    && rm -rf /var/lib/apt/lists/*

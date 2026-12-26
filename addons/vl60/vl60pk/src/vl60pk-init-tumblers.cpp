@@ -35,6 +35,6 @@ void VL60pk::initControl(const QString& modules_dir, const QString& custom_cfg_d
         P_reserv2_tumbler[cab_idx].setInitState(false);
 
         // Триггер тумблера "Проверка АЛСН"
-        P_ALSN_check_tumbler[cab_idx].setInitState(false);        
+        P_ALSN_check_tumbler[cab_idx].setInitState(false);
     }
 }

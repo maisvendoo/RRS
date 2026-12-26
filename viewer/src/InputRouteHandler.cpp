@@ -18,6 +18,13 @@ InputRouteHandler::InputRouteHandler()
 //------------------------------------------------------------------------------
 void InputRouteHandler::apply(vsg::KeyPressEvent &keyPress)
 {
+    // Отсекаем искуственные повторы зажатия
+    // (repeatCount <= 1 - это от человека)
+    if (keyPress.repeatCount > 1)
+    {
+        keyPress.handled = false;
+        return;
+    }
     if (!m_hasFocus || !m_activeIOController)
     {
         keyPress.handled = false;
@@ -41,6 +48,14 @@ void InputRouteHandler::apply(vsg::KeyPressEvent &keyPress)
 //------------------------------------------------------------------------------
 void InputRouteHandler::apply(vsg::KeyReleaseEvent &keyRelease)
 {
+    // Игноируем отпускания клавиш от автоповтора
+    // (актуально на X11, repeatCount <= 1 - человек)
+    if (keyRelease.repeatCount > 1)
+    {
+        keyRelease.handled = false;
+        return;
+    }
+
     if (!m_hasFocus || !m_activeIOController)
     {
         keyRelease.handled = false;

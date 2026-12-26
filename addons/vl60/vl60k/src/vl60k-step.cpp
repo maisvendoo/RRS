@@ -41,11 +41,25 @@ void VL60k::slotAutoStart()
             gv_return_tumbler[autostart_cab].reset();
         }
 
-        if ((triggers[start_count] == &rb[autostart_cab][RBS]) &&
-            !epk[autostart_cab]->isKeyOn())
+        
+
+        if (triggers[start_count] == &rb[autostart_cab][RBS])
         {
-            epk[autostart_cab]->setKeyOn(true);
+            if (!epk[autostart_cab]->isKeyOn())
+            {
+                epk[autostart_cab]->setKeyOn(true);
+                return;
+            }
+
+            rb[autostart_cab][RBS].set();
+            if (++rbs_hold_ticks >= RBS_HOLD_TICKS)
+            {
+                rb[autostart_cab][RBS].reset();
+                rbs_hold_ticks = 0;
+                start_count++;
+            }
             return;
+
         }
 
         triggers[start_count]->set();
