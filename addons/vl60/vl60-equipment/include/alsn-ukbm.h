@@ -149,6 +149,9 @@ private:
     /// Возможность отбивать проверку КЖ через РБС
     bool enable_rbs_for_byr = false;
 
+    /// Возможность отбивать ПСС через РБС
+    bool enable_rbs_for_pss = false;
+
     // Параметры таймеров и проверок (читаются из конфига)
     double pss_timer_min = 6.0;
     double pss_timer_max = 8.0;
