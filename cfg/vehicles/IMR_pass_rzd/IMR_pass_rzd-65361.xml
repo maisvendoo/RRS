@@ -60,13 +60,13 @@
 	</Model>
 
 	<Model>
-		<ModelName>default-objects/SA-3_passcar_fwd.gltf</ModelName>
+		<ModelName>default-objects/SA-3_curved_rod_fwd.gltf</ModelName>
 		<ModelShift>0.0 12.5 1.05</ModelShift>
 		<AnimationsConfigDir>passcar</AnimationsConfigDir>
 	</Model>
 
 	<Model>
-		<ModelName>default-objects/SA-3_passcar_bwd.gltf</ModelName>
+		<ModelName>default-objects/SA-3_curved_rod_bwd.gltf</ModelName>
 		<ModelShift>0.0 -12.5 1.05</ModelShift>
 		<AnimationsConfigDir>passcar</AnimationsConfigDir>
 	</Model>
