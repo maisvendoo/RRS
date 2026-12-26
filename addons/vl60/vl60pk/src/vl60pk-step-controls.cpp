@@ -230,9 +230,13 @@ void VL60pk::stepControls(const double &t, const double &dt)
 
         // Управление ЭПК
         bool is_epk_insert = vc_inputs.getBool(cab_idx, CTRL_EPK_INSERTION);
-        epk[cab_idx]->insertKey(is_epk_insert);
-
         bool is_key_epk_ON = vc_inputs.getBool(cab_idx, CTRL_KEY_EPK);
+
+        // Блокировка извлечения ключа при включённом ЭПК
+        if (is_key_epk_ON)
+            is_epk_insert = true;
+
+        epk[cab_idx]->insertKey(is_epk_insert);
         epk[cab_idx]->setKeyOn(is_key_epk_ON);
 
         // Управление блокировкой 367
