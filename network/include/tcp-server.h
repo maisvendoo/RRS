@@ -45,7 +45,7 @@ public:
 
     void updateTrainsInfo(QByteArray trains_state);
 
-    void updateTrainProfile(QByteArray profile_data, double t);
+    void updateTrainProfile(int train_id, QByteArray profile_data, double t);
 
     /// Есть ли клиенты, запросившие обновление профилей поездов
     bool hasTrainProfileSubscribers() const
@@ -53,24 +53,9 @@ public:
         return !clients_for_train_profile_updates.empty();
     }
 
-    /// Максимальные запрошенные дальности профиля назад/вперёд, м,
-    /// по всем подписчикам
-    void getTrainProfileExtents(double &backward_m, double &forward_m) const
-    {
-        backward_m = 4000.0;
-        forward_m = 4000.0;
-        for (auto client_socket : clients_for_train_profile_updates)
-        {
-            auto it = clients_data.find(client_socket);
-            if (it == clients_data.end())
-                continue;
-            const client_data_t &client = it.value();
-            if (client.profile_backward > backward_m)
-                backward_m = client.profile_backward;
-            if (client.profile_forward > forward_m)
-                forward_m = client.profile_forward;
-        }
-    }
+    /// Запрошенные поезда и максимальные дальности профиля назад/вперёд, м,
+    /// по всем клиентам, запросившим соответствующий поезд
+    void getTrainProfileRequests(QMap<int, train_profile_extents_t> &requests) const;
 
 signals:
 

@@ -182,9 +182,22 @@ void TcpServer::process_client_request(client_data_t &client_data)
             stream >> client_data.profile_forward;
         }
 
-        /*Journal::instance()->info(QString("Received train profile update request for #%1 with interval %2")
-                                      .arg(client_data.id).arg(client_data.profile_update_interval, 5, 'f', 3));*/
-        clients_for_train_profile_updates.insert(client_data.socket);
+        // Запрошенный поезд (появился позже дальностей)
+        client_data.profile_train_id = -1;
+        if (!stream.atEnd())
+        {
+            stream >> client_data.profile_train_id;
+        }
+
+        // Подписываем только при запросе конкретного поезда
+        if (client_data.profile_train_id >= 0)
+        {
+            clients_for_train_profile_updates.insert(client_data.socket);
+        }
+        else
+        {
+            clients_for_train_profile_updates.remove(client_data.socket);
+        }
         break;
     }
     case STYPE_REQUEST_TRAINS_UPDATE:
@@ -980,12 +993,38 @@ void TcpServer::updateVehicleControlled(QByteArray vehicles_state, int client_id
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void TcpServer::updateTrainProfile(QByteArray profile_data, double t)
+void TcpServer::getTrainProfileRequests(QMap<int, train_profile_extents_t> &requests) const
+{
+    requests.clear();
+
+    for (auto client_socket : clients_for_train_profile_updates)
+    {
+        auto it = clients_data.find(client_socket);
+        if (it == clients_data.end())
+            continue;
+
+        const client_data_t &client = it.value();
+        if (client.profile_train_id < 0)
+            continue;
+
+        train_profile_extents_t &extents = requests[client.profile_train_id];
+        if (client.profile_backward > extents.backward)
+            extents.backward = client.profile_backward;
+        if (client.profile_forward > extents.forward)
+            extents.forward = client.profile_forward;
+    }
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void TcpServer::updateTrainProfile(int train_id, QByteArray profile_data, double t)
 {
     Q_UNUSED(t);
 
     // Интервальная дельта и пересчёт обеспечиваются на стороне модели
-    // (Model::tcpFeedBack), здесь профили рассылаются всем подписчикам
+    // (Model::tcpFeedBack), здесь профиль рассылается только клиентам,
+    // запросившим этот поезд
     if (clients_for_train_profile_updates.empty())
     {
         return;
@@ -997,6 +1036,12 @@ void TcpServer::updateTrainProfile(QByteArray profile_data, double t)
 
     for (auto client_socket : clients_for_train_profile_updates)
     {
+        auto it = clients_data.find(client_socket);
+        if (it == clients_data.end())
+            continue;
+        if (it.value().profile_train_id != train_id)
+            continue;
+
         send_data(client_socket, net_data);
     }
 }

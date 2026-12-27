@@ -146,7 +146,7 @@ QString VehiclesHandler::getDebugMessage() const noexcept
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void VehiclesHandler::step(double t, double dt)
+bool VehiclesHandler::step(double t, double dt)
 {
     ref_time.store(t, std::memory_order_relaxed);
     if (isUpdated())
@@ -160,7 +160,7 @@ void VehiclesHandler::step(double t, double dt)
     else
     {
         is_updated = false;
-        return;
+        return false;
     }
 
     const double client_time = ref_time + time_difference.load(std::memory_order_relaxed);
@@ -183,6 +183,14 @@ void VehiclesHandler::step(double t, double dt)
     const double r_raw = (upd_dt > 0.0) ? (client_time - frame_prev.sim_time.simulation_seconds) / upd_dt : 0.0;
     const double r = std::clamp(r_raw, 0.0, 1.0);
     const double k = (1.0 - r);
+
+    // Параметры текущей ПЕ, если выбрана свободная камера, будем менять на ближайшую
+    const int cur_train_idx = vehicles[cur_vehicle].train_id;
+    const vsg::dvec3 cur_vehicle_pos = vehicles[cur_vehicle].position;
+    const vsg::dvec3 vec_eye_cur = cur_camera_eye_pos - cur_vehicle_pos;
+    // Обрезаем дистанцию до текущей ПЕ, переключаем на ближайшие не более чем в 100 метрах
+    double cur_len2 = std::min(vsg::length2(vec_eye_cur), 100.0 * 100.0);
+    int new_cur_veh = cur_vehicle;
 
     for (std::size_t i = 0; i < vehicles.size(); ++i)
     {
@@ -214,6 +222,21 @@ void VehiclesHandler::step(double t, double dt)
         // Apply vehicle body matrix transform
         vehicles[i].transform->matrix = vsg::translate(vehicles[i].position) * rotate_matrix;
         vehicles[i].cullnode->bound.center = vehicles[i].position;
+
+        // Обновляем текущую ПЕ на ближайшую со свободной камеры
+        if (update_cur_vehicle_to_nearest && (i != cur_vehicle))
+        {
+            const vsg::dvec3 vec_eye_veh = cur_camera_eye_pos - vehicles[i].position;
+            // На ПЕ из соседнего поезда переключаемся со штрафом в два раза
+            const double veh_len2 = (vehicles[i].train_id == cur_train_idx)
+                ? vsg::length2(vec_eye_veh)
+                : 2.0 * vsg::length2(vec_eye_veh);
+            if (cur_len2 > veh_len2)
+            {
+                cur_len2 = veh_len2;
+                new_cur_veh = i;
+            }
+        }
 
         if (upd_dt > 0.0)
         {
@@ -260,6 +283,17 @@ void VehiclesHandler::step(double t, double dt)
             }
         }
     }
+    if (new_cur_veh != cur_vehicle)
+    {
+        cur_vehicle = new_cur_veh;
+        notifyVehicleChanged();
+        return true;
+    }
+
+    // Индекс текущего поезда мог измениться без смены текущей ПЕ
+    // (например, после сцепления/расцепления поездов)
+    notifyCurrentTrainChanged();
+    return false;
 }
 
 //------------------------------------------------------------------------------
@@ -426,6 +460,22 @@ bool VehiclesHandler::returnToControlledVehicle() noexcept
     }
 
     return false;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void VehiclesHandler::setUpdateCurrentVehicleToNearest(bool need_update) noexcept
+{
+    update_cur_vehicle_to_nearest = need_update;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void VehiclesHandler::setCameraPos(const vsg::dvec3 eye_pos) noexcept
+{
+    cur_camera_eye_pos = eye_pos;
 }
 
 //------------------------------------------------------------------------------
@@ -702,6 +752,22 @@ void VehiclesHandler::notifyVehicleChanged()
         m_prevVehicleIndex = newIndex;
         emit sigCurrentVehicleChanged(newIndex, oldIndex);
     }
+
+    notifyCurrentTrainChanged();
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void VehiclesHandler::notifyCurrentTrainChanged()
+{
+    const int new_train_id = getCurrentTrainIndex();
+    if (new_train_id == m_prevTrainId)
+        return;
+
+    const int old_train_id = m_prevTrainId;
+    m_prevTrainId = new_train_id;
+    emit sigCurrentTrainChanged(new_train_id, old_train_id);
 }
 
 //------------------------------------------------------------------------------

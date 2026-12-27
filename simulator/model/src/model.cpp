@@ -1124,112 +1124,107 @@ void Model::prepareFeedBack(bool need_trains_feedback)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Model::prepareProfilesFeedback()
+bool Model::prepareProfileFeedback(int train_id, double backward_m, double forward_m,
+                                   simulator_train_profile_update_t &profile)
 {
-    // Дальности профиля - максимум запросов всех подписчиков
-    double backward_m = 4000.0;
-    double forward_m = 4000.0;
-    tcp_server->getTrainProfileExtents(backward_m, forward_m);
+    if ((train_id < 0) || (static_cast<size_t>(train_id) >= trains.size()))
+        return false;
 
-    update_profiles.clear();
-    update_profiles.reserve(trains.size());
+    Train* train = trains[static_cast<size_t>(train_id)];
+    if (train == nullptr)
+        return false;
 
-    for (size_t i = 0; i < trains.size(); ++i)
+    std::vector<Vehicle*>* vlist = train->getVehicles();
+    if ((vlist == nullptr) || vlist->empty())
+        return false;
+
+    // Средняя ПЕ поезда - точка отсчёта профиля
+    Vehicle* mid_vehicle = (*vlist)[vlist->size() / 2];
+
+    VehicleController& vc= topology->getVehicleController(mid_vehicle->getModelIndex());
+
+    QString traj_name;
+    double coord = 0.0;
+    vc.slotGetVehicleTrajPosition(&traj_name, &coord);
+    dir_t orient = static_cast<dir_t>(vc.getOrientation() * mid_vehicle->getDirection());
+
+    Trajectory* traj = topology->getTrajectoriesList()->value(traj_name);
+    if (traj == nullptr)
+        return false;
+
+    profile_segments_t profile_data;
+    if (!topology->getProfile(traj, coord, orient, backward_m, forward_m, profile_data))
+        return false;
+
+    if (profile_data.points.empty())
+        return false;
+
+    profile = simulator_train_profile_update_t();
+    profile.train_id = train_id;
+    profile.middle_vehicle_id = static_cast<int>(mid_vehicle->getModelIndex());
+    profile.direction = static_cast<int>(orient);
+    profile.speed = static_cast<float>(mid_vehicle->getVelocity());
+    profile.backward = static_cast<float>(profile_data.backward);
+    profile.forward = static_cast<float>(profile_data.forward);
+    profile.backward_requested = static_cast<float>(backward_m);
+    profile.forward_requested = static_cast<float>(forward_m);
+
+    profile.profile.reserve(profile_data.points.size());
+    for (const profile_segment_t& p : profile_data.points)
     {
-        Train* train = trains[i];
-
-        std::vector<Vehicle*>* vlist = train->getVehicles();
-        if ((vlist == nullptr) || vlist->empty())
-            continue;
-
-        // Средняя ПЕ поезда - точка отсчёта профиля
-        Vehicle* mid_vehicle = (*vlist)[vlist->size() / 2];
-
-        VehicleController& vc= topology->getVehicleController(mid_vehicle->getModelIndex());
-
-        QString traj_name;
-        double coord = 0.0;
-        vc.slotGetVehicleTrajPosition(&traj_name, &coord);
-        dir_t orient = static_cast<dir_t>(vc.getOrientation() * mid_vehicle->getDirection());
-
-        Trajectory* traj = topology->getTrajectoriesList()->value(traj_name);
-        if (traj == nullptr)
-            continue;
-
-        profile_segments_t profile;
-        if (!topology->getProfile(traj, coord, orient, backward_m, forward_m, profile))
-            continue;
-
-        if (profile.points.empty())
-            continue;
-
-        simulator_train_profile_update_t upd;
-        upd.train_id = static_cast<int>(i);
-        upd.middle_vehicle_id = static_cast<int>(mid_vehicle->getModelIndex());
-        upd.direction = static_cast<int>(orient);
-        upd.speed = static_cast<float>(mid_vehicle->getVelocity());
-        upd.backward = static_cast<float>(profile.backward);
-        upd.forward = static_cast<float>(profile.forward);
-        upd.backward_requested = static_cast<float>(backward_m);
-        upd.forward_requested = static_cast<float>(forward_m);
-
-        upd.profile.reserve(profile.points.size());
-        for (const profile_segment_t& p : profile.points)
-        {
-            simulator_train_profile_point_t point;
-            point.distance = static_cast<float>(p.distance);
-            point.elevation = static_cast<float>(p.elevation);
-            point.railway_coord = static_cast<float>(p.railway_coord);
-            point.inclination = static_cast<float>(p.inclination);
-            upd.profile.push_back(point);
-        }
-
-        // Единицы подвижного состава на профиле (включая вагоны других поездов)
-        upd.vehicles.reserve(profile.vehicles.size());
-        for (const profile_vehicle_t& pv : profile.vehicles)
-        {
-            simulator_train_profile_vehicle_t vehicle;
-            vehicle.vehicle_id = static_cast<int>(pv.vehicle_id);
-            vehicle.begin_distance = static_cast<float>(pv.begin_distance);
-            vehicle.end_distance = static_cast<float>(pv.end_distance);
-            upd.vehicles.push_back(vehicle);
-        }
-
-        // Светофоры на профиле (попутные по ходу движения поезда)
-        upd.signal_list.reserve(profile.signal_list.size());
-        for (const profile_signal_t& ps : profile.signal_list)
-        {
-            simulator_train_profile_signal_t signal;
-            signal.distance = static_cast<float>(ps.distance);
-            signal.connector_name = ps.connector_name;
-            signal.signal_dir = ps.signal_dir;
-            signal.is_oncoming = ps.is_oncoming;
-            upd.signal_list.push_back(signal);
-        }
-
-        // Станции на профиле
-        upd.stations.reserve(profile.stations.size());
-        for (const profile_station_t& pst : profile.stations)
-        {
-            simulator_train_profile_station_t station;
-            station.distance = static_cast<float>(pst.distance);
-            station.name = pst.name;
-            upd.stations.push_back(station);
-        }
-
-        // Ограничения скорости на профиле
-        upd.speed_limits.reserve(profile.speed_limits.size());
-        for (const profile_speed_limit_t& psl : profile.speed_limits)
-        {
-            simulator_train_profile_speed_limit_t sl;
-            sl.distance = static_cast<float>(psl.distance);
-            sl.end_distance = static_cast<float>(psl.end_distance);
-            sl.speed_kmh = static_cast<float>(psl.speed_kmh);
-            upd.speed_limits.push_back(sl);
-        }
-
-        update_profiles.push_back(upd);
+        simulator_train_profile_point_t point;
+        point.distance = static_cast<float>(p.distance);
+        point.elevation = static_cast<float>(p.elevation);
+        point.railway_coord = static_cast<float>(p.railway_coord);
+        point.inclination = static_cast<float>(p.inclination);
+        profile.profile.push_back(point);
     }
+
+    // Единицы подвижного состава на профиле (включая вагоны других поездов)
+    profile.vehicles.reserve(profile_data.vehicles.size());
+    for (const profile_vehicle_t& pv : profile_data.vehicles)
+    {
+        simulator_train_profile_vehicle_t vehicle;
+        vehicle.vehicle_id = static_cast<int>(pv.vehicle_id);
+        vehicle.begin_distance = static_cast<float>(pv.begin_distance);
+        vehicle.end_distance = static_cast<float>(pv.end_distance);
+        profile.vehicles.push_back(vehicle);
+    }
+
+    // Светофоры на профиле (попутные по ходу движения поезда)
+    profile.signal_list.reserve(profile_data.signal_list.size());
+    for (const profile_signal_t& ps : profile_data.signal_list)
+    {
+        simulator_train_profile_signal_t signal;
+        signal.distance = static_cast<float>(ps.distance);
+        signal.connector_name = ps.connector_name;
+        signal.signal_dir = ps.signal_dir;
+        signal.is_oncoming = ps.is_oncoming;
+        profile.signal_list.push_back(signal);
+    }
+
+    // Станции на профиле
+    profile.stations.reserve(profile_data.stations.size());
+    for (const profile_station_t& pst : profile_data.stations)
+    {
+        simulator_train_profile_station_t station;
+        station.distance = static_cast<float>(pst.distance);
+        station.name = pst.name;
+        profile.stations.push_back(station);
+    }
+
+    // Ограничения скорости на профиле
+    profile.speed_limits.reserve(profile_data.speed_limits.size());
+    for (const profile_speed_limit_t& psl : profile_data.speed_limits)
+    {
+        simulator_train_profile_speed_limit_t sl;
+        sl.distance = static_cast<float>(psl.distance);
+        sl.end_distance = static_cast<float>(psl.end_distance);
+        sl.speed_kmh = static_cast<float>(psl.speed_kmh);
+        profile.speed_limits.push_back(sl);
+    }
+
+    return true;
 }
 
 //------------------------------------------------------------------------------
@@ -1253,15 +1248,56 @@ void Model::tcpFeedBack(bool need_trains_feedback)
     tcp_server->updatePlayers(update_players.serialize(), realtime_seconds);
     update_players = simulator_update_players_t();
 
-    // Профили путей поездов: пересчёт и рассылка не чаще заданного интервала
-    if (tcp_server->hasTrainProfileSubscribers() &&
-        (realtime_seconds - profiles_update_prev_time) > profiles_update_interval)
+    // Профили путей поездов: за один process() обновляется один запрошенный поезд,
+    // интервал проверяется индивидуально, обход поездов круговой
+    if (tcp_server->hasTrainProfileSubscribers())
     {
-        profiles_update_prev_time = realtime_seconds;
-        prepareProfilesFeedback();
-        for (const auto& profile : update_profiles)
+        QMap<int, train_profile_extents_t> profile_requests;
+        tcp_server->getTrainProfileRequests(profile_requests);
+
+        const QList<int> requested_ids = profile_requests.keys();
+        const int requested_count = static_cast<int>(requested_ids.size());
+
+        if (requested_count > 0)
         {
-            tcp_server->updateTrainProfile(profile.serialize(), realtime_seconds);
+            // Начинаем с поезда, следующего за выбранным в предыдущем process()
+            int start_idx = 0;
+            for (int i = 0; i < requested_count; ++i)
+            {
+                if (requested_ids[i] > last_profile_train_id)
+                {
+                    start_idx = i;
+                    break;
+                }
+            }
+
+            for (int offset = 0; offset < requested_count; ++offset)
+            {
+                const int idx = (start_idx + offset) % requested_count;
+                const int train_id = requested_ids[idx];
+
+                if ((train_id < 0) || (static_cast<size_t>(train_id) >= trains.size()))
+                    continue;
+
+                const auto prev_it = profiles_update_prev_time.constFind(train_id);
+                if ((prev_it != profiles_update_prev_time.constEnd()) &&
+                    ((realtime_seconds - prev_it.value()) <= profiles_update_interval))
+                    continue;
+
+                const train_profile_extents_t &extents = profile_requests.value(train_id);
+                profiles_update_prev_time[train_id] = realtime_seconds;
+                last_profile_train_id = train_id;
+
+                if (prepareProfileFeedback(train_id, extents.backward, extents.forward, update_profile))
+                {
+                    tcp_server->updateTrainProfile(train_id,
+                                                   update_profile.serialize(),
+                                                   realtime_seconds);
+                }
+
+                // За один вызов process() обрабатывается не более одного поезда
+                break;
+            }
         }
     }
 

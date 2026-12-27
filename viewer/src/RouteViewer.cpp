@@ -236,8 +236,6 @@ void RouteViewer::initialize(int argc, char* argv[])
 
     checkPhysicalDeviceProperties();
 
-    vehicles_handler->set_camera_pos(&lookAt->eye);
-
     initTcpClient();
 
     LOG_INFO("Viewer is initialized succesfully");
@@ -918,6 +916,9 @@ void RouteViewer::initViewer()
     connect(vehicles_handler.get(), &VehiclesHandler::sigCurrentVehicleChanged,
             this, &RouteViewer::slotOnCurrentVehicleChanged);
 
+    connect(vehicles_handler.get(), &VehiclesHandler::sigCurrentTrainChanged,
+            this, &RouteViewer::slotOnCurrentTrainChanged);
+
     viewer->addEventHandler(vsgImGui::SendEventsToImGui::create());
     viewer->addEventHandler(mouse_control_handler);
     viewer->addEventHandler(upd_viewer_handler);
@@ -1271,9 +1272,24 @@ void RouteViewer::slotGetVehicleInfoData(QByteArray &data)
     tcp_client->sendRequest(STYPE_REQUEST_VEHICLES_POS_UPDATE, static_cast<double>(settings.vehicles_pos_update_interval) * 0.001);
     tcp_client->sendRequest(STYPE_REQUEST_VEHICLES_STATE_UPDATE, static_cast<double>(settings.vehicles_state_update_interval) * 0.001);
     tcp_client->sendRequest(STYPE_REQUEST_VEHICLE_CONTROLLED_UPDATE, static_cast<double>(settings.vehicle_controled_update_interval) * 0.001);
+    requestTrainProfile(vehicles_handler->getCurrentTrainIndex());
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void RouteViewer::requestTrainProfile(int train_id)
+{
+    if (!tcp_client || (train_id < 0) || (train_id == requested_profile_train_id))
+    {
+        return;
+    }
+
+    requested_profile_train_id = train_id;
     tcp_client->sendTrainProfileRequest(static_cast<double>(settings.train_profile_update_interval) * 0.001,
                                         settings.train_profile_backward,
-                                        settings.train_profile_forward);
+                                        settings.train_profile_forward,
+                                        train_id);
 }
 
 //------------------------------------------------------------------------------
@@ -1382,4 +1398,13 @@ void RouteViewer::slotOnCurrentVehicleChanged(int newIndex, int oldIndex)
             LOG_INFO("RouteViewer: No IOController for vehicle %d, using legacy mode", newIndex);
         }
     }
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void RouteViewer::slotOnCurrentTrainChanged(int new_train_id, int old_train_id)
+{
+    Q_UNUSED(old_train_id);
+    requestTrainProfile(new_train_id);
 }

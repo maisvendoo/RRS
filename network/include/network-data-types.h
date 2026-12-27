@@ -109,6 +109,15 @@ struct network_data_t
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
+struct train_profile_extents_t
+{
+    double backward = 4000.0;
+    double forward = 4000.0;
+};
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
 struct client_data_t
 {
     client_data_t();
@@ -126,6 +135,7 @@ struct client_data_t
     double profile_update_prev_time;
     double profile_backward;
     double profile_forward;
+    int profile_train_id;
     QTcpSocket* socket;
     network_data_t received_data;
 };
