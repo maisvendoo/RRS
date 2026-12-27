@@ -59,6 +59,9 @@ private:
     void zoom(double coeff);
     void move(const vsg::dvec3& delta);
     void calc_view();
+    void applyCabineVibration(double dt);
+    double _vibrationPhase = 0.0;
+    double _vibrationSpeed = 0.0;
 
     void currentVehicleChanged() override;
 
