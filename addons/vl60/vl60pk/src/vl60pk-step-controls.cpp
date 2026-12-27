@@ -214,8 +214,8 @@ void VL60pk::stepControls(const double &t, const double &dt)
         {
             bool revers_insert = vc_inputs.getBool(cab_idx, CTRL_REVERS_INSERTION);
             controller[cab_idx]->insertReversHandle(revers_insert);
-            if (!revers_insert && controller[cab_idx]->isReversHandle())
-                initClientInputSignal(cab_idx, CTRL_REVERS_INSERTION, 1.0f);
+            initClientInputSignal(cab_idx, CTRL_REVERS_INSERTION,
+                                  controller[cab_idx]->isReversHandle() ? 1.0f : 0.0f);
         }
 
         if (!autopilot_switcher[cab_idx].getState())
@@ -239,13 +239,13 @@ void VL60pk::stepControls(const double &t, const double &dt)
 
         // Блокировка извлечения ключа при включённом ЭПК
         if (is_key_epk_ON)
-        {
             is_epk_insert = true;
-            initClientInputSignal(cab_idx, CTRL_EPK_INSERTION, 1.0f);
-        }
 
         epk[cab_idx]->insertKey(is_epk_insert);
         epk[cab_idx]->setKeyOn(is_key_epk_ON);
+
+        initClientInputSignal(cab_idx, CTRL_EPK_INSERTION,
+                              epk[cab_idx]->isKey() ? 1.0f : 0.0f);
 
         // Управление блокировкой 367
         bool is_lock367_insert = vc_inputs.getBool(cab_idx, CTRL_LOCK_367_INSERTION);
