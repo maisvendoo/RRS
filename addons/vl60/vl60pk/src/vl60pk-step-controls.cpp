@@ -343,15 +343,4 @@ void VL60pk::stepControls(const double &t, const double &dt)
 
     // Кнопки песочницы
     sand_system->setSandDeliveryOn(vc_inputs.getBool(CAB1, CTRL_SAND_BUTTON) || vc_inputs.getBool(CAB2, CTRL_SAND_BUTTON));
-
-    // Синхронизация извлекаемых элементов с клиентом
-    for (size_t cab_idx : {CAB1, CAB2})
-    {
-        initClientInputSignal(cab_idx, CTRL_REVERS_INSERTION,
-                              controller[cab_idx]->isReversHandle() ? 1.0f : 0.0f);
-        initClientInputSignal(cab_idx, CTRL_EPK_INSERTION,
-                              epk[cab_idx]->isKey() ? 1.0f : 0.0f);
-        initClientInputSignal(cab_idx, CTRL_LOCK_367_INSERTION,
-                              brake_lock[cab_idx]->isLockHandle() ? 1.0f : 0.0f);
-    }
 }
