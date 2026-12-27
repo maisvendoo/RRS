@@ -72,19 +72,9 @@ void VL60pk::slotAutoStart()
         autoStartTimer->stop();
         start_count = 0;
         autostart_mode = AUTOSTART_IDLE;
-        controller[autostart_cab]->setReversHandlePos(REVERS_FORWARD);
-
-        // Принудительно отбиваем ЭПК после перевода реверсора
-        if (!epk[autostart_cab]->isKeyOn())
-            epk[autostart_cab]->setKeyOn(true);
-        initClientInputSignal(autostart_cab, CTRL_YR_BUTTON, 1.0f);
-
         // Синхронизируем control_inputs с текущим состоянием тумблеров,
         // чтобы stepControls не сбросил их после завершения автозапуска
         int cab = autostart_cab;
-        // Явно задаём целевое положение реверсора: кэш getReversHandlePos()
-        // обновляется только в preStep() контроллера и мог ещё не актуализироваться
-        initClientInputSignal(cab, CTRL_REVERS_POSITION, REVERS_FORWARD);
         initClientInputSignal(cab, CTRL_TUMBLER_PNT, pants_tumbler[cab].getState() ? 1.0f : 0.0f);
         initClientInputSignal(cab, CTRL_TUMBLER_PNT2, pant2_tumbler[cab].getState() ? 1.0f : 0.0f);
         initClientInputSignal(cab, CTRL_MAIN_SWITCH_ON, gv_tumbler[cab].getState() ? 1.0f : 0.0f);

@@ -270,6 +270,18 @@ void VL60pk::stepControls(const double &t, const double &dt)
 
         // Автоведение и маневровый режим
         vc_inputs.getBool(cab_idx, CTRL_AUTOPILOT) ? autopilot_switcher[cab_idx].set() : autopilot_switcher[cab_idx].reset();
+
+        // При включении автоведения — перевести реверсор и отбить ЭПК
+        if (autopilot_switcher[cab_idx].hasChanged() && autopilot_switcher[cab_idx].getState())
+        {
+            controller[cab_idx]->setReversHandlePos(REVERS_FORWARD);
+            initClientInputSignal(cab_idx, CTRL_REVERS_POSITION, REVERS_FORWARD);
+
+            if (!epk[cab_idx]->isKeyOn())
+                epk[cab_idx]->setKeyOn(true);
+            initClientInputSignal(cab_idx, CTRL_YR_BUTTON, 1.0f);
+        }
+
         vc_inputs.getBool(cab_idx, CTRL_SHUNTING_MODE) ? tumbler_shunting_mode[cab_idx].set() : tumbler_shunting_mode[cab_idx].reset();
     }
 
