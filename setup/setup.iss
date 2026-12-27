@@ -1,5 +1,5 @@
 #define Name          "RRS"
-#define Version       "1.9.4"
+#define Version       "1.10.0"
 #define arch          "x86_64"
 #define Publisher     "maisvendoo"
 
@@ -55,7 +55,8 @@ Name: "{app}\screenshots"
 [Files]
 
 Source: "{#BinDir}\*.*"; DestDir: "{app}\bin"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#BinDir}\RRS_logo.ico"; DestDir: "{app}\bin"; Flags: ignoreversion recursesubdirs createallsubdirsSource: "{#LibDir}\*.*"; DestDir: "{app}\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#BinDir}\RRS_logo.ico"; DestDir: "{app}\bin"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#LibDir}\*.*"; DestDir: "{app}\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ModulesDir}\*.*"; DestDir: "{app}\modules"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PluginsDir}\*.*"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#CfgDir}\*.*"; DestDir: "{app}\cfg"; Flags: ignoreversion recursesubdirs createallsubdirs
