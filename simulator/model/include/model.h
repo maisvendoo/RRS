@@ -119,13 +119,15 @@ private:
     /// Feedback with player's current and controlled vehicles
     simulator_update_players_t  update_players = simulator_update_players_t();
 
-    /// Feedback with trains' path profiles
-    std::vector<simulator_train_profile_update_t> update_profiles;
+    /// Feedback with train's path profile
+    simulator_train_profile_update_t update_profile = simulator_train_profile_update_t();
 
     /// Профили пересчитываются не чаще этого реального интервала, с
-    static constexpr double profiles_update_interval = 1.0;
-    /// Время последнего пересчёта профилей
-    double profiles_update_prev_time = 0.0;
+    static constexpr double profiles_update_interval = 0.5;
+    /// Время последней попытки обновления профиля по каждому поезду
+    QMap<int, double> profiles_update_prev_time;
+    /// Поезд, выбранный для обновления профиля в предыдущем process()
+    int last_profile_train_id = -1;
     /// Vehicle control and feedback with debug message
     struct controlled_client_t
     {
@@ -203,8 +205,9 @@ private:
     /// Подготовка данных перед передачей серверу для рассылки клиентам
     void prepareFeedBack(bool need_trains_feedback);
 
-    /// Подготовка профилей пути запрошенных поездов для рассылки клиентам
-    void prepareProfilesFeedback(const QMap<int, train_profile_extents_t> &requests);
+    /// Подготовка профиля пути одного запрошенного поезда для рассылки клиентам
+    bool prepareProfileFeedback(int train_id, double backward_m, double forward_m,
+                                simulator_train_profile_update_t &profile);
 
     /// TCP feedback
     void tcpFeedBack(bool need_trains_feedback);
