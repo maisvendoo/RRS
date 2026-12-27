@@ -111,10 +111,20 @@ void VL60k::stepAutopilot(double t, double dt)
         loco_crane[cab_idx]->setHandlePosition(auto_control[cab_idx]->kvt_pos);
 
         // Управление прожектором
-        auto_control[cab_idx]->spotlight_ON ? spotlight_low_tumbler[cab_idx].set() :
+        if (auto_control[cab_idx]->spotlight_ON)
+        {
+            spotlight_low_tumbler[cab_idx].set();
+            spotlight_high_tumbler[cab_idx].set();
+        }
+        else
+        {
             spotlight_low_tumbler[cab_idx].reset();
+            spotlight_high_tumbler[cab_idx].reset();
+        }
         initClientInputSignal(cab_idx, CTRL_TUMBLER_SPOT_LOW,
             spotlight_low_tumbler[cab_idx].getState() ? 1.0f : 0.0f);
+        initClientInputSignal(cab_idx, CTRL_TUMBLER_SPOT_HIGH,
+            spotlight_high_tumbler[cab_idx].getState() ? 1.0f : 0.0f);
 
         // Управление подачей песка
         sand_system->setSandDeliveryOn(auto_control[cab_idx]->sand_ON);
