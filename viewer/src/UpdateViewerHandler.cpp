@@ -209,7 +209,7 @@ void UpdateViewerHandler::apply(vsg::KeyPressEvent& keyPress)
                     _tcp_client->sendControlledChange(static_cast<uint16_t>(_vehicles_handler->getControlledVehicleIndex()),
                                                       static_cast<uint16_t>(_vehicles_handler->getCurrentVehicleIndex()),
                                                       static_cast<uint16_t>(_vehicles_handler->getCurrentVehicle()->controlled_cabine_idx),
-                                                      false);
+                                                      _debugMsgRequestNeeded);
                 }
 
                 return;
@@ -616,7 +616,19 @@ void UpdateViewerHandler::changeCurrentVehicle()
     _tcp_client->sendControlledChange(static_cast<uint16_t>(_vehicles_handler->getControlledVehicleIndex()),
                                       static_cast<uint16_t>(_vehicles_handler->getCurrentVehicleIndex()),
                                       static_cast<uint16_t>(_vehicles_handler->getCurrentVehicle()->controlled_cabine_idx),
-                                      false);
+                                      _debugMsgRequestNeeded);
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void UpdateViewerHandler::setDebugMsgRequestNeeded(bool needed)
+{
+    _debugMsgRequestNeeded = needed;
+    _tcp_client->sendControlledChange(static_cast<uint16_t>(_vehicles_handler->getControlledVehicleIndex()),
+                                      static_cast<uint16_t>(_vehicles_handler->getCurrentVehicleIndex()),
+                                      static_cast<uint16_t>(_vehicles_handler->getCurrentVehicle()->controlled_cabine_idx),
+                                      _debugMsgRequestNeeded);
 }
 
 //------------------------------------------------------------------------------
