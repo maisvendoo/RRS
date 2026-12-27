@@ -236,8 +236,6 @@ void RouteViewer::initialize(int argc, char* argv[])
 
     checkPhysicalDeviceProperties();
 
-    vehicles_handler->set_camera_pos(&lookAt->eye);
-
     initTcpClient();
 
     LOG_INFO("Viewer is initialized succesfully");
