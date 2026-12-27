@@ -296,13 +296,13 @@ void VL60pk::stepControls(const double &t, const double &dt)
             initClientInputSignal(cab_idx, CTRL_TUMBLER_LIGHT_DEVICES, 1.0f);
             initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_LIGHT_L, 1.0f);
             initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_LIGHT_R, 1.0f);
-            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_L, 0.0f);
-            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_R, 0.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_L, 1.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_R, 1.0f);
         }
         else if (autopilot_switcher[1 - cab_idx].getState())
         {
             initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_LIGHT_L, 1.0f);
-            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_L, 0.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_L, 1.0f);
         }
     }
 
