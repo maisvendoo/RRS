@@ -92,4 +92,5 @@ void FreightCar::initBrakeDevices(double p0, double pBP, double pFL)
     }
 
     is_brake_shoes ? brake_shoes_set.set() : brake_shoes_set.reset();
+    initClientInputSignal(shared_idx, CTRL_BRAKE_SHOES, brake_shoes_set.getState() ? 1.0f : 0.0f);
 }
