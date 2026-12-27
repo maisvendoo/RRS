@@ -136,6 +136,8 @@ signals:
 
     void sigCurrentVehicleChanged(int newIndex, int oldIndex);
 
+    void sigCurrentTrainChanged(int new_train_id, int old_train_id);
+
 private:
     void updateDebugString();
 
@@ -210,7 +212,11 @@ private:
 
     int m_prevVehicleIndex = -1;
 
+    int m_prevTrainId = -1;
+
     void notifyVehicleChanged();
+
+    void notifyCurrentTrainChanged();
 };
 
 #endif // VEHICLES_HANDLER_H

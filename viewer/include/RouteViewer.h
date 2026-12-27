@@ -95,6 +95,8 @@ private:
 
     bool loadRoute();
 
+    void requestTrainProfile(int train_id);
+
 private slots:
     void slotRecvLogMessage(QString msg);
 
@@ -114,6 +116,8 @@ private slots:
 
     void slotOnCurrentVehicleChanged(int newIndex, int oldIndex);
 
+    void slotOnCurrentTrainChanged(int new_train_id, int old_train_id);
+
 private:
     bool  is_ready = false;
     bool  is_connection_abandoned = false;
@@ -121,6 +125,9 @@ private:
     bool  is_signals = false;
     bool  is_stations = false;
     bool  is_vehicles = false;
+
+    /// Последний запрошенный на сервере профиль поезда
+    int requested_profile_train_id = -1;
 
     settings_t settings;
 

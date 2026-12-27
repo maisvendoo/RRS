@@ -289,6 +289,10 @@ bool VehiclesHandler::step(double t, double dt)
         notifyVehicleChanged();
         return true;
     }
+
+    // Индекс текущего поезда мог измениться без смены текущей ПЕ
+    // (например, после сцепления/расцепления поездов)
+    notifyCurrentTrainChanged();
     return false;
 }
 
@@ -748,6 +752,22 @@ void VehiclesHandler::notifyVehicleChanged()
         m_prevVehicleIndex = newIndex;
         emit sigCurrentVehicleChanged(newIndex, oldIndex);
     }
+
+    notifyCurrentTrainChanged();
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void VehiclesHandler::notifyCurrentTrainChanged()
+{
+    const int new_train_id = getCurrentTrainIndex();
+    if (new_train_id == m_prevTrainId)
+        return;
+
+    const int old_train_id = m_prevTrainId;
+    m_prevTrainId = new_train_id;
+    emit sigCurrentTrainChanged(new_train_id, old_train_id);
 }
 
 //------------------------------------------------------------------------------
