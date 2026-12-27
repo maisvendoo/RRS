@@ -1,4 +1,5 @@
 #include    <vl60k.h>
+#include    <vl60-controls.h>
 
 #include    <alsn-ukbm.h>
 #include    <ekg-8g.h>
@@ -112,6 +113,8 @@ void VL60k::stepAutopilot(double t, double dt)
         // Управление прожектором
         auto_control[cab_idx]->spotlight_ON ? spotlight_low_tumbler[cab_idx].set() :
             spotlight_low_tumbler[cab_idx].reset();
+        initClientInputSignal(cab_idx, CTRL_TUMBLER_SPOT_LOW,
+            spotlight_low_tumbler[cab_idx].getState() ? 1.0f : 0.0f);
 
         // Управление подачей песка
         sand_system->setSandDeliveryOn(auto_control[cab_idx]->sand_ON);
