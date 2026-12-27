@@ -248,13 +248,9 @@ void VL60pk::stepControls(const double &t, const double &dt)
         epk[cab_idx]->setKeyOn(is_key_epk_ON);
 
         // Управление блокировкой 367
-        {
-            bool is_lock367_insert = vc_inputs.getBool(cab_idx, CTRL_LOCK_367_INSERTION);
-            brake_lock[cab_idx]->setStateOn(is_lock367_insert);
-            brake_lock[cab_idx]->insertLockHandle(is_lock367_insert);
-            if (!is_lock367_insert && brake_lock[cab_idx]->isLockHandle())
-                initClientInputSignal(cab_idx, CTRL_LOCK_367_INSERTION, 1.0f);
-        }
+        bool is_lock367_insert = vc_inputs.getBool(cab_idx, CTRL_LOCK_367_INSERTION);
+        brake_lock[cab_idx]->setStateOn(is_lock367_insert);
+        brake_lock[cab_idx]->insertLockHandle(is_lock367_insert);
         brake_lock[cab_idx]->setCombineCranePosition(vc_inputs.getValue(cab_idx, CTRL_COMBINE_KRAN));
 
         // Кнопки свистка, тифона
