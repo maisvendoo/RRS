@@ -234,7 +234,10 @@ void VL60pk::stepControls(const double &t, const double &dt)
 
         // Блокировка извлечения ключа при включённом ЭПК
         if (is_key_epk_ON)
+        {
             is_epk_insert = true;
+            initClientInputSignal(cab_idx, CTRL_EPK_INSERTION, 1.0f);
+        }
 
         epk[cab_idx]->insertKey(is_epk_insert);
         epk[cab_idx]->setKeyOn(is_key_epk_ON);
