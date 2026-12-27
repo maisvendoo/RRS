@@ -72,7 +72,7 @@ void TcpClient::sendRequest(StructureType stype, double update_interval)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void TcpClient::sendTrainProfileRequest(double update_interval, double backward_m, double forward_m)
+void TcpClient::sendTrainProfileRequest(double update_interval, double backward_m, double forward_m, int train_id)
 {
     if (!canSend()) return;
 
@@ -84,6 +84,7 @@ void TcpClient::sendTrainProfileRequest(double update_interval, double backward_
     stream << update_interval;
     stream << backward_m;
     stream << forward_m;
+    stream << train_id;
 
     socket->write(request.serialize());
     socket->flush();

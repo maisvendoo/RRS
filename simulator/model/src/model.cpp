@@ -1124,19 +1124,24 @@ void Model::prepareFeedBack(bool need_trains_feedback)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Model::prepareProfilesFeedback()
+void Model::prepareProfilesFeedback(const QMap<int, train_profile_extents_t> &requests)
 {
-    // Дальности профиля - максимум запросов всех подписчиков
-    double backward_m = 4000.0;
-    double forward_m = 4000.0;
-    tcp_server->getTrainProfileExtents(backward_m, forward_m);
-
     update_profiles.clear();
-    update_profiles.reserve(trains.size());
+    update_profiles.reserve(static_cast<size_t>(requests.size()));
 
-    for (size_t i = 0; i < trains.size(); ++i)
+    for (auto it = requests.constBegin(); it != requests.constEnd(); ++it)
     {
-        Train* train = trains[i];
+        const int train_id = it.key();
+        if ((train_id < 0) || (static_cast<size_t>(train_id) >= trains.size()))
+            continue;
+
+        Train* train = trains[static_cast<size_t>(train_id)];
+        if (train == nullptr)
+            continue;
+
+        // Дальности профиля - максимум запросов клиентов этого поезда
+        const double backward_m = it.value().backward;
+        const double forward_m = it.value().forward;
 
         std::vector<Vehicle*>* vlist = train->getVehicles();
         if ((vlist == nullptr) || vlist->empty())
@@ -1164,7 +1169,7 @@ void Model::prepareProfilesFeedback()
             continue;
 
         simulator_train_profile_update_t upd;
-        upd.train_id = static_cast<int>(i);
+        upd.train_id = train_id;
         upd.middle_vehicle_id = static_cast<int>(mid_vehicle->getModelIndex());
         upd.direction = static_cast<int>(orient);
         upd.speed = static_cast<float>(mid_vehicle->getVelocity());
@@ -1258,10 +1263,14 @@ void Model::tcpFeedBack(bool need_trains_feedback)
         (realtime_seconds - profiles_update_prev_time) > profiles_update_interval)
     {
         profiles_update_prev_time = realtime_seconds;
-        prepareProfilesFeedback();
+
+        QMap<int, train_profile_extents_t> profile_requests;
+        tcp_server->getTrainProfileRequests(profile_requests);
+
+        prepareProfilesFeedback(profile_requests);
         for (const auto& profile : update_profiles)
         {
-            tcp_server->updateTrainProfile(profile.serialize(), realtime_seconds);
+            tcp_server->updateTrainProfile(profile.train_id, profile.serialize(), realtime_seconds);
         }
     }
 

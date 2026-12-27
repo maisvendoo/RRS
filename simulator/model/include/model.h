@@ -203,8 +203,8 @@ private:
     /// Подготовка данных перед передачей серверу для рассылки клиентам
     void prepareFeedBack(bool need_trains_feedback);
 
-    /// Подготовка профилей пути всех поездов для рассылки клиентам
-    void prepareProfilesFeedback();
+    /// Подготовка профилей пути запрошенных поездов для рассылки клиентам
+    void prepareProfilesFeedback(const QMap<int, train_profile_extents_t> &requests);
 
     /// TCP feedback
     void tcpFeedBack(bool need_trains_feedback);

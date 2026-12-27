@@ -110,6 +110,7 @@ client_data_t::client_data_t()
     , profile_update_prev_time(0.0)
     , profile_backward(4000.0)
     , profile_forward(4000.0)
+    , profile_train_id(-1)
     , socket(nullptr)
     , received_data()
 {
