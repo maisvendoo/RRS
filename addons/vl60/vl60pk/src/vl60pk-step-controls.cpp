@@ -275,7 +275,7 @@ void VL60pk::stepControls(const double &t, const double &dt)
         {
             bool ap_cmd = vc_inputs.getBool(cab_idx, CTRL_AUTOPILOT);
 
-            if (ap_cmd && controller[cab_idx]->getReversHandlePos() < 0.5f)
+            if (ap_cmd && controller[cab_idx]->getReversHandlePos() < 2.0f)
             {
                 controller[cab_idx]->setReversHandlePos(REVERS_FORWARD);
                 initClientInputSignal(cab_idx, CTRL_REVERS_POSITION, REVERS_FORWARD);
