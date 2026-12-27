@@ -207,7 +207,12 @@ void VL60k::stepControls(const double &t, const double &dt)
         vc_inputs.getBool(cab_idx, CTRL_TUMBLER_P_RESERVE2) ? P_reserv2_tumbler[cab_idx].set() : P_reserv2_tumbler[cab_idx].reset();
 
         // Управление контроллером машиниста
-        controller[cab_idx]->insertReversHandle(vc_inputs.getBool(cab_idx, CTRL_REVERS_INSERTION));
+        {
+            bool revers_insert = vc_inputs.getBool(cab_idx, CTRL_REVERS_INSERTION);
+            controller[cab_idx]->insertReversHandle(revers_insert);
+            if (!revers_insert && controller[cab_idx]->isReversHandle())
+                initClientInputSignal(cab_idx, CTRL_REVERS_INSERTION, 1.0f);
+        }
 
         if (!autopilot_switcher[cab_idx].getState())
         {
@@ -239,9 +244,13 @@ void VL60k::stepControls(const double &t, const double &dt)
         epk[cab_idx]->setKeyOn(is_key_epk_ON);
 
         // Управление блокировкой 367
-        bool is_lock367_insert = vc_inputs.getBool(cab_idx, CTRL_LOCK_367_INSERTION);
-        brake_lock[cab_idx]->setStateOn(is_lock367_insert);
-        brake_lock[cab_idx]->insertLockHandle(is_lock367_insert);
+        {
+            bool is_lock367_insert = vc_inputs.getBool(cab_idx, CTRL_LOCK_367_INSERTION);
+            brake_lock[cab_idx]->setStateOn(is_lock367_insert);
+            brake_lock[cab_idx]->insertLockHandle(is_lock367_insert);
+            if (!is_lock367_insert && brake_lock[cab_idx]->isLockHandle())
+                initClientInputSignal(cab_idx, CTRL_LOCK_367_INSERTION, 1.0f);
+        }
         brake_lock[cab_idx]->setCombineCranePosition(vc_inputs.getValue(cab_idx, CTRL_COMBINE_KRAN));
 
         // Кнопки свистка, тифона
