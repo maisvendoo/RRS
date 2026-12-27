@@ -298,6 +298,7 @@ void VL60k::stepControls(const double &t, const double &dt)
         else if (autopilot_switcher[1 - cab_idx].getState())
         {
             initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_LIGHT_L, 1.0f);
+            initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_LIGHT_R, 0.0f);
             initClientInputSignal(cab_idx, CTRL_TUMBLER_BUF_COLOR_L, 1.0f);
         }
     }
