@@ -261,6 +261,8 @@ void VL60k::stepControls(const double &t, const double &dt)
 
             initClientInputSignal(cab_idx, CTRL_LOCK_367_INSERTION,
                                   brake_lock[cab_idx]->isLockHandle() ? 1.0f : 0.0f);
+            initClientInputSignal(cab_idx, CTRL_LOCK_367_STATE,
+                                  brake_lock[cab_idx]->isRefStateOn() ? 1.0f : 0.0f);
         }
         brake_lock[cab_idx]->setCombineCranePosition(vc_inputs.getValue(cab_idx, CTRL_COMBINE_KRAN));
 

@@ -43,6 +43,10 @@ public:
     /// false - отключено, true - включено
     bool isStateOn() const;
 
+    /// Заданное состояние блокировки (ref_lock_state):
+    /// false - отключено, true - включено
+    bool isRefStateOn() const;
+
     /// Состояние стопора рукоятки давлением в тормозной магистрали:
     /// false - вращение разблокировано, true - вращение заблокировано
     bool isStateLockedByBPpressure() const;

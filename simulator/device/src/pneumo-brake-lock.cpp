@@ -128,6 +128,11 @@ bool PneumoBrakeLock::isStateOn() const
     return (getY(LOCK_POS) > 0.5);
 }
 
+bool PneumoBrakeLock::isRefStateOn() const
+{
+    return ref_lock_state;
+}
+
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
