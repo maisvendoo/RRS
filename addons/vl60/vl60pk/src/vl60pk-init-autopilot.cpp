@@ -7,6 +7,7 @@
 #include    <brake-crane.h>
 #include    <loco-crane.h>
 #include    <core/load_module.h>
+#include    <vl60-controls.h>
 
 //------------------------------------------------------------------------------
 //
@@ -77,6 +78,7 @@ void VL60pk::prepareCabineForAutopilot(int my_cab_idx, int other_cab_idx)
     if (!epb_control->stateReleaseLamp())
     {
         epb_switch[my_cab_idx].set();
+        initClientInputSignal(my_cab_idx, CTRL_TUMBLER_EPB, epb_switch[my_cab_idx].getState());
     }
 
     // зажигаем белые буферные
