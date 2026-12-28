@@ -50,6 +50,7 @@ enum
     CTRL_YR_BUTTON = 168,
     CTRL_POWER_SWITCH = 169,
     CTRL_MODE_SWITCH = 170,
+    CTRL_LOCK_367_STATE = 171,  // Поворот рукоятки блокировки 367 (вкл/выкл)
 
     // Концевые краны тормозной магистрали
     CTRL_ANGLECOCK_BP_FWD = 141,
