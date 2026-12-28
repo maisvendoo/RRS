@@ -58,6 +58,8 @@ public:
 
     void apply(vsg::KeyReleaseEvent &keyRelease) override;
 
+    void apply(vsg::FocusOutEvent &focusOut) override;
+
 private:
 
     vsg::ref_ptr<vsg::Camera> _camera;

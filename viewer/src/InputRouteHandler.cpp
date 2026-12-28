@@ -151,6 +151,27 @@ void InputRouteHandler::processKeyForController(uint16_t keyBase, bool pressed)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
+void InputRouteHandler::apply(vsg::FocusInEvent &focusIn)
+{
+    (void) focusIn;
+
+    m_hasFocus = true;
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void InputRouteHandler::apply(vsg::FocusOutEvent &focusOut)
+{
+    (void) focusOut;
+
+    m_hasFocus = false;
+    resetControllerState();
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
 void InputRouteHandler::resetControllerState()
 {
     if (!m_activeIOController)
@@ -158,10 +179,6 @@ void InputRouteHandler::resetControllerState()
         return;
     }
 
-    for (auto key : m_pressedKeys)
-    {
-        m_activeIOController->setReleasedKey(key);
-    }
-
+    m_activeIOController->resetKeys();
     m_pressedKeys.clear();
 }

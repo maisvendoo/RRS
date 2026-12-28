@@ -76,6 +76,9 @@ public:
     /// Поиск обработчика по имени объекта
     bool findControlHandler(const std::string &node_name, ControlHandler *&handler) const;
 
+    /// Сбросить все нажатые клавиши
+    void resetKeys();
+
 signals:
 
     void sigSendVehicleControlCommand(const QByteArray &data);

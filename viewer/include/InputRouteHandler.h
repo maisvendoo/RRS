@@ -26,7 +26,11 @@ public:
 
     void apply(vsg::KeyPressEvent& keyPress) override;
 
-    void apply(vsg::KeyReleaseEvent& keyRelease) override;    
+    void apply(vsg::KeyReleaseEvent& keyRelease) override;
+
+    void apply(vsg::FocusInEvent& focusIn) override;
+
+    void apply(vsg::FocusOutEvent& focusOut) override;
 
     void setKeyboard(vsg::ref_ptr<vsg::Keyboard> keyboard);
 

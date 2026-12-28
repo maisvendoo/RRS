@@ -25,11 +25,7 @@ void MouseControlHandler::apply(vsg::FrameEvent &frameEvent)
 {
     (void) frameEvent;
 
-    if (is_Alt_pressed)
-    {
-        updateTooltip();
-    }
-    else if (getControlTooltip().is_active)
+    if (!is_Alt_pressed && getControlTooltip().is_active)
     {
         getControlTooltip().is_active = false;
     }
@@ -43,6 +39,11 @@ void MouseControlHandler::apply(vsg::MoveEvent &moveEvent)
     _pointer_x = moveEvent.x;
     _pointer_y = moveEvent.y;
     _pointer_valid = true;
+
+    if (is_Alt_pressed)
+    {
+        updateTooltip();
+    }
 }
 
 //------------------------------------------------------------------------------
@@ -139,6 +140,7 @@ void MouseControlHandler::apply(vsg::KeyPressEvent &keyPress)
     if (keyPress.keyModified == vsg::KEY_Alt_L || keyPress.keyModified == vsg::KEY_Alt_R)
     {
         is_Alt_pressed = true;
+        updateTooltip();
     }
 
     //LOG_INFO("Alt state: %d", is_Alt_pressed);
@@ -160,6 +162,18 @@ void MouseControlHandler::apply(vsg::KeyReleaseEvent &keyRelease)
     }
 
     //LOG_INFO("Alt state: %d", is_Alt_pressed);
+}
+
+//------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------
+void MouseControlHandler::apply(vsg::FocusOutEvent &focusOut)
+{
+    (void) focusOut;
+
+    is_Alt_pressed = false;
+    getControlTooltip().is_active = false;
+    active_handler = nullptr;
 }
 
 //------------------------------------------------------------------------------
