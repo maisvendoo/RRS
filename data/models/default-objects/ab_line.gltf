@@ -1,201 +1,51 @@
 {
-  "asset": {
-    "version": "2.0",
-    "generator": "babylon.js glTF exporter for 3dsmax 2024 v20251021.2"
-  },
-  "scene": 0,
-  "scenes": [
-    {
-      "nodes": [
-        0,
-        1,
-        2,
-        3,
-        4
-      ]
-    }
-  ],
-  "nodes": [
-    {
-      "mesh": 0,
-      "translation": [
-        0.0,
-        -0.073162064,
-        0.0
-      ],
-      "name": "Изостык"
-    },
-    {
-      "mesh": 1,
-      "translation": [
-        -0.000222444534,
-        2.89083338,
-        1.92134869
-      ],
-      "name": "Светофор 3"
-    },
-    {
-      "mesh": 2,
-      "translation": [
-        -0.00119721889,
-        5.07260275,
-        2.49148417
-      ],
-      "rotation": [
-        0.7071068,
-        7.832296E-17,
-        -7.832296E-17,
-        0.7071067
-      ],
-      "name": "GREEN_Lens"
-    },
-    {
-      "mesh": 3,
-      "translation": [
-        -0.00119721889,
-        5.376552,
-        2.49148417
-      ],
-      "rotation": [
-        0.7071068,
-        7.832296E-17,
-        -7.832296E-17,
-        0.7071067
-      ],
-      "name": "YELLOW_Lens"
-    },
-    {
-      "mesh": 4,
-      "translation": [
-        -0.00119721889,
-        4.76770353,
-        2.49148417
-      ],
-      "rotation": [
-        0.7071068,
-        7.832296E-17,
-        -7.832296E-17,
-        0.7071067
-      ],
-      "name": "RED_Lens"
-    }
-  ],
-  "meshes": [
-    {
-      "primitives": [
-        {
-          "attributes": {
-            "POSITION": 1,
-            "NORMAL": 2,
-            "TEXCOORD_0": 3
-          },
-          "indices": 0,
-          "material": 0
-        }
-      ],
-      "name": "Изостык"
-    },
-    {
-      "primitives": [
-        {
-          "attributes": {
-            "POSITION": 5,
-            "NORMAL": 6,
-            "TEXCOORD_0": 7
-          },
-          "indices": 4,
-          "material": 1
-        }
-      ],
-      "name": "Светофор 3"
-    },
-    {
-      "primitives": [
-        {
-          "attributes": {
-            "POSITION": 9,
-            "NORMAL": 10,
-            "TEXCOORD_0": 11
-          },
-          "indices": 8
-        }
-      ],
-      "name": "GREEN_Lens"
-    },
-    {
-      "primitives": [
-        {
-          "attributes": {
-            "POSITION": 13,
-            "NORMAL": 14,
-            "TEXCOORD_0": 15
-          },
-          "indices": 12
-        }
-      ],
-      "name": "YELLOW_Lens"
-    },
-    {
-      "primitives": [
-        {
-          "attributes": {
-            "POSITION": 17,
-            "NORMAL": 18,
-            "TEXCOORD_0": 19
-          },
-          "indices": 16
-        }
-      ],
-      "name": "RED_Lens"
-    }
-  ],
   "accessors": [
     {
       "bufferView": 0,
       "componentType": 5123,
       "count": 16380,
-      "type": "SCALAR",
-      "name": "accessorIndices"
+      "name": "accessorIndices",
+      "type": "SCALAR"
     },
     {
       "bufferView": 1,
       "componentType": 5126,
       "count": 6428,
       "max": [
-        0.259114981,
+        0.25911498,
         0.92159,
-        1.06322038
+        1.0632204
       ],
       "min": [
-        -3.80488682,
-        -0.310489774,
+        -3.8048868,
+        -0.31048977,
         -1.3671571
       ],
-      "type": "VEC3",
-      "name": "accessorPositions"
+      "name": "accessorPositions",
+      "type": "VEC3"
     },
     {
       "bufferView": 1,
       "byteOffset": 77136,
       "componentType": 5126,
       "count": 6428,
-      "type": "VEC3",
-      "name": "accessorNormals"
+      "name": "accessorNormals",
+      "type": "VEC3"
     },
     {
       "bufferView": 2,
       "componentType": 5126,
       "count": 6428,
-      "type": "VEC2",
-      "name": "accessorUVs"
+      "name": "accessorUVs",
+      "type": "VEC2"
     },
     {
       "bufferView": 0,
       "byteOffset": 32760,
       "componentType": 5123,
       "count": 12810,
-      "type": "SCALAR",
-      "name": "accessorIndices"
+      "name": "accessorIndices",
+      "type": "SCALAR"
     },
     {
       "bufferView": 1,
@@ -203,41 +53,41 @@
       "componentType": 5126,
       "count": 7440,
       "max": [
-        0.299024582,
-        3.08716631,
-        1.26013529
+        0.29902458,
+        3.0871663,
+        1.2601353
       ],
       "min": [
-        -0.300975561,
-        -3.57342577,
-        -0.576844156
+        -0.30097556,
+        -3.5734258,
+        -0.57684416
       ],
-      "type": "VEC3",
-      "name": "accessorPositions"
+      "name": "accessorPositions",
+      "type": "VEC3"
     },
     {
       "bufferView": 1,
       "byteOffset": 243552,
       "componentType": 5126,
       "count": 7440,
-      "type": "VEC3",
-      "name": "accessorNormals"
+      "name": "accessorNormals",
+      "type": "VEC3"
     },
     {
       "bufferView": 2,
       "byteOffset": 51424,
       "componentType": 5126,
       "count": 7440,
-      "type": "VEC2",
-      "name": "accessorUVs"
+      "name": "accessorUVs",
+      "type": "VEC2"
     },
     {
       "bufferView": 0,
       "byteOffset": 58380,
       "componentType": 5123,
       "count": 1890,
-      "type": "SCALAR",
-      "name": "accessorIndices"
+      "name": "accessorIndices",
+      "type": "SCALAR"
     },
     {
       "bufferView": 1,
@@ -251,35 +101,35 @@
       ],
       "min": [
         -0.106532976,
-        -4.98839654E-08,
+        -4.9883965e-08,
         -0.106532976
       ],
-      "type": "VEC3",
-      "name": "accessorPositions"
+      "name": "accessorPositions",
+      "type": "VEC3"
     },
     {
       "bufferView": 1,
       "byteOffset": 339204,
       "componentType": 5126,
       "count": 531,
-      "type": "VEC3",
-      "name": "accessorNormals"
+      "name": "accessorNormals",
+      "type": "VEC3"
     },
     {
       "bufferView": 2,
       "byteOffset": 110944,
       "componentType": 5126,
       "count": 531,
-      "type": "VEC2",
-      "name": "accessorUVs"
+      "name": "accessorUVs",
+      "type": "VEC2"
     },
     {
       "bufferView": 0,
       "byteOffset": 62160,
       "componentType": 5123,
       "count": 1890,
-      "type": "SCALAR",
-      "name": "accessorIndices"
+      "name": "accessorIndices",
+      "type": "SCALAR"
     },
     {
       "bufferView": 1,
@@ -293,35 +143,35 @@
       ],
       "min": [
         -0.106532976,
-        -4.98839654E-08,
+        -4.9883965e-08,
         -0.106532976
       ],
-      "type": "VEC3",
-      "name": "accessorPositions"
+      "name": "accessorPositions",
+      "type": "VEC3"
     },
     {
       "bufferView": 1,
       "byteOffset": 351948,
       "componentType": 5126,
       "count": 531,
-      "type": "VEC3",
-      "name": "accessorNormals"
+      "name": "accessorNormals",
+      "type": "VEC3"
     },
     {
       "bufferView": 2,
       "byteOffset": 115192,
       "componentType": 5126,
       "count": 531,
-      "type": "VEC2",
-      "name": "accessorUVs"
+      "name": "accessorUVs",
+      "type": "VEC2"
     },
     {
       "bufferView": 0,
       "byteOffset": 65940,
       "componentType": 5123,
       "count": 1890,
-      "type": "SCALAR",
-      "name": "accessorIndices"
+      "name": "accessorIndices",
+      "type": "SCALAR"
     },
     {
       "bufferView": 1,
@@ -335,29 +185,33 @@
       ],
       "min": [
         -0.106532976,
-        -4.98839654E-08,
+        -4.9883965e-08,
         -0.106532976
       ],
-      "type": "VEC3",
-      "name": "accessorPositions"
+      "name": "accessorPositions",
+      "type": "VEC3"
     },
     {
       "bufferView": 1,
       "byteOffset": 364692,
       "componentType": 5126,
       "count": 531,
-      "type": "VEC3",
-      "name": "accessorNormals"
+      "name": "accessorNormals",
+      "type": "VEC3"
     },
     {
       "bufferView": 2,
       "byteOffset": 119440,
       "componentType": 5126,
       "count": 531,
-      "type": "VEC2",
-      "name": "accessorUVs"
+      "name": "accessorUVs",
+      "type": "VEC2"
     }
   ],
+  "asset": {
+    "generator": "babylon.js glTF exporter for 3dsmax 2026 v4",
+    "version": "2.0"
+  },
   "bufferViews": [
     {
       "buffer": 0,
@@ -366,27 +220,54 @@
     },
     {
       "buffer": 0,
-      "byteOffset": 69720,
       "byteLength": 371064,
+      "byteOffset": 69720,
       "byteStride": 12,
       "name": "bufferViewFloatVec3"
     },
     {
       "buffer": 0,
-      "byteOffset": 440784,
       "byteLength": 123688,
+      "byteOffset": 440784,
       "byteStride": 8,
       "name": "bufferViewFloatVec2"
     }
   ],
   "buffers": [
     {
-      "uri": "ab_line.bin",
-      "byteLength": 564472
+      "byteLength": 564472,
+      "uri": "ab_line.bin"
+    }
+  ],
+  "images": [
+    {
+      "uri": "textures\\RM_izostyk_N.ktx2"
+    },
+    {
+      "uri": "textures\\RM_izostyk_ORM.ktx2"
+    },
+    {
+      "uri": "textures\\RM_izostyk_RGBA.ktx2"
+    },
+    {
+      "uri": "textures\\RM_MM1-2_N.ktx2"
+    },
+    {
+      "uri": "textures\\RM_MM1-2_ORM.ktx2"
+    },
+    {
+      "uri": "textures\\RM_MM1-2_RGBA.ktx2"
     }
   ],
   "materials": [
     {
+      "name": "Material #34",
+      "normalTexture": {
+        "index": 0
+      },
+      "occlusionTexture": {
+        "index": 1
+      },
       "pbrMetallicRoughness": {
         "baseColorTexture": {
           "index": 2
@@ -394,16 +275,16 @@
         "metallicRoughnessTexture": {
           "index": 1
         }
-      },
-      "normalTexture": {
-        "index": 0
-      },
-      "occlusionTexture": {
-        "index": 1
-      },
-      "name": "Material #34"
+      }
     },
     {
+      "name": "Material #35",
+      "normalTexture": {
+        "index": 3
+      },
+      "occlusionTexture": {
+        "index": 4
+      },
       "pbrMetallicRoughness": {
         "baseColorTexture": {
           "index": 5
@@ -411,72 +292,191 @@
         "metallicRoughnessTexture": {
           "index": 4
         }
-      },
-      "normalTexture": {
-        "index": 3
-      },
-      "occlusionTexture": {
-        "index": 4
-      },
-      "name": "Material #35"
+      }
     }
   ],
-  "textures": [
+  "meshes": [
     {
-      "sampler": 0,
-      "source": 0,
-      "name": "RM_izostyk_N.jpg"
+      "name": "Изостык",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 2,
+            "POSITION": 1,
+            "TEXCOORD_0": 3
+          },
+          "indices": 0,
+          "material": 0
+        }
+      ]
     },
     {
-      "sampler": 0,
-      "source": 1,
-      "name": "RM_izostyk_ORM.jpg"
+      "name": "Светофор 3",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 6,
+            "POSITION": 5,
+            "TEXCOORD_0": 7
+          },
+          "indices": 4,
+          "material": 1
+        }
+      ]
     },
     {
-      "sampler": 0,
-      "source": 2,
-      "name": "RM_izostyk_RGBA.jpg"
+      "name": "GREEN_Lens",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 10,
+            "POSITION": 9,
+            "TEXCOORD_0": 11
+          },
+          "indices": 8
+        }
+      ]
     },
     {
-      "sampler": 0,
-      "source": 3,
-      "name": "RM_MM1-2_N.jpg"
+      "name": "YELLOW_Lens",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 14,
+            "POSITION": 13,
+            "TEXCOORD_0": 15
+          },
+          "indices": 12
+        }
+      ]
     },
     {
-      "sampler": 0,
-      "source": 4,
-      "name": "RM_MM1-2_ORM.jpg"
-    },
-    {
-      "sampler": 0,
-      "source": 5,
-      "name": "RM_MM1-2_RGBA.jpg"
+      "name": "RED_Lens",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 18,
+            "POSITION": 17,
+            "TEXCOORD_0": 19
+          },
+          "indices": 16
+        }
+      ]
     }
   ],
-  "images": [
+  "nodes": [
     {
-      "uri": "textures/RM_izostyk_N.jpg"
+      "mesh": 0,
+      "name": "Изостык",
+      "translation": [
+        2.5,
+        -0.073162064,
+        -0.0
+      ]
     },
     {
-      "uri": "textures/RM_izostyk_ORM.jpg"
+      "mesh": 1,
+      "name": "Светофор 3",
+      "translation": [
+        2.4997776,
+        2.8908334,
+        0.5767671
+      ]
     },
     {
-      "uri": "textures/RM_izostyk_RGBA.jpg"
+      "mesh": 2,
+      "name": "GREEN_Lens",
+      "rotation": [
+        0.7071068,
+        7.832296e-17,
+        -7.832296e-17,
+        0.7071067
+      ],
+      "translation": [
+        2.4988027,
+        5.0726027,
+        1.1469026
+      ]
     },
     {
-      "uri": "textures/RM_MM1-2_N.jpg"
+      "mesh": 3,
+      "name": "YELLOW_Lens",
+      "rotation": [
+        0.7071068,
+        7.832296e-17,
+        -7.832296e-17,
+        0.7071067
+      ],
+      "translation": [
+        2.4988027,
+        5.376552,
+        1.1469026
+      ]
     },
     {
-      "uri": "textures/RM_MM1-2_ORM.jpg"
-    },
-    {
-      "uri": "textures/RM_MM1-2_RGBA.jpg"
+      "mesh": 4,
+      "name": "RED_Lens",
+      "rotation": [
+        0.7071068,
+        7.832296e-17,
+        -7.832296e-17,
+        0.7071067
+      ],
+      "translation": [
+        2.4988027,
+        4.7677035,
+        1.1469026
+      ]
     }
   ],
   "samplers": [
     {
       "magFilter": 9729,
       "minFilter": 9987
+    }
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "RM_izostyk_N.jpg",
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "name": "RM_izostyk_ORM.jpg",
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "name": "RM_izostyk_RGBA.jpg",
+      "sampler": 0,
+      "source": 2
+    },
+    {
+      "name": "RM_MM1-2_N.jpg",
+      "sampler": 0,
+      "source": 3
+    },
+    {
+      "name": "RM_MM1-2_ORM.jpg",
+      "sampler": 0,
+      "source": 4
+    },
+    {
+      "name": "RM_MM1-2_RGBA.jpg",
+      "sampler": 0,
+      "source": 5
     }
   ]
 }
