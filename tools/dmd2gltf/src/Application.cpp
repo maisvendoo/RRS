@@ -193,9 +193,10 @@ bool Application::convert_route(std::string &in_dmd_route_path,
             }
             try
             {
-                const auto it = objects.erase(objects.begin());
+                const auto it = objects.begin();
                 _relative_model_path = it->first;
-                _labels_textures_smooth = it->second;
+                _labels_textures_smooth = std::move(it->second);
+                objects.erase(it);
                 return true;
             }
             catch (...)
