@@ -107,8 +107,6 @@ void PneumoBrakeLock::setStateOn(bool state)
 {
     if (state)
     {
-        insertLockHandle(true);
-
         if (isLockHandle())
         {
             ref_lock_state = true;
