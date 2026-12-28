@@ -399,8 +399,8 @@
 		<value1>1.0</value1>
 		<value2>0.0</value2>
 		<KeyName>KEY_BackSpace</KeyName>
-		<KeyModOnName>Alt</KeyModOnName>
-		<KeyModOffName>Alt</KeyModOffName>
+		<KeyModOnName>Shift+Alt</KeyModOnName>
+		<KeyModOffName>Shift+Alt</KeyModOffName>
 		<ObjectNameCab1>Cab1_Bl_367_Holder</ObjectNameCab1>
 		<ObjectNameCab2>Cab2_Bl_367_Holder</ObjectNameCab2>
 	</Control>
