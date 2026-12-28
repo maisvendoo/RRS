@@ -388,6 +388,12 @@ void RouteViewer::loadCabineCameraSettings(CfgReader& cfg, const QString& sectio
 
     cfg.getDouble(section, "CabineCamVerticalShiftMin", settings.cabine_z_min);
     cfg.getDouble(section, "CabineCamVerticalShiftMax", settings.cabine_z_max);
+
+    cfg.getDouble(section, "CabineCamVibrationAmplitude", settings.cabine_vibration_coeff);
+    settings.cabine_vibration_coeff = std::clamp(settings.cabine_vibration_coeff, 0.0, 1.0);
+
+    cfg.getDouble(section, "CabineCamVibrationSpeed", settings.cabine_vibration_at_speed);
+    settings.cabine_vibration_at_speed = std::clamp(settings.cabine_vibration_at_speed, 20.0, 360.0) / 3.6;
 }
 
 //------------------------------------------------------------------------------
