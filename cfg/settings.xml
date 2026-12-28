@@ -172,5 +172,9 @@
         <EnableDebugUtils>0</EnableDebugUtils>
         <!-- Ограничение объема используемой памяти GPU (от 0.0 до 1.0) -->
         <GPUAllocatedMemoryLimit>1.0</GPUAllocatedMemoryLimit>
+        <!-- Амплитуда раскачивания камеры в кабине (от 0.0 - выключено, до 1.0 - интенсивно) -->
+        <CabineCamVibrationAmplitude>0.6</CabineCamVibrationAmplitude>
+        <!-- Скорость, в районе которой достигается максимальное раскачивание камеры в кабине, км/ч -->
+        <CabineCamVibrationSpeed>80.0</CabineCamVibrationSpeed>
     </Viewer>
 </Config>

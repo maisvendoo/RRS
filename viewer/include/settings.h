@@ -104,6 +104,8 @@ struct settings_t final
     double cabine_fovy_coeff = std::cbrt(2.0);      ///< Cabine camera FovY coeff
     double cabine_z_min = -1.0;                     ///< Cabine camera relative vertical shift limit
     double cabine_z_max = 0.5;                      ///< Cabine camera relative vertical shift limit
+    double cabine_vibration_coeff = 0.4;            ///< Cabine camera vibration intensity
+    double cabine_vibration_at_speed = 120.0 / 3.6; ///< Cabine camera vibration maximum at this speed
 
     vsg::dvec3 ext_cam_init_pos = {0.0, 0.0, 1.75};         ///< External camera initial position
     double ext_cam_init_angle_H = -45.0;                    ///< External camera initial horizontal angle

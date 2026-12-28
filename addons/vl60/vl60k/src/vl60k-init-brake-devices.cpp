@@ -57,7 +57,9 @@ void VL60k::initBrakeDevices(double p0, double pBP, double pFL)
     supply_reservoir->setY(0, pBP);
 
     // Состояние рукавов и концевых кранов магистрали тормозных цилиндров
-    if (hose_bc_fwd->isLinked())
+    // Когда-нибудь будет СМЕ, тогда будем автоматически
+    // инициализировать соединёнными между вл60к вместе со СМЕ
+    if (0 /* && hose_bc_fwd->isLinked()*/)
     {
         hose_bc_fwd->connect();
         anglecock_bc_fwd->open();
@@ -72,7 +74,7 @@ void VL60k::initBrakeDevices(double p0, double pBP, double pFL)
         initClientInputSignal(CABS_NUM, CTRL_ANGLECOCK_BC_FWD, 0.0f);
     }
 
-    if (hose_bc_bwd->isLinked())
+    if (0 /* && hose_bc_bwd->isLinked()*/)
     {
         hose_bc_bwd->connect();
         anglecock_bc_bwd->open();
@@ -88,7 +90,9 @@ void VL60k::initBrakeDevices(double p0, double pBP, double pFL)
     }
 
     // Состояние рукавов и концевых кранов питательной магистрали
-    if (hose_fl_fwd->isLinked())
+    // Когда-нибудь будет СМЕ, тогда будем автоматически
+    // инициализировать соединёнными между вл60к вместе со СМЕ
+    if (0 /* && hose_fl_fwd->isLinked()*/)
     {
         hose_fl_fwd->connect();
         anglecock_fl_fwd->open();
@@ -103,7 +107,7 @@ void VL60k::initBrakeDevices(double p0, double pBP, double pFL)
         initClientInputSignal(CABS_NUM, CTRL_ANGLECOCK_FL_FWD, 0.0f);
     }
 
-    if (hose_fl_bwd->isLinked())
+    if (0 /* && hose_fl_bwd->isLinked()*/)
     {
         hose_fl_bwd->connect();
         anglecock_fl_bwd->open();
@@ -119,6 +123,7 @@ void VL60k::initBrakeDevices(double p0, double pBP, double pFL)
     }
 
     // Состояние рукавов и концевых кранов тормозной магистрали
+    // Автоматически соединяем, если есть с чем
     if (hose_bp_fwd->isLinked())
     {
         hose_bp_fwd->connect();
