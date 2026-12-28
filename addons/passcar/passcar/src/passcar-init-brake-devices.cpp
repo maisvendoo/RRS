@@ -91,4 +91,5 @@ void PassCar::initBrakeDevices(double p0, double pBP, double pFL)
     }
 
     is_brake_shoes ? brake_shoes_set.set() : brake_shoes_set.reset();
+    initClientInputSignal(shared_idx, CTRL_BRAKE_SHOES, static_cast<float>(brake_shoes_set.getState()));
 }

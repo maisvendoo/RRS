@@ -398,9 +398,7 @@
 		<Type>Toggle</Type>
 		<value1>1.0</value1>
 		<value2>0.0</value2>
-		<KeyName>KEY_BackSpace</KeyName>
-		<KeyModOnName>Shift+Alt</KeyModOnName>
-		<KeyModOffName>Shift+Alt</KeyModOffName>
+		<KeyName>KEY_BackSpace</KeyName>		
 		<ObjectNameCab1>Cab1_Bl_367_Holder</ObjectNameCab1>
 		<ObjectNameCab2>Cab2_Bl_367_Holder</ObjectNameCab2>
 	</Control>
@@ -412,7 +410,7 @@
 		<Description>Поворот рукоятки блокировки 367 для включения/выключения</Description>
 		<Type>Toggle</Type>
 		<value1>1.0</value1>
-		<value2>1.0</value2>
+		<value2>0.0</value2>
 		<KeyName>KEY_BackSpace</KeyName>
 		<KeyModOnName>Alt</KeyModOnName>
 		<KeyModOffName>Alt</KeyModOffName>
