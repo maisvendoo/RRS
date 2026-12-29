@@ -194,7 +194,4 @@ void SandingSystem::stepKeysControl(double t, double dt)
 {
     (void) t;
     (void) dt;
-
-    // Активация песочницы
-    setSandDeliveryOn(getKeyState(pressed_keys, key_symbol_operate));
 }
