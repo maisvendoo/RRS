@@ -19,47 +19,6 @@ PneumoShutoffValve::~PneumoShutoffValve()
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void PneumoShutoffValve::setKeySymbolOpen(std::uint16_t key_symbol)
-{
-    ref_state.setKeySymbolOn(key_symbol);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoShutoffValve::setKeyModifierOpen(std::uint16_t key_modifier)
-{
-    ref_state.setKeyModifierOn(key_modifier);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoShutoffValve::setKeySymbolClose(std::uint16_t key_symbol)
-{
-    ref_state.setKeySymbolOff(key_symbol);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoShutoffValve::setKeyModifierClose(std::uint16_t key_modifier)
-{
-    ref_state.setKeyModifierOff(key_modifier);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoShutoffValve::setControl(std::set<uint16_t>* keys)
-{
-    Device::setControl(keys);
-    ref_state.setControl(pressed_keys);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 void PneumoShutoffValve::close()
 {
     ref_state.reset();
@@ -221,12 +180,4 @@ void PneumoShutoffValve::load_config(CfgReader &cfg)
     cfg.getDouble(secName, "Katm", K_atm);
 
     cfg.getDouble(secName, "Ksound", K_sound);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoShutoffValve::stepKeysControl(double t, double dt)
-{
-    ref_state.step(t, dt);
 }

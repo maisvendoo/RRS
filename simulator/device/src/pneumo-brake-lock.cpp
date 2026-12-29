@@ -8,8 +8,7 @@
 //------------------------------------------------------------------------------
 PneumoBrakeLock::PneumoBrakeLock(QObject *parent) : PneumoCombineCrane(parent)
 {
-    setKeySymbolChangeLockState(KEY_BackSpace);
-    setKeyModifierChangeLockState(MODIFIER_OnlyAlt);
+
 }
 
 //------------------------------------------------------------------------------
@@ -38,22 +37,6 @@ void PneumoBrakeLock::init(double pBP, double pFL)
     setY(PRESSURE_FL, pFL);
     setY(PRESSURE_BC, 0.0);
     this->pFL = pFL;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoBrakeLock::setKeySymbolChangeLockState(std::uint16_t key_symbol)
-{
-    key_symbol_change_state = key_symbol;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoBrakeLock::setKeyModifierChangeLockState(std::uint16_t key_modifier)
-{
-    key_modifier_change_state = key_modifier;
 }
 
 //------------------------------------------------------------------------------
@@ -453,26 +436,4 @@ void PneumoBrakeLock::load_config(CfgReader &cfg)
     cfg.getDouble(secName, "K_sound", K_sound);
 
     cfg.getDouble(secName, "p_lock", p_lock);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoBrakeLock::stepKeysControl(double t, double dt)
-{
-    PneumoCombineCrane::stepKeysControl(t, dt);
-
-    if ((getKeyState(pressed_keys, key_symbol_change_state) && isModifier(pressed_keys, key_modifier_change_state)))
-    {
-        // Переключаем новым нажатием на клавишу
-        if (!prev_key)
-        {
-            setStateOn(!ref_lock_state);
-        }
-        prev_key = true; // Запоминаем, что клавиша нажата
-    }
-    else
-    {
-        prev_key = false; // Запоминаем, что клавиша отпущена
-    }
 }

@@ -5,15 +5,7 @@
 //------------------------------------------------------------------------------
 AutoTrainStop::AutoTrainStop(QObject* parent) : BrakeDevice(parent)
 {
-    setKeySymbol(KEY_N);
-}
 
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void AutoTrainStop::setKeySymbol(std::uint16_t key_symbol)
-{
-    this->key_symbol = key_symbol;
 }
 
 //------------------------------------------------------------------------------
@@ -208,44 +200,4 @@ float AutoTrainStop::getSoundSignal(size_t idx) const
         return key_state.getSoundSignal(idx - 5);
     }
     return is_key.getSoundSignal(idx - 2);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void AutoTrainStop::stepKeysControl(double t, double dt)
-{
-    if (pressed_keys && getKeyState(*pressed_keys, key_symbol))
-    {
-        // Управляем новым нажатием на клавишу
-        if (!prev_key)
-        {
-            prev_key = true; // Запоминаем, что клавиша нажата
-
-            // Alt - вставляем/извлекаем ключ
-            if (isModifier(*pressed_keys, MODIFIER_Alt))
-            {
-                insertKey(!isKey());
-                return;
-            }
-
-            // Ctrl - отключаем ключ
-            if (isModifier(*pressed_keys, MODIFIER_Control))
-            {
-                setKeyOn(false);
-                return;
-            }
-
-            // Shift - включаем ключ
-            if (isModifier(*pressed_keys, MODIFIER_Shift))
-            {
-                setKeyOn(true);
-                return;
-            }
-        }
-    }
-    else
-    {
-        prev_key = false; // Запоминаем, что клавиша отпущена
-    }
 }

@@ -16,9 +16,6 @@ public:
     /// Деструктор
     virtual ~OperatingRod();
 
-    /// Legacy
-    void setKeySymbol(std::uint16_t key_symbol);
-
     void step(double t, double dt) override;
 
     /// Расцепить, затем автоматически сбросить (расцепление натянутых сцепок невозможно)
@@ -60,9 +57,6 @@ public:
     bool isFixedUncoupled() const;
 
 protected:
-
-    /// Legacy
-    std::uint16_t key_symbol_operate = KEY_Undefined;
 
     enum { ROD_STATE = 0 }; ///< y[0] - текущее состояние рычага
 

@@ -19,21 +19,6 @@ public:
     /// Деструктор
     ~PneumoHose();
 
-    /// Legacy
-    void setKeySymbolConnect(std::uint16_t key_symbol);
-
-    /// Legacy
-    void setKeyModifierConnect(std::uint16_t key_modifier);
-
-    /// Legacy
-    void setKeySymbolDisconnect(std::uint16_t key_symbol);
-
-    /// Legacy
-    void setKeyModifierDisconnect(std::uint16_t key_modifier);
-
-    /// Legacy
-    void setControl(std::set<uint16_t>* keys = nullptr) override;
-
     /// Соединить рукава
     void connect();
 
@@ -134,15 +119,6 @@ public:
     virtual float getSoundSignal(size_t idx = PIPE_DRAIN_FLOW_SOUND) const override;
 
 protected:
-
-    /// Legacy
-    std::uint16_t key_symbol_inc = KEY_Undefined;
-    /// Legacy
-    std::uint16_t key_modifier_inc = KEY_Undefined;
-    /// Legacy
-    std::uint16_t key_symbol_dec = KEY_Undefined;
-    /// Legacy
-    std::uint16_t key_modifier_dec = KEY_Undefined;
 
     /// Коэффициент громкости озвучки к потоку опорожнения магистрали через рукав
     double K_sound = 1.5;

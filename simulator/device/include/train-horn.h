@@ -16,12 +16,6 @@ public:
 
     void step(double t, double dt);
 
-    /// Задать управляющую клавишу для свистка
-    void setKeySymbolSvistok(std::uint16_t key_symbol);
-
-    /// Задать управляющую клавишу для тифона
-    void setKeySymbolTifon(std::uint16_t key_symbol);
-
     /// Задать состояние свистка
     void setSvistokOn(bool state);
 
@@ -58,12 +52,6 @@ public:
 
 protected:
 
-    /// Код управляющей клавиши свистка
-    std::uint16_t key_symbol_svistok = KEY_Undefined;
-
-    /// Код управляющей клавиши тифона
-    std::uint16_t key_symbol_tifon = KEY_Undefined;
-
     /// Состояние звуков
     std::array<sound_state_t, NUM_SOUNDS> sounds = {sound_state_t(), sound_state_t()};
 
@@ -87,8 +75,6 @@ protected:
     void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t);
 
     void load_config(CfgReader &cfg);
-
-    virtual void stepKeysControl(double t, double dt);
 };
 
 #endif // TRAIN_HORN_H

@@ -16,12 +16,6 @@ public:
 
     void init(double pBP, double pFL) override;
 
-    /// Задать управляющую клавишу включения/отключения блокировки
-    void setKeySymbolChangeLockState(std::uint16_t key_symbol);
-
-    /// Задать клавишу-модификатор включения/отключения блокировки
-    void setKeyModifierChangeLockState(std::uint16_t key_modifier);
-
     // Блокировка
     /// Разрешить установить рукоятку блокировки (для реализации одной рукоятки на несколько кабин)
     void allowLockHandle(bool allow);
@@ -108,12 +102,6 @@ private:
         PRESSURE_BC = 4 ///< Y[4] - Давление магистрали ТЦ для оборудования за блокировкой
     };
 
-    /// Управляющая клавиша на включение/отключение блокировки
-    std::uint16_t key_symbol_change_state = KEY_Undefined;
-
-    /// Клавиша-модификатор на включение/отключение блокировки
-    std::uint16_t key_modifier_change_state = KEY_Undefined;
-
     /// Предыдущее состояние управляющей клавиши
     bool prev_key = false;
 
@@ -158,8 +146,6 @@ private:
     void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t) override;
 
     void load_config(CfgReader &cfg) override;
-
-    void stepKeysControl(double t, double dt) override;
 };
 
 #endif // BRAKE_LOCK_H

@@ -27,46 +27,6 @@ PneumoHose::~PneumoHose()
 }
 
 //------------------------------------------------------------------------------
-// Legacy
-//------------------------------------------------------------------------------
-void PneumoHose::setKeySymbolConnect(std::uint16_t key_symbol)
-{
-    key_symbol_inc = key_symbol;
-}
-
-//------------------------------------------------------------------------------
-// Legacy
-//------------------------------------------------------------------------------
-void PneumoHose::setKeyModifierConnect(std::uint16_t key_modifier)
-{
-    key_modifier_inc = key_modifier;
-}
-
-//------------------------------------------------------------------------------
-// Legacy
-//------------------------------------------------------------------------------
-void PneumoHose::setKeySymbolDisconnect(std::uint16_t key_symbol)
-{
-    key_symbol_dec = key_symbol;
-}
-
-//------------------------------------------------------------------------------
-// Legacy
-//------------------------------------------------------------------------------
-void PneumoHose::setKeyModifierDisconnect(std::uint16_t key_modifier)
-{
-    key_modifier_dec = key_modifier;
-}
-
-//------------------------------------------------------------------------------
-// Legacy
-//------------------------------------------------------------------------------
-void PneumoHose::setControl(std::set<uint16_t>* keys)
-{
-    Device::setControl(keys);
-}
-
-//------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
 void PneumoHose::connect()
@@ -123,27 +83,6 @@ void PneumoHose::unfix()
 //------------------------------------------------------------------------------
 void PneumoHose::setExternalState(int command)
 {
-    // Воспроизводим логику Switcher для прямого управления с клавиатуры
-    // Legacy
-    if (pressed_keys && !pressed_keys->empty())
-    {
-        if ((getKeyState(*pressed_keys, key_symbol_dec) && isModifier(*pressed_keys, key_modifier_dec)))
-        {
-            command = 0;
-        }
-        else
-        {
-            if ((getKeyState(*pressed_keys, key_symbol_inc) && isModifier(*pressed_keys, key_modifier_inc)))
-            {
-                command = 2;
-            }
-            else
-            {
-                command = 1;
-            }
-        }
-    }
-
     command = std::clamp(command, 0, 2);
 
     // Сохраняем команду: разъединить рукава, а если уже свободный - закрепить на подвесе

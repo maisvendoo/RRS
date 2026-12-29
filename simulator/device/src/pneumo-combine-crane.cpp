@@ -7,10 +7,7 @@
 //------------------------------------------------------------------------------
 PneumoCombineCrane::PneumoCombineCrane(QObject *parent) : BrakeDevice(parent)
 {
-    setKeySymbolCombineCraneClockwise(KEY_BackSpace);
-    setKeyModifierCombineCraneClockwise(MODIFIER_OnlyShift);
-    setKeySymbolCombineCraneCounterclockwise(KEY_BackSpace);
-    setKeyModifierCombineCraneCounterclockwise(MODIFIER_OnlyControl);
+
 }
 
 //------------------------------------------------------------------------------
@@ -30,47 +27,6 @@ void PneumoCombineCrane::init(double pBP, double pFL)
     setY(HANDLE_POS, static_cast<double>(ref_state.getPosition()) - 1.0);
     setY(PRESSURE_BP, pBP);
     this->pBP = pBP;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoCombineCrane::setKeySymbolCombineCraneClockwise(std::uint16_t key_symbol)
-{
-    ref_state.setKeySymbolIncrease(key_symbol);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoCombineCrane::setKeyModifierCombineCraneClockwise(std::uint16_t key_modifier)
-{
-    ref_state.setKeyModifierIncrease(key_modifier);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoCombineCrane::setKeySymbolCombineCraneCounterclockwise(std::uint16_t key_symbol)
-{
-    ref_state.setKeySymbolDecrease(key_symbol);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoCombineCrane::setKeyModifierCombineCraneCounterclockwise(std::uint16_t key_modifier)
-{
-    ref_state.setKeyModifierDecrease(key_modifier);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoCombineCrane::setControl(std::set<uint16_t>* keys)
-{
-    Device::setControl(keys);
-    ref_state.setControl(pressed_keys);
 }
 
 //------------------------------------------------------------------------------
@@ -239,12 +195,4 @@ void PneumoCombineCrane::load_config(CfgReader &cfg)
     cfg.getDouble(secName, "K_emergency", K_emergency);
 
     cfg.getDouble(secName, "K_sound", K_sound);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoCombineCrane::stepKeysControl(double t, double dt)
-{
-    ref_state.step(t, dt);
 }
