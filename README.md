@@ -1,5 +1,7 @@
 # Russian Railway Simulator (RRS)
 
+ENG [RU](README-RU.md)
+
 This project is a free, open-source railway simulator of Russian mainline locomotives and trains. The game features an original train physics engine that accounts for longitudinal dynamics, wheel–rail interaction, and the operation of pneumatic and electrical systems on both locomotives and railcars. Players can take on roles such as locomotive engineer, assistant engineer, dispatcher, or rolling stock maintenance personnel.
 
 ![](https://habrastorage.org/webt/nj/zq/gs/njzqgs4bdi8i73r5emhjm7b-ock.jpeg)
