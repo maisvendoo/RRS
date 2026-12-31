@@ -1,6 +1,7 @@
 #include    "pneumo-hose.h"
 
 #include    "CfgReader.h"
+#include    <sstream>
 
 #include    "physics.h"
 
