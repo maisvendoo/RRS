@@ -22,6 +22,8 @@
 #include    <QDirIterator>
 #include    <QStringList>
 #include    <QTextStream>
+#include    <QDesktopServices>
+#include    <QUrl>
 
 #include    "filesystem.h"
 #include    "CfgReader.h"
@@ -30,7 +32,6 @@
 #include    "platform.h"
 #include    "styles.h"
 
-#include    "pdfviewer.h"
 
 #include    <system-diagnostic.h>
 #include    <graphsettingswindow.h>
@@ -675,35 +676,14 @@ void MainWindow::createHelpMenu()
         QAction *action = new QAction(fileInfo.baseName());
         ui->menuHelp->addAction(action);
 
-        connect(action, &QAction::triggered, this, [this, fullPath, fileInfo]{
+        connect(action, &QAction::triggered, this, [fullPath]{
 
             if (fullPath.isEmpty())
             {
                 return;
             }
 
-            auto *viewer = new PdfViewer(helpWindow);
-
-            if (!viewer->load(fullPath))
-            {
-                delete viewer;
-                return;
-            }
-
-            if (auto* old = helpWindow->centralWidget())
-            {
-                old->deleteLater();
-            }
-
-            helpWindow->setCentralWidget(viewer);
-            helpWindow->setWindowTitle(QString("%2 | %1 страниц").arg(viewer->pageCount()).arg(fileInfo.baseName()));
-            helpWindow->show();
-            helpWindow->resize(900, 1000);
-
-            QTimer::singleShot(0, viewer, [this, viewer]() {
-                viewer->adjustWindowToPageWidth(0); // 0 = первая страница
-                this->centerWindow(helpWindow);
-            });
+            QDesktopServices::openUrl(QUrl::fromLocalFile(fullPath));
         });
     }
 }
