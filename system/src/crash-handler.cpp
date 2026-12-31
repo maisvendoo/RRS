@@ -13,8 +13,10 @@
     #include <psapi.h>
 #else
     #include <unistd.h>
-    #include <execinfo.h>
     #include <dlfcn.h>
+    #if defined(__linux__) || defined(__APPLE__)
+        #include <execinfo.h>
+    #endif
     #ifdef __APPLE__
         #include <mach-o/dyld.h>
         #include <sys/sysctl.h>
