@@ -1,3 +1,7 @@
 include(CMakeFindDependencyMacro)
-# find_dependency(xx 2.0)
+find_dependency(Qt6 COMPONENTS Core)
+find_dependency(Qt6 COMPONENTS Xml)
+find_dependency(core)
+find_dependency(CfgReader)
+find_dependency(filesystem)
 include(${CMAKE_CURRENT_LIST_DIR}/io-controllerTargets.cmake)

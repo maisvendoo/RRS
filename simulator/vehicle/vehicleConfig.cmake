@@ -1,3 +1,7 @@
 include(CMakeFindDependencyMacro)
-# find_dependency(xx 2.0)
+find_dependency(Qt6 COMPONENTS Xml)
+find_dependency(CfgReader)
+find_dependency(device)
+find_dependency(Journal)
+find_dependency(physics)
 include(${CMAKE_CURRENT_LIST_DIR}/vehicleTargets.cmake)
