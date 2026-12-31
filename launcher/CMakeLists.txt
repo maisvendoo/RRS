@@ -20,6 +20,7 @@ set (EXECUTABLE_OUTPUT_PATH "../../bin")
 find_package(Qt6 COMPONENTS Xml REQUIRED)
 find_package(Qt6 COMPONENTS Gui REQUIRED)
 find_package(Qt6 COMPONENTS Widgets REQUIRED)
+find_package(Vulkan REQUIRED)
 
 find_package(Qt6 REQUIRED COMPONENTS Core LinguistTools)
 
@@ -47,6 +48,7 @@ endif()
 
 # Указываем пути поиска заголовков
 target_include_directories (${TARGET} PRIVATE ./include/)
+target_include_directories (${TARGET} PRIVATE ${Vulkan_INCLUDE_DIRS})
 target_include_directories (${TARGET} PRIVATE ../common-headers)
 target_include_directories (${TARGET} PRIVATE ../CfgEditor/include)
 
