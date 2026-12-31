@@ -16,6 +16,7 @@
 #include    <main.h>
 #include    <crash-handler.h>
 #include    <sim-journal.h>
+#include    <filesystem.h>
 
 /*!
  * \fn
@@ -26,7 +27,9 @@
 //------------------------------------------------------------------------------
 int main(int argc, char *argv[])
 {
-    setup_crash_handler("../logs/simulator-crash.log");
+    const FileSystem &fs = FileSystem::getInstance();
+    const std::string crash_log = fs.combinePath(fs.getLogsDir(), "simulator-crash.log");
+    setup_crash_handler(crash_log.c_str());
     init_journal();
 
     AppCore app(argc, argv);
