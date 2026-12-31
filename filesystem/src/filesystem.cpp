@@ -1,6 +1,85 @@
 #include "filesystem.h"
 
 #include <QCoreApplication>
+#ifndef _WIN32
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#endif
+
+#ifndef _WIN32
+namespace
+{
+
+//------------------------------------------------------------------------------
+// Каталог изменяемых данных пользователя (логи, скриншоты, настройки).
+//------------------------------------------------------------------------------
+QString rrsStateDir()
+{
+    QString base = qEnvironmentVariable("XDG_DATA_HOME");
+    if (base.isEmpty())
+    {
+        base = QDir::homePath() + "/.local/share";
+    }
+    return QDir(base + "/rrs").absolutePath();
+}
+
+//------------------------------------------------------------------------------
+// Готовит пользовательский каталог конфигурации: изменяемые файлы
+// копируются из установленного каталога cfg, остальные подключаются
+// символическими ссылками, чтобы обновления пакета были видны сразу.
+//------------------------------------------------------------------------------
+QString prepareUserConfigDir(const QString &installed_cfg)
+{
+    const QString user_cfg = rrsStateDir() + "/cfg";
+    QDir().mkpath(user_cfg);
+
+    const QStringList writable = {
+        "launcher.xml",
+        "settings.xml",
+        "gui-settings.xml"
+    };
+
+    QDir src(installed_cfg);
+    if (!src.exists())
+    {
+        return user_cfg;
+    }
+
+    const QStringList entries = src.entryList(
+        QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+
+    for (const QString &name : entries)
+    {
+        const QString src_path = src.filePath(name);
+        const QString dst_path = QDir(user_cfg).filePath(name);
+        const QFileInfo dst_info(dst_path);
+        if (dst_info.exists() || dst_info.isSymLink())
+        {
+            continue;
+        }
+
+        if (writable.contains(name) && QFileInfo(src_path).isFile())
+        {
+            if (!QFile::copy(src_path, dst_path))
+            {
+                QFile::link(src_path, dst_path);
+            }
+        }
+        else
+        {
+            if (!QFile::link(src_path, dst_path))
+            {
+                QFile::copy(src_path, dst_path);
+            }
+        }
+    }
+
+    return user_cfg;
+}
+
+}
+#endif
 
 //------------------------------------------------------------------------------
 //
@@ -38,11 +117,25 @@ FileSystem::FileSystem()
     const std::string workDir = app_dir.toStdString();
     const std::string tmp = getLevelUpDirectory(workDir, 1);
 
+#ifndef _WIN32
+    const QString state_dir = rrsStateDir();
+    QDir().mkpath(state_dir + "/logs");
+    QDir().mkpath(state_dir + "/screenshots");
+#endif
+
     setDir(binDir, workDir);
     setDir(routeRootDir, tmp + "routes");
+#ifndef _WIN32
+    setDir(configDir, prepareUserConfigDir(QString::fromStdString(tmp + "cfg")).toStdString());
+#else
     setDir(configDir, tmp + "cfg");
+#endif
     setDir(docsDir, tmp + "docs");
+#ifndef _WIN32
+    setDir(logsDir, (state_dir + "/logs").toStdString());
+#else
     setDir(logsDir, tmp + "logs");
+#endif
     setDir(libraryDir, tmp + "lib");
     setDir(trainsDir, configDir + separator() + "trains");
     setDir(modulesDir, tmp + "modules");
@@ -53,7 +146,11 @@ FileSystem::FileSystem()
     setDir(vehicleModelsDir, combinePath(dataDir, "models"));
     setDir(vehicleTexturesDir, combinePath(dataDir, "textures"));
     setDir(pluginsDir, tmp + "plugins");
+#ifndef _WIN32
+    setDir(screenshotsDir, (state_dir + "/screenshots").toStdString());
+#else
     setDir(screenshotsDir, tmp + "screenshots");
+#endif
     setDir(fontsDir, tmp + "fonts");
     setDir(soundsDir, combinePath(dataDir, "sounds"));
     setDir(themeDir, tmp + "themes");
