@@ -9,8 +9,6 @@ class CommandManager;
 struct EditorContext;
 struct gui_settings_t;
 
-class ObjectsRef;
-
 class ObjectsRefWindow
 {
 public:
@@ -23,7 +21,6 @@ private:
     const vsg::ref_ptr<Camera> camera;
     CommandManager* const command_manager;
     gui_settings_t& gui_settings;
-    ObjectsRef& objects_ref;
     const ImGuiWindowFlags window_flags;
 };
 

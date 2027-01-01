@@ -17,7 +17,6 @@ ObjectsRefWindow::ObjectsRefWindow(EditorContext& editor_ctx,
     : camera(editor_ctx.camera)
     , command_manager(editor_ctx.command_manager.get())
     , gui_settings(editor_ctx.gui_settings)
-    , objects_ref(editor_ctx.objects_ref)
     , window_flags(window_flags)
 {
 }
