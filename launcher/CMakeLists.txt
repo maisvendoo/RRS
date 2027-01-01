@@ -20,13 +20,15 @@ set (EXECUTABLE_OUTPUT_PATH "../../bin")
 find_package(Qt6 COMPONENTS Xml REQUIRED)
 find_package(Qt6 COMPONENTS Gui REQUIRED)
 find_package(Qt6 COMPONENTS Widgets REQUIRED)
-find_package(Qt6 COMPONENTS Pdf REQUIRED)
+find_package(Vulkan REQUIRED)
 
 find_package(Qt6 REQUIRED COMPONENTS Core LinguistTools)
 
 # Пути к заголовкам и сорцам
 file (GLOB INCLUDES "./include/*.h")
 file (GLOB SOURCES_CPP "./src/*.cpp")
+list (FILTER SOURCES_CPP EXCLUDE REGEX "pdfviewer[.]cpp$")
+list (FILTER INCLUDES EXCLUDE REGEX "pdfviewer[.]h$")
 file (GLOB SOURCES_C "./src/*.c")
 file (GLOB FORMS "./forms/*.ui")
 file (GLOB TS_FILES "./translations/*.ts")
@@ -46,6 +48,7 @@ endif()
 
 # Указываем пути поиска заголовков
 target_include_directories (${TARGET} PRIVATE ./include/)
+target_include_directories (${TARGET} PRIVATE ${Vulkan_INCLUDE_DIRS})
 target_include_directories (${TARGET} PRIVATE ../common-headers)
 target_include_directories (${TARGET} PRIVATE ../CfgEditor/include)
 
@@ -53,7 +56,6 @@ target_include_directories (${TARGET} PRIVATE ../CfgEditor/include)
 target_link_libraries (${TARGET} Qt6::Xml)
 target_link_libraries (${TARGET} Qt6::Gui)
 target_link_libraries (${TARGET} Qt6::Widgets)
-target_link_libraries (${TARGET} Qt6::Pdf)
 
 # и со своими не забываем
 target_link_libraries (${TARGET} system)

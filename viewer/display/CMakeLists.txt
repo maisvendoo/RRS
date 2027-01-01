@@ -53,12 +53,10 @@ target_link_libraries (${TARGET} Qt6::Gui)
 target_link_libraries (${TARGET} Qt6::Widgets)
 target_link_libraries (${TARGET} Qt6::OpenGL)
 
-#if (WIN32)
-
     install(TARGETS ${TARGET}
     EXPORT ${TARGET}Targets
     FILE_SET HEADERS DESTINATION sdk/include
-    LIBRARY DESTINATION sdk/lib
+    LIBRARY DESTINATION lib
     ARCHIVE DESTINATION sdk/lib
     RUNTIME DESTINATION bin
     INCLUDES DESTINATION sdk/include)
@@ -79,6 +77,3 @@ target_link_libraries (${TARGET} Qt6::OpenGL)
 
     #install(FILES ${INCLUDES} DESTINATION sdk/include)
 
-#else()
-
-#endif()

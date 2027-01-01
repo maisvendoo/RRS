@@ -49,12 +49,10 @@ else()
     target_link_libraries(${TARGET} PUBLIC Qt6::Core)
 endif()
 
-#if (WIN32)
-
     install(TARGETS ${TARGET}
     EXPORT ${TARGET}Targets
     FILE_SET HEADERS DESTINATION sdk/include
-    LIBRARY DESTINATION sdk/lib
+    LIBRARY DESTINATION lib
     ARCHIVE DESTINATION sdk/lib
     RUNTIME DESTINATION bin
     INCLUDES DESTINATION sdk/include)
@@ -75,6 +73,3 @@ endif()
 
     #install(FILES ${INCLUDES} DESTINATION sdk/include)
 
-#else()
-
-#endif()

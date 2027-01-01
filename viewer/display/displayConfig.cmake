@@ -1,3 +1,5 @@
 include(CMakeFindDependencyMacro)
-# find_dependency(xx 2.0)
+find_dependency(Qt6 COMPONENTS Gui)
+find_dependency(Qt6 COMPONENTS Widgets)
+find_dependency(Qt6 COMPONENTS OpenGL)
 include(${CMAKE_CURRENT_LIST_DIR}/displayTargets.cmake)

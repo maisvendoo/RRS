@@ -53,12 +53,10 @@ target_sources(${TARGET}
 # Компонуемся с библиотеками Qt6
 target_link_libraries (${TARGET} PUBLIC Qt6::Core)
 
-#if (WIN32)
-
     install(TARGETS ${TARGET}
     EXPORT ${TARGET}Targets
     FILE_SET HEADERS DESTINATION sdk/include
-    LIBRARY DESTINATION sdk/lib
+    LIBRARY DESTINATION lib
     ARCHIVE DESTINATION sdk/lib
     RUNTIME DESTINATION bin
     INCLUDES DESTINATION sdk/include)
@@ -80,6 +78,3 @@ target_link_libraries (${TARGET} PUBLIC Qt6::Core)
     # install(FILES ${INCLUDES} DESTINATION sdk/include)
     #install(FILES include/filesystem.h DESTINATION sdk/include)
 
-#else()
-
-#endif()

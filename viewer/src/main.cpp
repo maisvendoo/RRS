@@ -30,7 +30,9 @@ int main(int argc, char* argv[])
 {
     try
     {
-        setup_crash_handler("../logs/viewer-crash.log");
+        const FileSystem &fs = FileSystem::getInstance();
+        const std::string crash_log = fs.combinePath(fs.getLogsDir(), "viewer-crash.log");
+        setup_crash_handler(crash_log.c_str());
 
         initialize_logger();
         print_command_line_arguments(argc, argv);
