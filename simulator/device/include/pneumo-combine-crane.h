@@ -16,20 +16,6 @@ public:
 
     void init(double pBP, double pFL) override;
 
-    /// Задать управляющую клавишу для переключения по часовой стрелке
-    void setKeySymbolCombineCraneClockwise(std::uint16_t key_symbol);
-
-    /// Задать клавишу-модификатор для переключения по часовой стрелке
-    void setKeyModifierCombineCraneClockwise(std::uint16_t key_modifier);
-
-    /// Задать управляющую клавишу для переключения в предыдущую позицию
-    void setKeySymbolCombineCraneCounterclockwise(std::uint16_t key_symbol);
-
-    /// Задать клавишу-модификатор для переключения в предыдущую позицию
-    void setKeyModifierCombineCraneCounterclockwise(std::uint16_t key_modifier);
-
-    void setControl(std::set<uint16_t>* keys = nullptr) override;
-
     /// Задать позицию комбинированного крана:
     /// -1 - положение двойной тяги, 0 - поездное положение, 1 - экстренное торможение
     void setCombineCranePosition(int pos);
@@ -91,7 +77,7 @@ protected:
     double K_sound = 3.0;
 
     /// Требуемое состояние комбинированного крана
-    SwitcherControl ref_state = SwitcherControl(NUM_POSITIONS);
+    Switcher ref_state = Switcher(NUM_POSITIONS);
 
     /// Звук выхода воздуха из ТМ при экстренном торможении
     sound_state_t emergency_flow_sound = sound_state_t();
@@ -101,8 +87,6 @@ protected:
     virtual void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t) override;
 
     virtual void load_config(CfgReader &cfg) override;
-
-    virtual void stepKeysControl(double t, double dt) override;
 };
 
 #endif // PNEUMO_COMBINE_CRANE_H

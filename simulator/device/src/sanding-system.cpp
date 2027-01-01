@@ -1,14 +1,12 @@
 #include    "sanding-system.h"
 
 #include    "physics.h"
-#include    "key-symbols.h"
 
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
 SandingSystem::SandingSystem(QObject *parent) : Device(parent)
 {
-    setKeySymbol(KEY_Delete);
 }
 
 //------------------------------------------------------------------------------
@@ -17,14 +15,6 @@ SandingSystem::SandingSystem(QObject *parent) : Device(parent)
 SandingSystem::~SandingSystem()
 {
 
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void SandingSystem::setKeySymbol(uint16_t key_symbol)
-{
-    key_symbol_operate = key_symbol;
 }
 
 //------------------------------------------------------------------------------
@@ -185,13 +175,4 @@ void SandingSystem::load_config(CfgReader &cfg)
 
     cfg.getDouble(secName, "k_air", k_air);
     cfg.getDouble(secName, "k_friction", k_friction);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void SandingSystem::stepKeysControl(double t, double dt)
-{
-    (void) t;
-    (void) dt;
 }

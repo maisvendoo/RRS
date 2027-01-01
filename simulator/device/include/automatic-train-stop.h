@@ -14,9 +14,6 @@ public:
 
     virtual ~AutoTrainStop() = default;
 
-    /// Задать управляющую клавишу ключа автостопа
-    void setKeySymbol(std::uint16_t key_symbol);
-
     /// Разрешить установить ключ (для реализации одного ключа на несколько кабин)
     void allowKey(bool allow);
 
@@ -83,12 +80,6 @@ public:
 
 protected:
 
-    /// Управляющая клавиша ключа
-    std::uint16_t key_symbol = KEY_Undefined;
-
-    /// Предыдущее состояние управляющей клавиши
-    bool prev_key = false;
-
     /// Разрешение установить ключ (для реализации одного ключа на несколько кабин)
     bool is_key_allowed = true;
 
@@ -119,8 +110,6 @@ protected:
 
     /// Состояние ключа: false - отключено, true - включено
     Trigger key_state = Trigger();
-
-    virtual void stepKeysControl(double t, double dt) override;
 };
 
 #endif // AUTOMATIC_TRAIN_STOP_H

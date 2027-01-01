@@ -16,20 +16,6 @@ public:
     /// Деструктор
     ~PneumoShutoffValve();
 
-    /// Задать управляющую клавишу для открытия крана
-    void setKeySymbolOpen(std::uint16_t key_symbol);
-
-    /// Задать клавишу-модификатор для открытия крана
-    void setKeyModifierOpen(std::uint16_t key_modifier);
-
-    /// Задать управляющую клавишу для закрытия крана
-    void setKeySymbolClose(std::uint16_t key_symbol);
-
-    /// Задать клавишу-модификатор для закрытия крана
-    void setKeyModifierClose(std::uint16_t key_modifier);
-
-    void setControl(std::set<uint16_t>* keys = nullptr) override;
-
     /// Закрыть разобщительный кран
     void close();
 
@@ -99,7 +85,7 @@ private:
     double K_sound = 2.0;
 
     /// Заданное состояние крана: 0 - закрыт, 1 - открыт
-    TriggerControl ref_state;
+    Trigger ref_state;
 
     /// Звук выхода воздуха из оборудования через атмосферное отверстие
     sound_state_t atm_flow_sound = sound_state_t();

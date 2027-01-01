@@ -2,15 +2,11 @@
 
 #include    "physics.h"
 
-#include    "key-symbols.h"
-
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
 TrainHorn::TrainHorn(QObject *parent) : Device(parent)
 {
-    setKeySymbolSvistok(KEY_Space);
-    setKeySymbolTifon(KEY_B);
 }
 
 //------------------------------------------------------------------------------
@@ -48,22 +44,6 @@ void TrainHorn::step(double t, double dt)
 
     // Расход воздуха питательной магистрали
     QFL = -k * pFL;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void TrainHorn::setKeySymbolSvistok(std::uint16_t key_symbol)
-{
-    key_symbol_svistok = key_symbol;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void TrainHorn::setKeySymbolTifon(std::uint16_t key_symbol)
-{
-    key_symbol_tifon = key_symbol;
 }
 
 //------------------------------------------------------------------------------
@@ -160,19 +140,4 @@ void TrainHorn::load_config(CfgReader &cfg)
 
     cfg.getDouble(secName, "k_svistok", k_svistok);
     cfg.getDouble(secName, "k_tifon", k_tifon);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void TrainHorn::stepKeysControl(double t, double dt)
-{
-    (void) t;
-    (void) dt;
-
-    if (!lock_manual_control)
-    {
-        setSvistokOn(getKeyState(pressed_keys, key_symbol_svistok));
-        setTifonOn(getKeyState(pressed_keys, key_symbol_tifon));
-    }
 }

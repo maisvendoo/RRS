@@ -2,8 +2,7 @@
 #define     PNEUMO_ANGLECOCK_H
 
 #include    "device.h"
-#include    "trigger-control.h"
-#include    "vec3.h"
+#include    "trigger.h"
 
 //------------------------------------------------------------------------------
 //
@@ -18,19 +17,7 @@ public:
     /// Деструктор
     virtual ~PneumoAngleCock();
 
-    /// Задать управляющую клавишу для открытия крана
-    void setKeySymbolOpen(std::uint16_t key_symbol);
-
-    /// Задать клавишу-модификатор для открытия крана
-    void setKeyModifierOpen(std::uint16_t key_modifier);
-
-    /// Задать управляющую клавишу для закрытия крана
-    void setKeySymbolClose(std::uint16_t key_symbol);
-
-    /// Задать клавишу-модификатор для закрытия крана
-    void setKeyModifierClose(std::uint16_t key_modifier);
-
-    void setControl(std::set<uint16_t>* keys = nullptr) override;
+    virtual void step(double t, double dt) override;
 
     /// Закрыть концевой кран
     void close();
@@ -111,7 +98,7 @@ protected:
     double K_sound = 2.5;
 
     /// Заданное состояние крана: 0 - закрыт, 1 - открыт
-    TriggerControl ref_state;
+    Trigger ref_state;
 
     /// Звук потока опорожнения рукава через атмосферное отверстие
     sound_state_t atm_flow_sound = sound_state_t();
@@ -119,8 +106,6 @@ protected:
     virtual void preStep(state_vector_t &Y, double t) override;
 
     virtual void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t) override;
-
-    virtual void stepKeysControl(double t, double dt) override;
 
     /// Загрузка параметров из конфигурационного файла
     virtual void load_config(CfgReader &cfg) override;

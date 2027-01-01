@@ -14,9 +14,6 @@ public:
 
     virtual ~SandingSystem();
 
-    /// Задать управляющую клавишу
-    void setKeySymbol(std::uint16_t key_symbol);
-
     /// Задать состояние подачи песка
     void setSandDeliveryOn(bool state);
 
@@ -58,9 +55,6 @@ public:
 
 protected:
 
-    /// Код управляющей клавиши
-    std::uint16_t key_symbol_operate = KEY_Undefined;
-
     /// Состояние подачи песка
     bool is_sand = false;
 
@@ -91,8 +85,6 @@ protected:
     void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t);
 
     void load_config(CfgReader &cfg);
-
-    virtual void stepKeysControl(double t, double dt);
 };
 
 #endif // SANDING_SYSTEM_H

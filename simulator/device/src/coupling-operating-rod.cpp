@@ -19,14 +19,6 @@ OperatingRod::~OperatingRod()
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void OperatingRod::setKeySymbol(std::uint16_t key_symbol)
-{
-    key_symbol_operate = key_symbol;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 void OperatingRod::step(double t, double dt)
 {
     Device::step(t, dt);
@@ -64,24 +56,6 @@ void OperatingRod::reset()
 //------------------------------------------------------------------------------
 void OperatingRod::setExternalState(int command)
 {
-    // Воспроизводим логику для прямого управления с клавиатуры
-    // Legacy
-    if (pressed_keys && !pressed_keys->empty())
-    {
-        if ((getKeyState(*pressed_keys, key_symbol_operate) && isModifier(*pressed_keys, MODIFIER_Control)))
-        {
-            command = 0;
-        }
-        else
-        {
-            if ((getKeyState(*pressed_keys, key_symbol_operate) && isModifier(*pressed_keys, MODIFIER_Shift)))
-            {
-                command = 2;
-            }
-        }
-    }
-
-
     command = std::clamp(command, 0, 2);
 
     // Выполняем команду: сбросить и закрепить рычаг

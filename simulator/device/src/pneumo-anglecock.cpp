@@ -19,47 +19,6 @@ PneumoAngleCock::~PneumoAngleCock()
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void PneumoAngleCock::setKeySymbolOpen(std::uint16_t key_symbol)
-{
-    ref_state.setKeySymbolOn(key_symbol);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoAngleCock::setKeyModifierOpen(std::uint16_t key_modifier)
-{
-    ref_state.setKeyModifierOn(key_modifier);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoAngleCock::setKeySymbolClose(std::uint16_t key_symbol)
-{
-    ref_state.setKeySymbolOff(key_symbol);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoAngleCock::setKeyModifierClose(std::uint16_t key_modifier)
-{
-    ref_state.setKeyModifierOff(key_modifier);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void PneumoAngleCock::setControl(std::set<uint16_t>* keys)
-{
-    Device::setControl(keys);
-    ref_state.setControl(pressed_keys);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 void PneumoAngleCock::close()
 {
     ref_state.reset();
@@ -206,12 +165,12 @@ void PneumoAngleCock::ode_system(const state_vector_t& Y, state_vector_t& dYdt, 
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void PneumoAngleCock::stepKeysControl(double t, double dt)
+void PneumoAngleCock::step(double t, double dt)
 {
     // Ограничение коэффициента перетока для устойчивого расчёта с данным шагом
     k_max_by_pipe_volume = min(k_pipe, (0.5 * pipe_volume / dt) );
 
-    ref_state.step(t, dt);
+    Device::step(t, dt);
 }
 
 //------------------------------------------------------------------------------
