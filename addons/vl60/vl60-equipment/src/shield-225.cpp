@@ -5,19 +5,7 @@
 //------------------------------------------------------------------------------
 Shield_225::Shield_225(QObject* parent) : Device(parent)
 {
-    initControl();
-}
 
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Shield_225::setControl(std::set<std::uint16_t> *keys)
-{
-    Device::setControl(keys);
-    for (auto& tumbler : tumblers)
-    {
-        tumbler.setControl(pressed_keys);
-    }
 }
 
 //------------------------------------------------------------------------------
@@ -155,116 +143,6 @@ void Shield_225::ode_system(const state_vector_t &Y,
     (void) Y;
     (void) dYdt;
     (void) t;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Shield_225::step(double t, double dt)
-{
-    if (pressed_keys && getKeyState(*pressed_keys, key_symbol))
-    {
-        // Управляем новым нажатием на клавишу
-        if (!prev_key)
-        {
-            prev_key = true; // Запоминаем, что клавиша нажата
-
-            // Alt - вставляем/извлекаем ключ
-            if (isModifier(*pressed_keys, MODIFIER_Alt))
-            {
-                insertKey(!isKey());
-                return;
-            }
-
-            // Ctrl - отключаем ключ
-            if (isModifier(*pressed_keys, MODIFIER_Control))
-            {
-                setKeyOn(false);
-                return;
-            }
-
-            // Shift - включаем ключ
-            if (isModifier(*pressed_keys, MODIFIER_Shift))
-            {
-                setKeyOn(true);
-                return;
-            }
-        }
-    }
-    else
-    {
-        prev_key = false; // Запоминаем, что клавиша отпущена
-    }
-/*
-    // Управляем неблокируемыми тумблерами
-    for (const auto& id : no_locked_tumblers)
-    {
-        tumblers[id].step(t, dt);
-    }
-*/
-    for (const auto& id : locked_tumblers)
-    {
-        if (isKeyOn())
-        {
-            // При разблокированной панели управляем тумблерами
-            tumblers[id].step(t, dt);
-        }
-        else
-        {
-            // При заблокированной панели все тумблеры выключены
-            tumblers[id].reset();
-        }
-    }
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Shield_225::initControl()
-{
-    key_symbol = KEY_Undefined;
-
-    tumblers[AUTOSAND].setInitState(false);
-
-    tumblers[FAN_6].setKeySymbolOn(KEY_6);
-    tumblers[FAN_6].setKeyModifierOn(MODIFIER_OnlyShift);
-    tumblers[FAN_6].setKeySymbolOff(KEY_6);
-    tumblers[FAN_6].setKeyModifierOff(MODIFIER_OnlyControl);
-
-    tumblers[FAN_5].setKeySymbolOn(KEY_5);
-    tumblers[FAN_5].setKeyModifierOn(MODIFIER_OnlyShift);
-    tumblers[FAN_5].setKeySymbolOff(KEY_5);
-    tumblers[FAN_5].setKeyModifierOff(MODIFIER_OnlyControl);
-
-    tumblers[FAN_4].setKeySymbolOn(KEY_4);
-    tumblers[FAN_4].setKeyModifierOn(MODIFIER_OnlyShift);
-    tumblers[FAN_4].setKeySymbolOff(KEY_4);
-    tumblers[FAN_4].setKeyModifierOff(MODIFIER_OnlyControl);
-
-    tumblers[FAN_3].setKeySymbolOn(KEY_3);
-    tumblers[FAN_3].setKeyModifierOn(MODIFIER_OnlyShift);
-    tumblers[FAN_3].setKeySymbolOff(KEY_3);
-    tumblers[FAN_3].setKeyModifierOff(MODIFIER_OnlyControl);
-
-    tumblers[FAN_2].setKeySymbolOn(KEY_2);
-    tumblers[FAN_2].setKeyModifierOn(MODIFIER_OnlyShift);
-    tumblers[FAN_2].setKeySymbolOff(KEY_2);
-    tumblers[FAN_2].setKeyModifierOff(MODIFIER_OnlyControl);
-
-    tumblers[FAN_1].setKeySymbolOn(KEY_1);
-    tumblers[FAN_1].setKeyModifierOn(MODIFIER_OnlyShift);
-    tumblers[FAN_1].setKeySymbolOff(KEY_1);
-    tumblers[FAN_1].setKeyModifierOff(MODIFIER_OnlyControl);
-
-    tumblers[COMPRESSOR].setKeySymbolOn(KEY_7);
-    tumblers[COMPRESSOR].setKeyModifierOn(MODIFIER_OnlyShift);
-    tumblers[COMPRESSOR].setKeySymbolOff(KEY_7);
-    tumblers[COMPRESSOR].setKeyModifierOff(MODIFIER_OnlyControl);
-
-    tumblers[PHASE_SPLITTER].setKeySymbolOn(KEY_T);
-    tumblers[PHASE_SPLITTER].setKeyModifierOn(MODIFIER_OnlyShift);
-    tumblers[PHASE_SPLITTER].setKeySymbolOff(KEY_T);
-    tumblers[PHASE_SPLITTER].setKeyModifierOff(MODIFIER_OnlyControl);
 }
 
 //------------------------------------------------------------------------------

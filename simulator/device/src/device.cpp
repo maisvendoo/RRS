@@ -42,10 +42,6 @@ void Device::step(double t, double dt)
 {
     preStep(y, t);
 
-    stepKeysControl(t, dt);
-
-    stepExternalControl(t, dt);
-
     stepDiscrete(t, dt);
 
     // Шаг решателя
@@ -268,14 +264,6 @@ QString Device::getDebugMsg() const
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Device::setControl(std::set<uint16_t>* keys)
-{
-    this->pressed_keys = keys;
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 sound_state_t Device::getSoundState(size_t idx) const
 {
     (void) idx;
@@ -312,9 +300,9 @@ QString Device::getCustomConfigDir() const
 //------------------------------------------------------------------------------
 void Device::ode_system(const state_vector_t& Y, state_vector_t& dYdt, double t)
 {
-    Q_UNUSED(t)
-    Q_UNUSED(Y)
-    Q_UNUSED(dYdt)
+    (void) Y;
+    (void) dYdt;
+    (void) t;
 }
 
 //------------------------------------------------------------------------------
@@ -322,7 +310,7 @@ void Device::ode_system(const state_vector_t& Y, state_vector_t& dYdt, double t)
 //------------------------------------------------------------------------------
 void Device::load_config(CfgReader &cfg)
 {
-    Q_UNUSED(cfg)
+    (void) cfg;
 }
 
 //------------------------------------------------------------------------------
@@ -330,8 +318,8 @@ void Device::load_config(CfgReader &cfg)
 //------------------------------------------------------------------------------
 void Device::preStep(state_vector_t &Y, double t)
 {
-    Q_UNUSED(Y)
-    Q_UNUSED(t)
+    (void) Y;
+    (void) t;
 }
 
 //------------------------------------------------------------------------------
@@ -339,8 +327,8 @@ void Device::preStep(state_vector_t &Y, double t)
 //------------------------------------------------------------------------------
 void Device::postStep(state_vector_t &Y, double t)
 {
-    Q_UNUSED(Y)
-    Q_UNUSED(t)
+    (void) Y;
+    (void) t;
 }
 
 //------------------------------------------------------------------------------
@@ -358,26 +346,8 @@ void Device::memory_alloc(int order)
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Device::stepKeysControl(double t, double dt)
-{
-    Q_UNUSED(t)
-    Q_UNUSED(dt)
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void Device::stepExternalControl(double t, double dt)
-{
-    Q_UNUSED(t)
-    Q_UNUSED(dt)
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
 void Device::stepDiscrete(double t, double dt)
 {
-    Q_UNUSED(t)
-    Q_UNUSED(dt)
+    (void) t;
+    (void) dt;
 }

@@ -2,6 +2,7 @@
 #define     PNEUMO_COMBINE_CRANE_H
 
 #include    "brake-device.h"
+#include    "switcher.h"
 
 //------------------------------------------------------------------------------
 //

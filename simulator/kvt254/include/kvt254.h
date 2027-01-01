@@ -67,8 +67,6 @@ private:
 
     void load_config(CfgReader &cfg);
 
-    void stepKeysControl(double t, double dt);
-
     /// Получение номера позиции
     int getPositionNumber() const;
 

@@ -80,9 +80,6 @@ public:
 
     virtual QString getDebugMsg() const;
 
-    ///
-    virtual void setControl(std::set<uint16_t>* keys = nullptr);
-
     /// Device's sound state
     virtual sound_state_t getSoundState(size_t idx = 0) const;
 
@@ -116,8 +113,6 @@ protected:
     /// Name of directory with vehicle's custom configs
     QString custom_cfg_dir = "";
 
-    std::set<std::uint16_t>*  pressed_keys = nullptr;
-
     /// Device model ODE system
     virtual void ode_system(const state_vector_t &Y, state_vector_t &dYdt, double t) = 0;
 
@@ -127,10 +122,6 @@ protected:
     virtual void preStep(state_vector_t &Y, double t);
 
     virtual void postStep(state_vector_t &Y, double t);
-
-    virtual void stepKeysControl(double t, double dt);
-
-    virtual void stepExternalControl(double t, double dt);
 
     virtual void stepDiscrete(double t, double dt);
 

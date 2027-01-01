@@ -111,8 +111,6 @@ private:
 
     void load_config(CfgReader &cfg);
 
-    void stepKeysControl(double t, double dt);
-
 private slots:
 
     void inc();

@@ -1,7 +1,5 @@
 #include    "kme-60-044.h"
 
-#include    "key-symbols.h"
-
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
@@ -225,115 +223,6 @@ void ControllerKME_60_044::ode_system(const state_vector_t &Y,
 void ControllerKME_60_044::load_config(CfgReader &cfg)
 {
     Q_UNUSED(cfg)
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void ControllerKME_60_044::stepKeysControl(double t, double dt)
-{
-    // Тянем рукоятку на себя нажатием
-    if (getKeyState(pressed_keys, KEY_A))
-    {
-        if (!incMainPos.isStarted())
-            incMainPos.start();
-    }
-    else
-    {
-        incMainPos.stop();
-
-        // Автовозврат
-        if (main_pos == POS_AP)
-            decMain();
-    }
-
-    // Тянем рукоятку от себя
-    if (getKeyState(pressed_keys, KEY_D))
-    {
-        // Ctrl+D возвращает в нулевую позицию
-        if (isModifier(pressed_keys, MODIFIER_OnlyControl))
-        {
-            setMainHandlePos(POS_ZERO);
-            is_prev_KEY_D = true;
-        }
-        else
-        {
-            if ((!is_prev_KEY_D) && (!decMainPos.isStarted()))
-                decMainPos.start();
-        }
-    }
-    else
-    {
-        decMainPos.stop();
-        is_prev_KEY_D = false;
-
-        // Автовозврат
-        if (main_pos == POS_BV)
-            incMain();
-    }
-
-    // Тянем реверсивку от себя
-    if (getKeyState(pressed_keys, KEY_W))
-    {
-        if (isModifier(pressed_keys, MODIFIER_OnlyShift))
-        {
-            // Shift - вставляем реверсивку
-            insertReversHandle(true);
-            is_prev_KEY_W = true;
-        }
-        else
-        {
-            if (isModifier(pressed_keys, MODIFIER_OnlyControl))
-            {
-                // Ctrl - извлекаем реверсивку
-                insertReversHandle(false);
-                is_prev_KEY_W = true;
-            }
-            else
-            {
-                if (is_revers_handle.getState())
-                {
-                    if (!incReversPos.isStarted() && (!is_prev_KEY_W))
-                        incReversPos.start();
-                }
-                else
-                {
-                    incReversPos.stop();
-                }
-            }
-        }
-    }
-    else
-    {
-        incReversPos.stop();
-        is_prev_KEY_W = false;
-    }
-
-    // Тянем реверсивку на себя
-    if (getKeyState(pressed_keys, KEY_S) && is_revers_handle.getState())
-    {
-        // Ctrl - быстрый возврат в нулевую позицию
-        if (isModifier(pressed_keys, MODIFIER_OnlyControl))
-        {
-            setReversHandlePos(REVERS_ZERO);
-            is_prev_KEY_S = true;
-        }
-        else
-        {
-            if ((!decReversPos.isStarted()) && (!is_prev_KEY_S))
-                decReversPos.start();
-        }
-    }
-    else
-    {
-        decReversPos.stop();
-        is_prev_KEY_S = false;
-    }
-
-    incMainPos.step(t, dt);
-    decMainPos.step(t, dt);
-    incReversPos.step(t, dt);
-    decReversPos.step(t, dt);
 }
 
 //------------------------------------------------------------------------------

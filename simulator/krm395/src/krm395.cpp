@@ -1,6 +1,4 @@
 #include    "krm395.h"
-
-#include    "key-symbols.h"
 #include    "timer.h"
 #include    "core/get_module.h"
 
@@ -208,75 +206,6 @@ void BrakeCrane395::load_config(CfgReader &cfg)
 //    cfg.getDouble(secName, "Kv_1", Kv_1);
     cfg.getDouble(secName, "Kv_2", Kv_2);
     cfg.getDouble(secName, "Kv_5", Kv_5);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void BrakeCrane395::stepKeysControl(double t, double dt)
-{
-    Q_UNUSED(t)
-
-    if (getKeyState(pressed_keys, KEY_Semicolon))
-    {
-        if (!decTimer->isStarted())
-            decTimer->start();
-    }
-    else
-    {
-        decTimer->stop();
-    }
-
-    if (getKeyState(pressed_keys, KEY_Quote))
-    {
-        if (!incTimer->isStarted())
-            incTimer->start();
-    }
-    else
-    {
-        incTimer->stop();
-    }
-
-    incTimer->step(t, dt);
-    decTimer->step(t, dt);
-
-    if (isModifier(pressed_keys, MODIFIER_OnlyAlt))
-    {
-        if (getKeyState(pressed_keys, KEY_1))
-        {
-            setHandlePosition(POS_I);
-        }
-
-        if (getKeyState(pressed_keys, KEY_2))
-        {
-            setHandlePosition(POS_II);
-        }
-
-        if (getKeyState(pressed_keys, KEY_3))
-        {
-            setHandlePosition(POS_III);
-        }
-
-        if (getKeyState(pressed_keys, KEY_4))
-        {
-            setHandlePosition(POS_IV);
-        }
-
-        if (getKeyState(pressed_keys, KEY_5))
-        {
-            setHandlePosition(POS_Va);
-        }
-
-        if (getKeyState(pressed_keys, KEY_6))
-        {
-            setHandlePosition(POS_V);
-        }
-
-        if (getKeyState(pressed_keys, KEY_7))
-        {
-            setHandlePosition(POS_VI);
-        }
-    }
 }
 
 //------------------------------------------------------------------------------

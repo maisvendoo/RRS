@@ -2,7 +2,6 @@
 
 #include    <sstream>
 
-#include    "key-symbols.h"
 #include    "core/get_module.h"
 
 //------------------------------------------------------------------------------
@@ -164,57 +163,6 @@ void LocoCrane224::load_config(CfgReader &cfg)
     cfg.getDouble(secName, "MinPos", min_pos);
     cfg.getDouble(secName, "MaxPos", max_pos);
     cfg.getDouble(secName, "PosDuration", pos_duration);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void LocoCrane224::stepKeysControl(double t, double dt)
-{
-    Q_UNUSED(t)
-
-    double new_pos = pos;
-
-    // Непрерывное движение ручки в сторону отпуска
-    if (getKeyState(pressed_keys, KEY_Leftbracket))
-        new_pos = pos - pos_duration * dt;
-    else
-    {
-        // Непрерывное движение ручки в сторону торможения
-        if (getKeyState(pressed_keys, KEY_Rightbracket))
-            new_pos = pos + pos_duration * dt;
-    }
-
-    // Дискретное движение от кнопок
-    if (isModifier(pressed_keys, MODIFIER_OnlyAlt))
-    {
-        if (getKeyState(pressed_keys, KEY_8))
-        {
-            new_pos = fixed_pos[0];
-        }
-
-        if (getKeyState(pressed_keys, KEY_9))
-        {
-            new_pos = fixed_pos[1];
-        }
-
-        if (getKeyState(pressed_keys, KEY_0))
-        {
-            new_pos = fixed_pos[2];
-        }
-
-        if (getKeyState(pressed_keys, KEY_Minus))
-        {
-            new_pos = fixed_pos[3];
-        }
-
-        if (getKeyState(pressed_keys, KEY_Equals))
-        {
-            new_pos = fixed_pos[4];
-        }
-    }
-
-    setHandlePosition(new_pos);
 }
 
 //------------------------------------------------------------------------------

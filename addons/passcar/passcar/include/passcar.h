@@ -8,7 +8,7 @@
 #define     PASSCAR_H
 
 #include "vehicle.h"
-#include "trigger-control.h"
+#include "trigger.h"
 
 #include <QString>
 
@@ -39,12 +39,15 @@ public:
 private:
 
     /// Включение освещения в вагоне
-    TriggerControl interior_light;
+    Trigger interior_light;
 
     /// Включение трёх красных огней на передней торцевой стенке
-    TriggerControl red_lamps_end_of_train_fwd;
+    Trigger red_lamps_end_of_train_fwd;
     /// Включение трёх красных огней на задней торцевой стенке
-    TriggerControl red_lamps_end_of_train_bwd;
+    Trigger red_lamps_end_of_train_bwd;
+
+    /// Триггер, управляющий установкой башмаков
+    Trigger brake_shoes_set;
 
     /// Сцепка спереди
     Coupling *coupling_fwd = nullptr;
@@ -104,9 +107,6 @@ private:
 
     /// Тормозные башмаки
     std::vector<BrakeShoes *> brake_shoes;
-
-    /// Триггер, управляющий установкой башмаков
-    TriggerControl brake_shoes_set;
 
     /// Суммарное усилие от башмаков
     double shoesForce = 0.0;

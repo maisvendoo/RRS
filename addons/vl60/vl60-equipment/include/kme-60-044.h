@@ -110,8 +110,6 @@ private:
 
     void load_config(CfgReader &cfg);
 
-    void stepKeysControl(double t, double dt);
-
     void soundMainChangePos();
     void soundReversChangePos();
 

@@ -38,10 +38,6 @@ public:
 
     ~Shield_225() = default;
 
-    void setControl(std::set<std::uint16_t>* keys = nullptr) override;
-
-    void step(double t, double dt) override;
-
     /// Разрешить установить ключ (для реализации одного ключа на несколько кабин)
     void allowKey(bool allow);
 
@@ -77,29 +73,21 @@ private:
     static constexpr std::uint8_t locked_tumblers[] = {AUTOSAND, FAN_6, FAN_5, FAN_4, FAN_3, FAN_2, FAN_1, COMPRESSOR, PHASE_SPLITTER};
 //    static constexpr std::uint8_t no_locked_tumblers[] = {}; // Ключ блокирует всё
 
-    /// Управляющая клавиша ключа
-    std::uint16_t key_symbol = KEY_Undefined;
-
-    /// Предыдущее состояние управляющей клавиши
-    bool prev_key = false;
-
     /// Разрешение установить ключ (для реализации одного ключа на несколько кабин)
     bool is_key_allowed = true;
 
     /// Признак установленного ключа
-    Trigger is_key = Trigger();
+    Trigger is_key;
 
     /// Состояние ключа: false - тумблеры заблокированы, true - разблокированы
-    Trigger key_state = Trigger();
+    Trigger key_state;
 
     /// Тумблеры
-    std::array<TriggerControl, TUMBLERS_NUMBER> tumblers;
+    Trigger tumblers[TUMBLERS_NUMBER];
 
     void ode_system(const state_vector_t &Y,
                     state_vector_t &dYdt,
                     double t) override;
-
-    void initControl();
 
     bool isAllTumblersOff() const;
 };

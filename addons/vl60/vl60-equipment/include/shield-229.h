@@ -44,10 +44,6 @@ public:
 
     ~Shield_229() = default;
 
-    void setControl(std::set<std::uint16_t>* keys = nullptr) override;
-
-    void step(double t, double dt) override;
-
     /// Задать состояние тумблера
     void setTumblerState(size_t tumbler_idx, bool state);
 
@@ -59,13 +55,11 @@ public:
 private:
 
     /// Тумблеры
-    std::array<TriggerControl, TUMBLERS_NUMBER> tumblers;
+    Trigger tumblers[TUMBLERS_NUMBER];
 
     void ode_system(const state_vector_t &Y,
                     state_vector_t &dYdt,
                     double t) override;
-
-    void initControl();
 };
 
 #endif // SHIELD_229_H

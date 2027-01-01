@@ -120,8 +120,6 @@ void FreightCar::stepBrakesEquipment(const double& t, const double& dt)
                      brake_shoes[i]->getForce() * wheel_diameter[0] / 2.0;
     }    
 
-    brake_shoes_set.step(t, dt);
-
     // Концевые краны тормозной магистрали
     anglecock_bp_fwd->setPipePressure(brakepipe->getPressure());
     anglecock_bp_fwd->step(t, dt);

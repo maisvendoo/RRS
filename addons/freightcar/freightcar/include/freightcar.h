@@ -2,7 +2,7 @@
 #define     FREIGHTCAR_H
 
 #include "vehicle.h"
-#include "trigger-control.h"
+#include "trigger.h"
 
 #include <QString>
 
@@ -34,9 +34,12 @@ public:
 private:
 
     /// Сигнальный диск "Хвост грузового поезда" на переднем буферном брусе
-    TriggerControl disk_end_of_train_fwd;
+    Trigger disk_end_of_train_fwd;
     /// Сигнальный диск "Хвост грузового поезда" на заднем буферном брусе
-    TriggerControl disk_end_of_train_bwd;
+    Trigger disk_end_of_train_bwd;
+
+    /// Триггер управления установкой башмаков
+    Trigger brake_shoes_set;
 
     /// Сцепка спереди
     Coupling *coupling_fwd = nullptr;
@@ -98,9 +101,6 @@ private:
 
     /// Башмаки
     std::vector<BrakeShoes *> brake_shoes;
-
-    /// Триггер управления установкой башмаков
-    TriggerControl brake_shoes_set;
 
     /// Суммарное усилие от башмаков
     double shoesForce = 0.0;

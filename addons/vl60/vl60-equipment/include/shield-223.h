@@ -38,10 +38,6 @@ public:
 
     ~Shield_223() = default;
 
-    void setControl(std::set<std::uint16_t>* keys = nullptr) override;
-
-    void step(double t, double dt) override;
-
     /// Разрешить установить ключ (для реализации одного ключа на несколько кабин)
     void allowKey(bool allow);
 
@@ -77,29 +73,21 @@ private:
     static constexpr std::uint8_t locked_tumblers[] = {RADIO, CIRCUIT, PANT_BWD, PANT_FWD, PANTS, RETURN_PROTECTION, MAIN_SWITCH};
     static constexpr std::uint8_t no_locked_tumblers[] = {SPOTLIGHT_HIGH, SPOTLIGHT_LOW};
 
-    /// Управляющая клавиша ключа
-    std::uint16_t key_symbol = KEY_Undefined;
+    /// Признак установленного ключа
+    Trigger is_key;
 
-    /// Предыдущее состояние управляющей клавиши
-    bool prev_key = false;
+    /// Состояние ключа: false - тумблеры заблокированы, true - разблокированы
+    Trigger key_state;
+
+    /// Тумблеры
+    Trigger tumblers[TUMBLERS_NUMBER];
 
     /// Разрешение установить ключ (для реализации одного ключа на несколько кабин)
     bool is_key_allowed = true;
 
-    /// Признак установленного ключа
-    Trigger is_key = Trigger();
-
-    /// Состояние ключа: false - тумблеры заблокированы, true - разблокированы
-    Trigger key_state = Trigger();
-
-    /// Тумблеры
-    std::array<TriggerControl, TUMBLERS_NUMBER> tumblers;
-
     void ode_system(const state_vector_t &Y,
                     state_vector_t &dYdt,
                     double t) override;
-
-    void initControl();
 
     bool isAllTumblersOff() const;
 };

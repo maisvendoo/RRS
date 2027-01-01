@@ -1,7 +1,7 @@
 #include    <vl60pk.h>
 #include    <QDir>
 #include    <epb-2line-control.h>
-#include    <trigger-control.h>
+#include    <trigger.h>
 #include    <automatic-train-stop.h>
 #include    <kme-60-044.h>
 #include    <brake-crane.h>

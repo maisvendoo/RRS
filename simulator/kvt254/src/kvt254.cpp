@@ -1,9 +1,8 @@
 #include    "kvt254.h"
 
-#include    <sstream>
-
-#include    "key-symbols.h"
 #include    "core/get_module.h"
+
+#include    <sstream>
 
 //------------------------------------------------------------------------------
 //
@@ -177,67 +176,6 @@ void LocoCrane254::load_config(CfgReader &cfg)
     cfg.getDouble(secName, "MinPos", min_pos);
     cfg.getDouble(secName, "MaxPos", max_pos);
     cfg.getDouble(secName, "PosDuration", pos_duration);
-}
-
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void LocoCrane254::stepKeysControl(double t, double dt)
-{
-    Q_UNUSED(t)
-
-    double new_pos = pos;
-
-    // Непрерывное движение ручки в сторону отпуска
-    if (getKeyState(pressed_keys, KEY_Leftbracket))
-        new_pos = max(min_pos, pos - pos_duration * dt);
-    else
-    {
-        // Возврат из отпускного положения
-        if ( (pos < 0.0) && (!static_cast<bool>(is_release)) )
-            new_pos = 0.0;
-        else
-        {
-            // Непрерывное движение ручки в сторону торможения
-            if (getKeyState(pressed_keys, KEY_Rightbracket))
-                new_pos = min(max_pos, pos + pos_duration * dt);
-        }
-    }
-
-    // Дискретное движение от кнопок
-    double max_step = *(step_pressures.end() - 1);
-
-    if (isModifier(pressed_keys, MODIFIER_OnlyAlt))
-    {
-        if (getKeyState(pressed_keys, KEY_8))
-        {
-            new_pos = step_pressures[0] / max_step;
-        }
-
-        if (getKeyState(pressed_keys, KEY_9))
-        {
-            new_pos = step_pressures[1] / max_step;
-        }
-
-        if (getKeyState(pressed_keys, KEY_0))
-        {
-            new_pos = step_pressures[2] / max_step;
-        }
-
-        if (getKeyState(pressed_keys, KEY_Minus))
-        {
-            new_pos = step_pressures[3] / max_step;
-        }
-
-        if (getKeyState(pressed_keys, KEY_Equals))
-        {
-            new_pos = step_pressures[4] / max_step;
-        }
-    }
-
-    setHandlePosition(new_pos);
-
-    stepSound();
 }
 
 //------------------------------------------------------------------------------

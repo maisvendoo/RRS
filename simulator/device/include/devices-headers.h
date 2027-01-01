@@ -3,9 +3,8 @@
 
 #include    <linear-interpolation.h>
 #include    <hysteresis-relay.h>
-#include    <trigger-control-timedelay.h>
-#include    <switcher-control.h>
-#include    <key-symbols.h>
+#include    <trigger.h>
+#include    <switcher.h>
 #include    <physics.h>
 #include    <timer.h>
 

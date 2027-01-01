@@ -1,7 +1,6 @@
 #include    "pneumo-brake-lock.h"
 
 #include    "math-funcs.h"
-#include    "key-symbols.h"
 
 //------------------------------------------------------------------------------
 //

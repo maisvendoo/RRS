@@ -2,7 +2,7 @@
 
 #include    <QDir>
 #include    <epb-2line-control.h>
-#include    <trigger-control.h>
+#include    <trigger.h>
 #include    <automatic-train-stop.h>
 #include    <kme-60-044.h>
 #include    <brake-crane.h>
@@ -28,11 +28,6 @@ void VL60k::initAutopilot(const QString& modules_dir,
             autopilot->setVehicleIndex(model_idx);
             autopilot->read_config(autopilot_config_name, custom_cfg_dir);
             autopilot->initAutoBrakeControl(autopilot_config_name, custom_cfg_dir);
-            autopilot_switcher[cab_idx].setKeyModifierOn(MODIFIER_OnlyAlt);
-            autopilot_switcher[cab_idx].setKeySymbolOn(KEY_F);
-            autopilot_switcher[cab_idx].setKeyModifierOff(MODIFIER_OnlyAlt);
-            autopilot_switcher[cab_idx].setKeySymbolOff(KEY_F);
-            autopilot_switcher[cab_idx].setControl(nullptr);
 
             auto_feedback[cab_idx] = new vl60_feedback_t();
             autopilot->setFeedback(auto_feedback[cab_idx]);
