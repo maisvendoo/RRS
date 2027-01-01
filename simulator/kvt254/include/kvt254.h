@@ -69,8 +69,6 @@ private:
 
     /// Получение номера позиции
     int getPositionNumber() const;
-
-    void stepSound();
 };
 
 #endif // KVT254_H

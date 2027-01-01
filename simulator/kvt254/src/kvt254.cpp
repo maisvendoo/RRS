@@ -124,13 +124,7 @@ void LocoCrane254::ode_system(const state_vector_t &Y,
 
     // Поток в межпоршневое пространство и камеру 0.3 литра
     dYdt[P3_PRESSURE] = Q_1_3 / V3;
-}
 
-//------------------------------------------------------------------------------
-//
-//------------------------------------------------------------------------------
-void LocoCrane254::stepSound()
-{
     sounds[BC_FILL_FLOW_SOUND].volume = pf(QBC) * 500.0f;
     sounds[BC_DRAIN_FLOW_SOUND].volume = nf(QBC) * 500.0f;
 }
