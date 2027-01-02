@@ -306,6 +306,11 @@ int RouteViewer::run()
                 screenshot_writer->doScreeenshot(window, options);
             }
 
+            // record statistic
+            if (GUIparams->is_show_statistics) {
+                commandGraph->accept(*GUIparams->statistics_handler);
+            }
+
             viewer->recordAndSubmit();
             viewer->present();
 

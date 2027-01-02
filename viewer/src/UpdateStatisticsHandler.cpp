@@ -37,6 +37,8 @@ void UpdateStatisticsHandler::apply(vsg::FrameEvent& frame)
 
     frames_FPS[frame_index] = 1.0 / last_frame_duration;
     lowest_FPS = *std::min_element(frames_FPS.begin(), frames_FPS.end());
+    _cur = _prev;
+    _prev = DrawInfo{};
 }
 
 //------------------------------------------------------------------------------
