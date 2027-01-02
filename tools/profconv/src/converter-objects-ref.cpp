@@ -2,6 +2,7 @@
 #include    "core/Logger.h"
 
 #include    <QFile>
+#include    <algorithm>
 
 //------------------------------------------------------------------------------
 //
@@ -48,6 +49,9 @@ bool ZDSimConverter::readObjectsRef(QTextStream &stream, zds_objects_ref_data_t 
             continue;
 
         // Проверяем наличие модели
+        // Разделители путей исходного маршрута могут быть Windows.
+        tokens[1].replace('\\', '/');
+        tokens[2].replace('\\', '/');
         QString model_path = QString(ZDSrouteDir.c_str()) + tokens[1];
         if (!QFile(model_path).exists())
         {

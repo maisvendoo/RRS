@@ -9,9 +9,18 @@
 
 #include    <QFileDialog>
 #include    <QDir>
+#include    <QCoreApplication>
 #include    <QFile>
 #include    <QTextStream>
 #include    <QPair>
+
+namespace
+{
+QString bundledToolPath(const char* name)
+{
+    return QDir(QCoreApplication::applicationDirPath()).absoluteFilePath(QString::fromLatin1(name));
+}
+}
 
 //------------------------------------------------------------------------------
 //
@@ -34,6 +43,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(ui->pbOpenRoute, &QPushButton::released, this, &MainWindow::slotOpenRoute);
     connect(ui->pbSelectOutputPath, &QPushButton::released, this, &MainWindow::slotSelectOutputPath);
     connect(ui->pbConvert, &QPushButton::released, this, &MainWindow::slotConvert);
+    connect(&pathconvProc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+        updateStatus(tr("Cannot run pathconv: ") + pathconvProc.errorString());
+    });
     connect(&pathconvProc, &QProcess::finished, this, &MainWindow::slotIsPathconvFinished);
     connect(&profconvProc, &QProcess::finished, this, &MainWindow::slotIsProfconvFinished);
     connect(&dmd2gltfProc, &QProcess::finished, this, &MainWindow::slotIsDmd2gltfFinished);
@@ -161,13 +173,14 @@ bool MainWindow::loadDescriptionFile(QString route_dir)
 //------------------------------------------------------------------------------
 void MainWindow::startPathConverter()
 {
-    const FileSystem& fs = FileSystem::getInstance();
-    QString pathconv_path = PATHCONV EXE_EXP;
+    const QString pathconv_path = bundledToolPath(PATHCONV EXE_EXP);
 
     QStringList args;
     args << "--route=" + routeDir;
+    if (QDir::cleanPath(routeDir) != QDir::cleanPath(outputDir))
+        args << "--output-route" << outputDir;
 
-    pathconvProc.setWorkingDirectory(QString(fs.getBinaryDir().c_str()));
+    pathconvProc.setWorkingDirectory(QCoreApplication::applicationDirPath());
     pathconvProc.start(pathconv_path, args);
 }
 
@@ -176,14 +189,13 @@ void MainWindow::startPathConverter()
 //------------------------------------------------------------------------------
 void MainWindow::startProfConverter()
 {
-    const FileSystem& fs = FileSystem::getInstance();
-    QString profconv_path = PROFCONV EXE_EXP;
+    const QString profconv_path = bundledToolPath(PROFCONV EXE_EXP);
 
     QStringList args;
-    args << "--input-route" << routeDir;
+    args << "--input-route" << outputDir;
     args << "--output-route" << outputDir;
 
-    profconvProc.setWorkingDirectory(QString(fs.getBinaryDir().c_str()));
+    profconvProc.setWorkingDirectory(QCoreApplication::applicationDirPath());
     profconvProc.start(profconv_path, args);
 }
 
@@ -192,11 +204,10 @@ void MainWindow::startProfConverter()
 //------------------------------------------------------------------------------
 void MainWindow::startDmd2gltfConverter()
 {
-    const FileSystem& fs = FileSystem::getInstance();
-    QString dmd2gltf_path = DMD2GLTF EXE_EXP;
+    const QString dmd2gltf_path = bundledToolPath(DMD2GLTF EXE_EXP);
 
     QStringList args;
-    args << "--input-route" << routeDir;
+    args << "--input-route" << outputDir;
     args << "--output-route" << outputDir;
     if (ui->cbOnlyUsedModels->checkState())
     {
@@ -208,7 +219,7 @@ void MainWindow::startDmd2gltfConverter()
         args << "--compress-textures";
     }
 
-    dmd2gltfProc.setWorkingDirectory(QString(fs.getBinaryDir().c_str()));
+    dmd2gltfProc.setWorkingDirectory(QCoreApplication::applicationDirPath());
     dmd2gltfProc.start(dmd2gltf_path, args);
 }
 
@@ -217,8 +228,7 @@ void MainWindow::startDmd2gltfConverter()
 //------------------------------------------------------------------------------
 void MainWindow::startTopologyChecker()
 {
-    const FileSystem& fs = FileSystem::getInstance();
-    QString topologycheck_path = TOPOLOGYCHECK EXE_EXP;
+    const QString topologycheck_path = bundledToolPath(TOPOLOGYCHECK EXE_EXP);
 
     double curve_min_radius = ui->dsbMinimumRadius->value();
 
@@ -226,7 +236,7 @@ void MainWindow::startTopologyChecker()
     args << "--route" << routeDir;
     args << "--curve" << QString("%1").arg(curve_min_radius, 0, 'f', 2);
 
-    topologyCheckProc.setWorkingDirectory(QString(fs.getBinaryDir().c_str()));
+    topologyCheckProc.setWorkingDirectory(QCoreApplication::applicationDirPath());
     topologyCheckProc.start(topologycheck_path, args);
 }
 
@@ -235,8 +245,7 @@ void MainWindow::startTopologyChecker()
 //------------------------------------------------------------------------------
 void MainWindow::startTransformRoute()
 {
-    const FileSystem& fs = FileSystem::getInstance();
-    QString transformroute_path = ROUTETRANSFORM EXE_EXP;
+    const QString transformroute_path = bundledToolPath(ROUTETRANSFORM EXE_EXP);
 
     double delta_x = ui->dsbDeltaX->value();
     double delta_y = ui->dsbDeltaY->value();
@@ -256,7 +265,7 @@ void MainWindow::startTransformRoute()
         args << "--topology-transform";
     }
 
-    transformRouteProc.setWorkingDirectory(QString(fs.getBinaryDir().c_str()));
+    transformRouteProc.setWorkingDirectory(QCoreApplication::applicationDirPath());
     transformRouteProc.start(transformroute_path, args);
 }
 
@@ -265,8 +274,7 @@ void MainWindow::startTransformRoute()
 //------------------------------------------------------------------------------
 void MainWindow::startParallelGenerator()
 {
-    const FileSystem& fs = FileSystem::getInstance();
-    QString pathconv_path = PARALLELGEN EXE_EXP;
+    const QString pathconv_path = bundledToolPath(PARALLELGEN EXE_EXP);
 
     QString filename = ui->leFileParallel->text();
     int trkfile = ui->cbDataParallel->currentIndex() + 1;
@@ -283,7 +291,7 @@ void MainWindow::startParallelGenerator()
     args << "-e" << QString("%1").arg(end_track);
     args << "-d" << QString("%1").arg(bias, 0, 'f', 2);
 
-    parallelGenProc.setWorkingDirectory(QString(fs.getBinaryDir().c_str()));
+    parallelGenProc.setWorkingDirectory(QCoreApplication::applicationDirPath());
     parallelGenProc.start(pathconv_path, args);
 }
 
@@ -292,8 +300,7 @@ void MainWindow::startParallelGenerator()
 //------------------------------------------------------------------------------
 void MainWindow::startSplineGenerator()
 {
-    const FileSystem& fs = FileSystem::getInstance();
-    QString pathconv_path = SPLINEGEN EXE_EXP;
+    const QString pathconv_path = bundledToolPath(SPLINEGEN EXE_EXP);
 
     QString filename = ui->leFileSpline->text();
     int trkfile = ui->cbDataSpline->currentIndex() + 1;
@@ -312,7 +319,7 @@ void MainWindow::startSplineGenerator()
     args << "-d" << QString("%1").arg(begin_bias, 0, 'f', 2);
     args << "-e" << QString("%1").arg(end_bias, 0, 'f', 2);
 
-    splineGenProc.setWorkingDirectory(QString(fs.getBinaryDir().c_str()));
+    splineGenProc.setWorkingDirectory(QCoreApplication::applicationDirPath());
     splineGenProc.start(pathconv_path, args);
 }
 
@@ -573,7 +580,11 @@ void MainWindow::slotGenerateSpline()
 //------------------------------------------------------------------------------
 void MainWindow::slotIsPathconvFinished(int error_code, QProcess::ExitStatus exitstatus)
 {
-    Q_UNUSED(error_code)
+    if (exitstatus != QProcess::NormalExit || error_code != 0)
+    {
+        updateStatus(tr("Path conversion failed. Check pathconv.log and the output directory."));
+        return;
+    }
 
     updateStatus(tr("Tracks topology conversion..."));
     startProfConverter();
@@ -584,7 +595,11 @@ void MainWindow::slotIsPathconvFinished(int error_code, QProcess::ExitStatus exi
 //------------------------------------------------------------------------------
 void MainWindow::slotIsProfconvFinished(int error_code, QProcess::ExitStatus exitstatus)
 {
-    Q_UNUSED(error_code)
+    if (exitstatus != QProcess::NormalExit || error_code != 0)
+    {
+        updateStatus(tr("Topology conversion failed. Check profconv.log."));
+        return;
+    }
 
     updateStatus(tr("3d-models conversion..."));
     startDmd2gltfConverter();
@@ -595,7 +610,11 @@ void MainWindow::slotIsProfconvFinished(int error_code, QProcess::ExitStatus exi
 //------------------------------------------------------------------------------
 void MainWindow::slotIsDmd2gltfFinished(int error_code, QProcess::ExitStatus exitstatus)
 {
-    Q_UNUSED(error_code)
+    if (exitstatus != QProcess::NormalExit || error_code != 0)
+    {
+        updateStatus(tr("Model conversion failed. Check dmd2gltf.log."));
+        return;
+    }
 
     ui->prbDmdConversion->setValue(100);
     updateStatus(tr("OK: conversion complete"));
