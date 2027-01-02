@@ -8,15 +8,16 @@ class Translator
 {
 public:
 
-    Translator(const QString& routeDir);
+    Translator();
     ~Translator();
+    bool process(const QString& routeDir, const QString& outputDir);
 
 private:
 
     QString routeDirectory;
     QMap<QChar, QString> alphabet;
 
-    void process(const QString& routeDir);
+
 
     bool translateFileContent(const QString& path,
                               std::function<bool(QString&)> check_no_transliterate);

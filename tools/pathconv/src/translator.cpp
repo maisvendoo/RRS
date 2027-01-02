@@ -1,8 +1,11 @@
 #include    "translator.h"
 
 #include    <QDir>
+#include    <algorithm>
+#include    <QFileInfo>
 #include    <QDirIterator>
 #include    <QStringConverter>
+#include    "../../../common-headers/RouteTextEncoding.h"
 #include    <QTextStream>
 
 #include    <core/Logger.h>
@@ -10,9 +13,18 @@
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-Translator::Translator(const QString& routeDir)
+Translator::Translator()
 {
     alphabet.insert(' ', "_");
+
+    alphabet.insert(QChar(0x404), "Ye");
+    alphabet.insert(QChar(0x454), "ye");
+    alphabet.insert(QChar(0x406), "I");
+    alphabet.insert(QChar(0x456), "i");
+    alphabet.insert(QChar(0x407), "Yi");
+    alphabet.insert(QChar(0x457), "yi");
+    alphabet.insert(QChar(0x490), "G");
+    alphabet.insert(QChar(0x491), "g");
 
     alphabet.insert(QChar(0x410), "A");
     alphabet.insert(QChar(0x411), "B");
@@ -80,7 +92,7 @@ Translator::Translator(const QString& routeDir)
     alphabet.insert(QChar(0x44E), "yu");
     alphabet.insert(QChar(0x44F), "ya");
 
-    process(routeDir);
+
 }
 
 //------------------------------------------------------------------------------
@@ -94,35 +106,65 @@ Translator::~Translator()
 //------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------
-void Translator::process(const QString& routeDir)
+bool Translator::process(const QString& routeDir, const QString& outputDir)
 {
-    routeDirectory = routeDir;
-
-    if (!QDir(routeDirectory).exists())
+    const QDir source(QFileInfo(routeDir).absoluteFilePath());
+    if (!source.exists() || routeDir.isEmpty()) return false;
+    const QString target = outputDir.isEmpty() ? source.absolutePath() : QFileInfo(outputDir).absoluteFilePath();
+    if (!outputDir.isEmpty())
     {
-        LOG_WARN("Warn: failed to found route directory: %s", routeDirectory.toStdString().c_str());
-        return;
+        const QString relative = source.relativeFilePath(target);
+        if (!relative.startsWith("../") && relative != "..")
+        {
+            LOG_WARN("Output must be outside the input route");
+            return false;
+        }
+        if (!QDir().mkpath(target)) return false;
+        const QStringList existing = QDir(target).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden);
+        const bool hasRouteFiles = std::any_of(existing.cbegin(), existing.cend(), [](const QString& name) {
+            return name != "description.xml" && name != "route-type";
+        });
+        if (hasRouteFiles)
+        {
+            LOG_WARN("Translated copy requires an empty output directory");
+            return false;
+        }
+        QDirIterator entries(source.absolutePath(), QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden,
+                             QDirIterator::Subdirectories);
+        while (entries.hasNext())
+        {
+            const QString path = entries.next();
+            const QFileInfo info = entries.fileInfo();
+            if (info.isSymLink())
+            {
+                LOG_WARN("Skipping symbolic link: %s", path.toStdString().c_str());
+                continue;
+            }
+            QString relativePath = source.relativeFilePath(path);
+            QString translated = latin(relativePath);
+            const QString dest = QDir(target).filePath(translated);
+            if (info.isDir())
+            {
+                if (!QDir().mkpath(dest)) return false;
+            }
+            else
+            {
+                if ((translated == "description.xml" || translated == "route-type") && QFile::exists(dest))
+                    continue;
+                if (!QDir().mkpath(QFileInfo(dest).absolutePath()) || !QFile::copy(path, dest))
+                {
+                    LOG_WARN("Failed to copy or name collision: %s", path.toStdString().c_str());
+                    return false;
+                }
+            }
+        }
     }
-
-    if (*(routeDir.end() - 1) != QDir::separator())
-        routeDirectory += QDir::separator();
-
-    translateFileContent(routeDirectory + "objects.ref",
-                         [](QString& line) -> bool
-                         {
-                             QChar first = *(line.begin());
-                             return (first == ';') || (first == '[');
-                         } );
-
-    translateFileContent(routeDirectory + "route1.map",
-                         [](QString& line) -> bool
-                         {
-                             QChar first = *(line.begin());
-                             QChar last = *(line.end() - 1);
-                             return (first == ';') || (last != ';');
-                         } );
-
-    translateFiles(routeDirectory);
+    routeDirectory = QDir(target).absolutePath() + QDir::separator();
+    const auto skipRef = [](QString& line) { return line.startsWith(';') || line.startsWith('['); };
+    const auto skipMap = [](QString& line) { return line.startsWith(';') || !line.trimmed().endsWith(';'); };
+    if (!translateFileContent(routeDirectory + "objects.ref", skipRef) ||
+        !translateFileContent(routeDirectory + "route1.map", skipMap)) return false;
+    return outputDir.isEmpty() ? translateFiles(routeDirectory) : true;
 }
 
 //------------------------------------------------------------------------------
@@ -137,13 +179,13 @@ bool Translator::translateFileContent(const QString& path, std::function<bool(QS
     {
         LOG_INFO("Info: opened file: %s", path.toStdString().c_str());
         QByteArray data = old_file.readAll();
-        auto fromUtf8 = QStringDecoder(QStringConverter::System);
-        content = fromUtf8(data);
+        content = RouteTextEncoding::decode(data);
         old_file.close();
     }
     else
     {
         LOG_WARN("Warn: failed to open file: %s", path.toStdString().c_str());
+        return false;
     }
 
     QString backup_path = path + ".bak";
@@ -166,7 +208,7 @@ bool Translator::translateFileContent(const QString& path, std::function<bool(QS
 
     QTextStream old_stream(&content);
     QTextStream new_stream(&new_file);
-    new_stream.setEncoding(QStringConverter::System);
+    new_stream.setEncoding(QStringConverter::Utf8);
 
     int line_num = 0;
     while (!old_stream.atEnd())
@@ -186,7 +228,22 @@ bool Translator::translateFileContent(const QString& path, std::function<bool(QS
             continue;
         }
 
-        QString new_line = latin(line);
+        QString new_line;
+        // Preserve field separators in objects.ref; spaces within names still transliterate.
+        if (QFileInfo(path).fileName() == "objects.ref")
+        {
+            for (QChar ch : line)
+            {
+                if (ch == '\t' || ch == ' ') new_line += ch;
+                else
+                {
+                    QString character(ch);
+                    new_line += latin(character);
+                }
+            }
+        }
+        else
+            new_line = latin(line);
         if (line != new_line)
         {
             LOG_WARN("Warn: line %u with non-latin symbols: %s", line_num, line.toStdString().c_str());

@@ -50,9 +50,10 @@ int main(int argc, char *argv[])
 
     ZDSimConverter conv;
 
-    if (!conv.run(argc, argv))
+    const int result = conv.run(argc, argv);
+    if (result != 0)
     {
-        return -1;
+        return result;
     }
 
     LOG_INFO("Info: conversion is done succesfully");

@@ -8,6 +8,7 @@
 #include    <QFile>
 #include    <QDir>
 #include    <QStringConverter>
+#include    "../../../common-headers/RouteTextEncoding.h"
 
 //------------------------------------------------------------------------------
 //
@@ -38,7 +39,7 @@ int ZDSimConverter::run(int argc, char *argv[])
 
     bool result = conversion();
 
-    return result;
+    return result ? 0 : -1;
 }
 
 //------------------------------------------------------------------------------
@@ -177,8 +178,7 @@ QString ZDSimConverter::fileToQString(const std::string &path)
     }
 
     QByteArray data = file.readAll();
-    auto fromUtf8 = QStringDecoder(QStringConverter::System);
-    QString new_data = fromUtf8(data);
+    QString new_data = RouteTextEncoding::decode(data);
 //    QString new_data(data);
     file.close();
 
@@ -220,6 +220,11 @@ bool ZDSimConverter::conversion()
     bool is_1 = readRouteTRK(trk1_path, tracks_data1, dir);
     dir = -1;
     bool is_2 = readRouteTRK(trk2_path, tracks_data2, dir);
+    if (!is_1)
+    {
+        LOG_WARN("Error: required route1.trk could not be read");
+        return false;
+    }
 
     if (is_1)
     {
@@ -228,8 +233,12 @@ bool ZDSimConverter::conversion()
         //writeProfileData(tracks_data1, "profile1.conf");
 
         //createPowerLine(tracks_data1, power_line1);
-        readObjectsRef(objects_path, objects_data);
-        readRouteMAP(map_path, route_map_data);
+        if (!readObjectsRef(objects_path, objects_data) ||
+            !readRouteMAP(map_path, route_map_data))
+        {
+            LOG_WARN("Error: route object references or placements could not be read");
+            return false;
+        }
         findNeutralInsertions(neutral_insertions);
 
         readSpeedsDAT(speeds1_path, speeds_data1, dir);

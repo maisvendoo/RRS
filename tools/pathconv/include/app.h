@@ -34,7 +34,7 @@ private:
 
 
 
-    CommandLineResult parseCommandLine(QString &routeDir, QString &errorMessage);
+    CommandLineResult parseCommandLine(QString &routeDir, QString &outputDir, QString &errorMessage);
 };
 
 #endif // APP_H
