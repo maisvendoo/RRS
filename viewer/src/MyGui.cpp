@@ -349,10 +349,19 @@ void MyGui::showQuitDialog() const
 //------------------------------------------------------------------------------
 void MyGui::showStatistics() const
 {
+    const auto drawInfo = params->statistics_handler->getDrawCalls();
     QString text = QString("Device: %1 ").arg(params->physicalDeviceName);
-    text += QString("FPS:%1 (lowest:%2)")
-                    .arg(params->statistics_handler->getAverageFPS(), 6, 'f', 1)
-                    .arg(params->statistics_handler->getLowestFPS(), 6, 'f', 1);
+    text += QString("FPS:%1 (lowest:%2)\ndrawCalls:%3|vtx: %6|vtidx: %7|d: %8|idx: %9\nvertices:%4\ninstances:%5|unique:%10")
+                .arg(params->statistics_handler->getAverageFPS(), 6, 'f', 1)
+                .arg(params->statistics_handler->getLowestFPS(), 6, 'f', 1)
+                .arg(drawInfo.drawCalls)
+                .arg(drawInfo.totalVertices)
+                .arg(drawInfo.instances)
+                .arg(drawInfo.vtDraw)
+                .arg(drawInfo.vtidDraw)
+                .arg(drawInfo.draw)
+                .arg(drawInfo.idxDraw)
+                .arg(drawInfo.uniqueDraws);
 
     ImVec2 text_size = ImGui::CalcTextSize(text.toStdString().c_str());
 
